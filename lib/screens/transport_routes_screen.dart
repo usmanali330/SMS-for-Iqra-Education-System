@@ -113,112 +113,56 @@ class _TransportRoutesScreenState extends State<TransportRoutesScreen> {
                 key: _formKey,
                 child: Column(
                   children: [
-                    if (!isMobile)
-                      Row(
-                        children: [
-                          Expanded(
-                            child: CustomTextField(
-                              label: 'Vehicle No',
-                              hint: 'Enter vehicle number',
-                              controller: _vehicleNoController,
-                              required: true,
-                              validator: (value) {
-                                if (value == null || value.isEmpty) {
-                                  return 'Vehicle No is required';
-                                }
-                                return null;
-                              },
-                            ),
-                          ),
-                          const SizedBox(width: AppSpacing.lg),
-                          Expanded(
-                            child: CustomTextField(
-                              label: 'Route Name',
-                              hint: 'Enter route name',
-                              controller: _routeNameController,
-                              required: true,
-                              validator: (value) {
-                                if (value == null || value.isEmpty) {
-                                  return 'Route Name is required';
-                                }
-                                return null;
-                              },
-                            ),
-                          ),
-                          const SizedBox(width: AppSpacing.lg),
-                          Expanded(
-                            child: CustomTextField(
-                              label: 'Fee',
-                              hint: 'Enter fee amount',
-                              controller: _feeController,
-                              keyboardType: TextInputType.number,
-                              required: true,
-                              validator: (value) {
-                                if (value == null || value.isEmpty) {
-                                  return 'Fee is required';
-                                }
-                                if (double.tryParse(value) == null) {
-                                  return 'Enter a valid amount';
-                                }
-                                return null;
-                              },
-                            ),
-                          ),
-                        ],
-                      )
-                    else
-                      Column(
-                        children: [
-                          CustomTextField(
-                            label: 'Vehicle No',
-                            hint: 'Enter vehicle number',
-                            controller: _vehicleNoController,
-                            required: true,
-                            validator: (value) {
-                              if (value == null || value.isEmpty) {
-                                return 'Vehicle No is required';
-                              }
-                              return null;
-                            },
-                          ),
-                          const SizedBox(height: AppSpacing.lg),
-                          CustomTextField(
-                            label: 'Route Name',
-                            hint: 'Enter route name',
-                            controller: _routeNameController,
-                            required: true,
-                            validator: (value) {
-                              if (value == null || value.isEmpty) {
-                                return 'Route Name is required';
-                              }
-                              return null;
-                            },
-                          ),
-                          const SizedBox(height: AppSpacing.lg),
-                          CustomTextField(
-                            label: 'Fee',
-                            hint: 'Enter fee amount',
-                            controller: _feeController,
-                            keyboardType: TextInputType.number,
-                            required: true,
-                            validator: (value) {
-                              if (value == null || value.isEmpty) {
-                                return 'Fee is required';
-                              }
-                              if (double.tryParse(value) == null) {
-                                return 'Enter a valid amount';
-                              }
-                              return null;
-                            },
-                          ),
-                        ],
-                      ),
-                    const SizedBox(height: AppSpacing.xl),
-                    PrimaryButton(
-                      label: 'Add Route',
-                      onPressed: _addRoute,
-                      isLoading: _isLoading,
-                    ),
+          AdaptiveFormGrid(
+            children: [
+              CustomTextField(
+                label: 'Vehicle No',
+                hint: 'Enter vehicle number',
+                controller: _vehicleNoController,
+                required: true,
+                validator: (value) {
+                  if (value == null || value.isEmpty) {
+                    return 'Vehicle No is required';
+                  }
+                  return null;
+                },
+              ),
+              CustomTextField(
+                label: 'Route Name',
+                hint: 'Enter route name',
+                controller: _routeNameController,
+                required: true,
+                validator: (value) {
+                  if (value == null || value.isEmpty) {
+                    return 'Route Name is required';
+                  }
+                  return null;
+                },
+              ),
+              CustomTextField(
+                label: 'Fee',
+                hint: 'Enter fee amount',
+                controller: _feeController,
+                keyboardType: TextInputType.number,
+                required: true,
+                validator: (value) {
+                  if (value == null || value.isEmpty) {
+                    return 'Fee is required';
+                  }
+                  if (double.tryParse(value) == null) {
+                    return 'Enter a valid amount';
+                  }
+                  return null;
+                },
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.xl),
+          PrimaryButton(
+            label: 'Add Route',
+            onPressed: _addRoute,
+            isLoading: _isLoading,
+          ),
                   ],
                 ),
               ),
@@ -239,33 +183,36 @@ class _TransportRoutesScreenState extends State<TransportRoutesScreen> {
                 );
               }
 
-              return Container(
-                decoration: BoxDecoration(
-                  color: AppTheme.white,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppTheme.border),
-                ),
-                child: Column(
-                  children: [
-                    const DataTableHeader(
-                      columns: ['Vehicle', 'Route', 'Fee', 'Actions'],
-                      columnWidths: [150, 150, 100, 80],
-                    ),
-                    ...provider.routes.asMap().entries.map((entry) {
-                      final index = entry.key;
-                      final route = entry.value;
-                      return DataTableRow(
-                        values: [
-                          route.vehicleNo,
-                          route.routeName,
-                          '₹${route.fee.toStringAsFixed(2)}',
-                        ],
-                        columnWidths: [150, 150, 100],
-                        onDelete: () => _deleteRoute(route.id),
-                        isEven: index % 2 == 0,
-                      );
-                    }),
-                  ],
+              return OverflowFix.scrollableTable(
+                context: context,
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).cardColor,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Theme.of(context).dividerColor),
+                  ),
+                  child: Column(
+                    children: [
+                      const DataTableHeader(
+                        columns: ['Vehicle', 'Route', 'Fee', 'Actions'],
+                        columnWidths: [150, 150, 100, 80],
+                      ),
+                      ...provider.routes.asMap().entries.map((entry) {
+                        final index = entry.key;
+                        final route = entry.value;
+                        return DataTableRow(
+                          values: [
+                            route.vehicleNo,
+                            route.routeName,
+                            '₹${route.fee.toStringAsFixed(2)}',
+                          ],
+                          columnWidths: [150, 150, 100],
+                          onDelete: () => _deleteRoute(route.id),
+                          isEven: index % 2 == 0,
+                        );
+                      }),
+                    ],
+                  ),
                 ),
               );
             },

@@ -38,7 +38,7 @@ class _AddExamScreenState extends State<AddExamScreen> {
   @override
   Widget build(BuildContext context) {
     return _isLoading
-        ? const LoadingWidget(message: 'Creating exam schedule...')
+        ? const LoadingWidget()
         : SingleChildScrollView(
             padding: const EdgeInsets.all(AppSpacing.lg),
             child: Form(

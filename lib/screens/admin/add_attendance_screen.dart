@@ -30,12 +30,17 @@ class _AddAttendanceScreenState extends State<AddAttendanceScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: AppTheme.background,
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(AppSpacing.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildHeader(context),
+            const ModuleHeader(
+              title: 'Mark Attendance',
+              subtitle: 'Play Group / Section A',
+              showBackButton: true,
+            ),
             const SizedBox(height: AppSpacing.lg),
             _buildAttendanceTable(context),
           ],
@@ -53,11 +58,14 @@ class _AddAttendanceScreenState extends State<AddAttendanceScreen> {
           children: [
             Row(
               children: [
-                Text(
-                  'Mark Attendance - Play Group / A',
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    fontFamily: 'Serif',
+                Expanded(
+                  child: Text(
+                    'Mark Attendance - Play Group / A',
+                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      fontFamily: 'Serif',
+                    ),
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -83,90 +91,154 @@ class _AddAttendanceScreenState extends State<AddAttendanceScreen> {
   }
 
   Widget _buildAttendanceTable(BuildContext context) {
+    final isMobile = MediaQuery.of(context).size.width < 600;
+
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 12.0),
-              child: Row(
-                children: [
-                  Expanded(
-                    flex: 2,
-                    child: Text('ROLL NO',
-                        style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            color: AppTheme.mediumGray)),
-                  ),
-                  Expanded(
-                    flex: 2,
-                    child: Text('STUDENT NAME',
-                        style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            color: AppTheme.mediumGray)),
-                  ),
-                  Expanded(
-                    flex: 3,
-                    child: Text('STATUS',
-                        style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            color: AppTheme.mediumGray)),
-                  ),
-                  Expanded(
-                    flex: 2,
-                    child: Text('REMARKS',
-                        style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            color: AppTheme.mediumGray)),
-                  ),
-                ],
-              ),
-            ),
-            const Divider(),
-            ..._students.map((student) => _buildStudentRow(student)),
-            const SizedBox(height: 24),
-            Row(
-              children: [
-                ElevatedButton(
-                  onPressed: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Attendance submitted successfully')),
-                    );
-                    context.pop();
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF2563EB),
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
+            if (isMobile)
+              ..._students.map((student) => _buildStudentCard(student))
+            else ...[
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 12.0),
+                child: Row(
+                  children: [
+                    Expanded(
+                      flex: 2,
+                      child: Text('ROLL NO',
+                          style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: AppTheme.mediumGray)),
                     ),
-                  ),
-                  child: const Text('Submit Attendance'),
+                    Expanded(
+                      flex: 2,
+                      child: Text('STUDENT NAME',
+                          style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: AppTheme.mediumGray)),
+                    ),
+                    Expanded(
+                      flex: 3,
+                      child: Text('STATUS',
+                          style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: AppTheme.mediumGray)),
+                    ),
+                    Expanded(
+                      flex: 2,
+                      child: Text('REMARKS',
+                          style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: AppTheme.mediumGray)),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 12),
-                OutlinedButton(
-                  onPressed: () => context.pop(),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF2563EB),
-                    side: const BorderSide(color: Color(0xFFE2E8F0)),
-                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
+              ),
+              const Divider(),
+              ..._students.map((student) => _buildStudentRow(student)),
+            ],
+            const SizedBox(height: 24),
+            Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              children: [
+                SizedBox(
+                  width: isMobile ? double.infinity : null,
+                  child: ElevatedButton(
+                    onPressed: () {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Attendance submitted successfully')),
+                      );
+                      context.pop();
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF2563EB),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
                     ),
+                    child: const Text('Submit Attendance'),
                   ),
-                  child: const Text('Back to Dashboard'),
+                ),
+                SizedBox(
+                  width: isMobile ? double.infinity : null,
+                  child: OutlinedButton(
+                    onPressed: () => context.pop(),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: const Color(0xFF2563EB),
+                      side: const BorderSide(color: Color(0xFFE2E8F0)),
+                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                    child: const Text('Back to Dashboard'),
+                  ),
                 ),
               ],
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildStudentCard(Map<String, dynamic> student) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                student['name'],
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+              ),
+              Text(
+                'Roll: ${student['rollNo'].toString().substring(student['rollNo'].length - 4)}',
+                style: const TextStyle(fontSize: 12, color: AppTheme.mediumGray),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          const Text('STATUS', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppTheme.mediumGray)),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              _buildRadioButton(student, 'Present'),
+              const SizedBox(width: 24),
+              _buildRadioButton(student, 'Absent'),
+            ],
+          ),
+          const SizedBox(height: 16),
+          const Text('REMARKS', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppTheme.mediumGray)),
+          const SizedBox(height: 8),
+          Container(
+            height: 40,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+              borderRadius: BorderRadius.circular(8),
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -101,55 +101,97 @@ class _StudentDuesScreenState extends State<StudentDuesScreen> {
             ],
           ),
           const SizedBox(height: AppSpacing.lg),
-          Container(
-            decoration: BoxDecoration(
-              color: AppTheme.white,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppTheme.border),
-            ),
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final isMobile = ResponsiveSize.isMobile(context);
-                return SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      minWidth: isMobile ? 670 : constraints.maxWidth,
+          OverflowFix.scrollableTable(
+            context: context,
+            child: Container(
+              decoration: BoxDecoration(
+                color: AppTheme.white,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppTheme.border),
+              ),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final isMobile = ResponsiveSize.isMobile(context);
+                  
+                  if (isMobile) {
+                    return ListView.separated(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: _filteredDues.length,
+                      separatorBuilder: (context, index) => const Divider(height: 1),
+                      itemBuilder: (context, index) {
+                        final item = _filteredDues[index];
+                        return ListTile(
+                          contentPadding: const EdgeInsets.all(16),
+                          title: Text(
+                            item['name'].toString(),
+                            style: const TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                          subtitle: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const SizedBox(height: 4),
+                              Text('ID: ${item['id']} | Class: ${item['class']}'),
+                              const SizedBox(height: 4),
+                              Text(
+                                'Due: ₹${item['amount']}',
+                                style: const TextStyle(
+                                  color: AppTheme.danger,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
+                          ),
+                          trailing: IconButton(
+                            icon: const Icon(Icons.edit_outlined, color: AppTheme.primaryBlue),
+                            onPressed: () {},
+                          ),
+                        );
+                      },
+                    );
+                  }
+
+                  return SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        minWidth: constraints.maxWidth,
+                      ),
+                      child: Column(
+                        children: [
+                          const DataTableHeader(
+                            columns: ['ID', 'Name', 'Class', 'Due Amount'],
+                            columnWidths: [120, 250, 150, 150],
+                            showActions: true,
+                          ),
+                          if (_filteredDues.isEmpty)
+                            const EmptyState(
+                              icon: Icons.search_off_rounded,
+                              title: 'No results found',
+                              message: 'Try adjusting your search query',
+                            )
+                          else
+                            ...List.generate(_filteredDues.length, (index) {
+                              final item = _filteredDues[index];
+                              return DataTableRow(
+                                isEven: index % 2 != 0,
+                                values: [
+                                  item['id'].toString(),
+                                  item['name'].toString(),
+                                  item['class'].toString(),
+                                  '₹${item['amount']}',
+                                ],
+                                columnWidths: const [120, 250, 150, 150],
+                                onTap: () {},
+                                onEdit: () {},
+                              );
+                            }),
+                        ],
+                      ),
                     ),
-                    child: Column(
-                      children: [
-                        const DataTableHeader(
-                          columns: ['ID', 'Name', 'Class', 'Due Amount'],
-                          columnWidths: [120, 250, 150, 150],
-                          showActions: true,
-                        ),
-                        if (_filteredDues.isEmpty)
-                          const EmptyState(
-                            icon: Icons.search_off_rounded,
-                            title: 'No results found',
-                            message: 'Try adjusting your search query',
-                          )
-                        else
-                          ...List.generate(_filteredDues.length, (index) {
-                            final item = _filteredDues[index];
-                            return DataTableRow(
-                              isEven: index % 2 != 0,
-                              values: [
-                                item['id'].toString(),
-                                item['name'].toString(),
-                                item['class'].toString(),
-                                '₹${item['amount']}',
-                              ],
-                              columnWidths: const [120, 250, 150, 150],
-                              onTap: () {},
-                              onEdit: () {},
-                            );
-                          }),
-                      ],
-                    ),
-                  ),
-                );
-              },
+                  );
+                },
+              ),
             ),
           ),
         ],

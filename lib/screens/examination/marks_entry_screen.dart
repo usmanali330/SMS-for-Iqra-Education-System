@@ -92,61 +92,65 @@ class _MarksEntryScreenState extends State<MarksEntryScreen> {
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.lg),
-        child: Wrap(
-          spacing: AppSpacing.md,
-          runSpacing: AppSpacing.md,
-          crossAxisAlignment: WrapCrossAlignment.end,
+        child: Column(
           children: [
-            SizedBox(
-              width: isMobile ? double.infinity : 200,
-              child: CustomDropdown<String>(
-                label: 'Exam',
-                value: 'Final Term 2024',
-                items: const ['Final Term 2024', 'Mid Term 2024'],
-                itemLabelBuilder: (v) => v,
-                onChanged: (v) {},
+            AdaptiveFormGrid(
+              children: [
+                CustomDropdown<String>(
+                  label: 'Exam',
+                  value: 'Final Term 2024',
+                  items: const ['Final Term 2024', 'Mid Term 2024'],
+                  itemLabelBuilder: (v) => v,
+                  onChanged: (v) {},
+                ),
+                CustomDropdown<String>(
+                  label: 'Subject',
+                  value: 'Mathematics',
+                  items: const ['Mathematics', 'Physics', 'Chemistry'],
+                  itemLabelBuilder: (v) => v,
+                  onChanged: (v) {},
+                ),
+              ],
+            ),
+            AdaptiveFormGrid(
+              crossAxisCount: isMobile ? 2 : 3,
+              children: [
+                CustomDropdown<String>(
+                  label: 'Class',
+                  value: '10th',
+                  items: const ['10th', '9th', '8th'],
+                  itemLabelBuilder: (v) => v,
+                  onChanged: (v) {},
+                ),
+                CustomDropdown<String>(
+                  label: 'Section',
+                  value: 'A',
+                  items: const ['A', 'B', 'C'],
+                  itemLabelBuilder: (v) => v,
+                  onChanged: (v) {},
+                ),
+                if (!isMobile)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 24.0),
+                    child: PrimaryButton(
+                      label: 'Filter',
+                      onPressed: () {},
+                      icon: Icons.filter_alt_outlined,
+                      height: 56,
+                    ),
+                  ),
+              ],
+            ),
+            if (isMobile)
+              Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.md),
+                child: PrimaryButton(
+                  label: 'Filter Students',
+                  onPressed: () {},
+                  icon: Icons.filter_alt_outlined,
+                  width: double.infinity,
+                ),
               ),
-            ),
-            SizedBox(
-              width: isMobile
-                  ? (MediaQuery.of(context).size.width - 64 - AppSpacing.md) / 2
-                  : 150,
-              child: CustomDropdown<String>(
-                label: 'Class',
-                value: '10th',
-                items: const ['10th', '9th', '8th'],
-                itemLabelBuilder: (v) => v,
-                onChanged: (v) {},
-              ),
-            ),
-            SizedBox(
-              width: isMobile
-                  ? (MediaQuery.of(context).size.width - 64 - AppSpacing.md) / 2
-                  : 120,
-              child: CustomDropdown<String>(
-                label: 'Section',
-                value: 'A',
-                items: const ['A', 'B', 'C'],
-                itemLabelBuilder: (v) => v,
-                onChanged: (v) {},
-              ),
-            ),
-            SizedBox(
-              width: isMobile ? double.infinity : 200,
-              child: CustomDropdown<String>(
-                label: 'Subject',
-                value: 'Mathematics',
-                items: const ['Mathematics', 'Physics', 'Chemistry'],
-                itemLabelBuilder: (v) => v,
-                onChanged: (v) {},
-              ),
-            ),
-            PrimaryButton(
-              label: 'Filter',
-              onPressed: () {},
-              icon: Icons.filter_alt_outlined,
-              width: isMobile ? double.infinity : null,
-            ),
           ],
         ),
       ),
@@ -154,6 +158,8 @@ class _MarksEntryScreenState extends State<MarksEntryScreen> {
   }
 
   Widget _buildMarksTable() {
+    final bool isMobile = ResponsiveSize.isMobile(context);
+    
     return Container(
       decoration: BoxDecoration(
         color: AppTheme.white,
@@ -167,11 +173,14 @@ class _MarksEntryScreenState extends State<MarksEntryScreen> {
             padding: const EdgeInsets.all(20),
             child: Row(
               children: [
-                Text(
-                  'Student Marks List',
-                  style: Theme.of(context).textTheme.titleLarge,
+                Expanded(
+                  child: Text(
+                    'Student Marks List',
+                    style: Theme.of(context).textTheme.titleLarge,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
-                const Spacer(),
+                const SizedBox(width: 8),
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 12,
@@ -193,45 +202,104 @@ class _MarksEntryScreenState extends State<MarksEntryScreen> {
               ],
             ),
           ),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                minWidth: MediaQuery.of(context).size.width - 48,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  DataTableHeader(
-                    columns: const [
-                      'Roll No',
-                      'Student Name',
-                      'Obtained Marks',
-                      'Total Marks',
-                      'Grade',
-                      'Remarks',
+          if (isMobile)
+            ListView.separated(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: _students.length,
+              separatorBuilder: (context, index) => const Divider(height: 1),
+              itemBuilder: (context, index) {
+                final student = _students[index];
+                return Padding(
+                  padding: const EdgeInsets.all(16.0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            '#${student['rollNo']} ${student['name']}',
+                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: AppTheme.primaryBlue.withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: Text(
+                              _calculateGrade(student['obtained'] as int),
+                              style: const TextStyle(color: AppTheme.primaryBlue, fontWeight: FontWeight.bold),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      AdaptiveFormGrid(
+                        children: [
+                          CustomTextField(
+                            label: 'Obtained',
+                            hint: 'Marks',
+                            keyboardType: TextInputType.number,
+                            controller: TextEditingController(text: student['obtained'].toString()),
+                          ),
+                          const CustomTextField(
+                            label: 'Total',
+                            hint: 'Marks',
+                            enabled: false,
+                            controller: null,
+                          ),
+                        ],
+                      ),
                     ],
-                    columnWidths: const [100, 250, 150, 120, 100, 250],
                   ),
-                  ...List.generate(_students.length, (index) {
-                    final student = _students[index];
-                    return DataTableRow(
-                      isEven: index % 2 != 0,
-                      values: [
-                        student['rollNo'],
-                        student['name'],
-                        student['obtained'].toString(),
-                        student['total'].toString(),
-                        _calculateGrade(student['obtained'] as int),
-                        'Excellent', // Placeholder for remarks
-                      ],
-                      columnWidths: const [100, 250, 150, 120, 100, 250],
-                    );
-                  }),
-                ],
+                );
+              },
+            )
+          else
+            OverflowFix.scrollableTable(
+              context: context,
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minWidth: MediaQuery.of(context).size.width - 48,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const DataTableHeader(
+                        columns: [
+                          'Roll No',
+                          'Student Name',
+                          'Obtained Marks',
+                          'Total Marks',
+                          'Grade',
+                          'Remarks',
+                        ],
+                        columnWidths: [100, 250, 150, 120, 100, 250],
+                      ),
+                      ...List.generate(_students.length, (index) {
+                        final student = _students[index];
+                        return DataTableRow(
+                          isEven: index % 2 != 0,
+                          values: [
+                            student['rollNo'],
+                            student['name'],
+                            student['obtained'].toString(),
+                            student['total'].toString(),
+                            _calculateGrade(student['obtained'] as int),
+                            'Excellent',
+                          ],
+                          columnWidths: const [100, 250, 150, 120, 100, 250],
+                        );
+                      }),
+                    ],
+                  ),
+                ),
               ),
             ),
-          ),
         ],
       ),
     );

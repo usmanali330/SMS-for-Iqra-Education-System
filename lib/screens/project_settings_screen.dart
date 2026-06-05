@@ -143,206 +143,89 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
                 key: _formKey,
                 child: Column(
                   children: [
-                    if (!isMobile)
-                      Row(
-                        children: [
-                          Expanded(
-                            child: CustomTextField(
-                              label: 'School Name',
-                              hint: 'Enter school name',
-                              controller: _schoolNameController,
-                              required: true,
-                              validator: (value) {
-                                if (value == null || value.isEmpty) {
-                                  return 'School name is required';
-                                }
-                                return null;
-                              },
-                            ),
-                          ),
-                          const SizedBox(width: AppSpacing.lg),
-                          Expanded(
-                            child: CustomTextField(
-                              label: 'School Address',
-                              hint: 'Enter school address',
-                              controller: _schoolAddressController,
-                              required: true,
-                              validator: (value) {
-                                if (value == null || value.isEmpty) {
-                                  return 'School address is required';
-                                }
-                                return null;
-                              },
-                            ),
-                          ),
-                        ],
-                      )
-                    else
-                      Column(
-                        children: [
-                          CustomTextField(
-                            label: 'School Name',
-                            hint: 'Enter school name',
-                            controller: _schoolNameController,
-                            required: true,
-                            validator: (value) {
-                              if (value == null || value.isEmpty) {
-                                return 'School name is required';
-                              }
-                              return null;
-                            },
-                          ),
-                          const SizedBox(height: AppSpacing.lg),
-                          CustomTextField(
-                            label: 'School Address',
-                            hint: 'Enter school address',
-                            controller: _schoolAddressController,
-                            required: true,
-                            validator: (value) {
-                              if (value == null || value.isEmpty) {
-                                return 'School address is required';
-                              }
-                              return null;
-                            },
-                          ),
-                        ],
-                      ),
-                    const SizedBox(height: AppSpacing.lg),
-                    if (!isMobile)
-                      Row(
-                        children: [
-                          Expanded(
-                            child: CustomTextField(
-                              label: 'School Email',
-                              hint: 'Enter school email',
-                              controller: _schoolEmailController,
-                              keyboardType: TextInputType.emailAddress,
-                              required: true,
-                              validator: (value) {
-                                if (value == null || value.isEmpty) {
-                                  return 'School email is required';
-                                }
-                                if (!value.isValidEmail()) {
-                                  return 'Enter a valid email';
-                                }
-                                return null;
-                              },
-                            ),
-                          ),
-                          const SizedBox(width: AppSpacing.lg),
-                          Expanded(
-                            child: CustomTextField(
-                              label: 'School Phone',
-                              hint: 'Enter school phone',
-                              controller: _schoolPhoneController,
-                              keyboardType: TextInputType.phone,
-                              required: true,
-                              validator: (value) {
-                                if (value == null || value.isEmpty) {
-                                  return 'School phone is required';
-                                }
-                                return null;
-                              },
-                            ),
-                          ),
-                        ],
-                      )
-                    else
-                      Column(
-                        children: [
-                          CustomTextField(
-                            label: 'School Email',
-                            hint: 'Enter school email',
-                            controller: _schoolEmailController,
-                            keyboardType: TextInputType.emailAddress,
-                            required: true,
-                            validator: (value) {
-                              if (value == null || value.isEmpty) {
-                                return 'School email is required';
-                              }
-                              if (!value.isValidEmail()) {
-                                return 'Enter a valid email';
-                              }
-                              return null;
-                            },
-                          ),
-                          const SizedBox(height: AppSpacing.lg),
-                          CustomTextField(
-                            label: 'School Phone',
-                            hint: 'Enter school phone',
-                            controller: _schoolPhoneController,
-                            keyboardType: TextInputType.phone,
-                            required: true,
-                            validator: (value) {
-                              if (value == null || value.isEmpty) {
-                                return 'School phone is required';
-                              }
-                              return null;
-                            },
-                          ),
-                        ],
-                      ),
-                    const SizedBox(height: AppSpacing.lg),
-                    if (!isMobile)
-                      Row(
-                        children: [
-                          Expanded(
-                            child: CustomTextField(
-                              label: 'Exam Pass Percentage',
-                              hint: 'Enter pass percentage',
-                              controller: _examPassPercentageController,
-                              keyboardType: TextInputType.number,
-                              required: true,
-                              validator: (value) {
-                                if (value == null || value.isEmpty) {
-                                  return 'Pass percentage is required';
-                                }
-                                final percentage = int.tryParse(value);
-                                if (percentage == null ||
-                                    percentage < 0 ||
-                                    percentage > 100) {
-                                  return 'Enter a valid percentage (0-100)';
-                                }
-                                return null;
-                              },
-                            ),
-                          ),
-                          const SizedBox(width: AppSpacing.lg),
-                          Expanded(child: _buildLogoPicker(context)),
-                        ],
-                      )
-                    else
-                      Column(
-                        children: [
-                          CustomTextField(
-                            label: 'Exam Pass Percentage',
-                            hint: 'Enter pass percentage',
-                            controller: _examPassPercentageController,
-                            keyboardType: TextInputType.number,
-                            required: true,
-                            validator: (value) {
-                              if (value == null || value.isEmpty) {
-                                return 'Pass percentage is required';
-                              }
-                              final percentage = int.tryParse(value);
-                              if (percentage == null ||
-                                  percentage < 0 ||
-                                  percentage > 100) {
-                                return 'Enter a valid percentage (0-100)';
-                              }
-                              return null;
-                            },
-                          ),
-                          const SizedBox(height: AppSpacing.lg),
-                          _buildLogoPicker(context),
-                        ],
-                      ),
-                    const SizedBox(height: AppSpacing.xl),
-                    PrimaryButton(
-                      label: 'Save Settings',
-                      onPressed: _saveSettings,
-                      isLoading: _isSaving,
-                    ),
+          AdaptiveFormGrid(
+            children: [
+              CustomTextField(
+                label: 'School Name',
+                hint: 'Enter school name',
+                controller: _schoolNameController,
+                required: true,
+                validator: (value) {
+                  if (value == null || value.isEmpty) {
+                    return 'School name is required';
+                  }
+                  return null;
+                },
+              ),
+              CustomTextField(
+                label: 'School Address',
+                hint: 'Enter school address',
+                controller: _schoolAddressController,
+                required: true,
+                validator: (value) {
+                  if (value == null || value.isEmpty) {
+                    return 'School address is required';
+                  }
+                  return null;
+                },
+              ),
+              CustomTextField(
+                label: 'School Email',
+                hint: 'Enter school email',
+                controller: _schoolEmailController,
+                keyboardType: TextInputType.emailAddress,
+                required: true,
+                validator: (value) {
+                  if (value == null || value.isEmpty) {
+                    return 'School email is required';
+                  }
+                  if (!value.isValidEmail()) {
+                    return 'Enter a valid email';
+                  }
+                  return null;
+                },
+              ),
+              CustomTextField(
+                label: 'School Phone',
+                hint: 'Enter school phone',
+                controller: _schoolPhoneController,
+                keyboardType: TextInputType.phone,
+                required: true,
+                validator: (value) {
+                  if (value == null || value.isEmpty) {
+                    return 'School phone is required';
+                  }
+                  return null;
+                },
+              ),
+              CustomTextField(
+                label: 'Exam Pass Percentage',
+                hint: 'Enter pass percentage',
+                controller: _examPassPercentageController,
+                keyboardType: TextInputType.number,
+                required: true,
+                validator: (value) {
+                  if (value == null || value.isEmpty) {
+                    return 'Pass percentage is required';
+                  }
+                  final percentage = int.tryParse(value);
+                  if (percentage == null ||
+                      percentage < 0 ||
+                      percentage > 100) {
+                    return 'Enter a valid percentage (0-100)';
+                  }
+                  return null;
+                },
+              ),
+              _buildLogoPicker(context),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.xl),
+          PrimaryButton(
+            label: 'Save Settings',
+            onPressed: _saveSettings,
+            isLoading: _isSaving,
+          ),
                   ],
                 ),
               ),
@@ -372,8 +255,8 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
               borderRadius: BorderRadius.circular(AppRadius.md),
               border: Border.all(
                 color: hasLogo
-                    ? AppTheme.accentTeal.withValues(alpha: 0.65)
-                    : AppTheme.border,
+                    ? theme.colorScheme.primary.withValues(alpha: 0.5)
+                    : theme.dividerColor,
               ),
             ),
             child: Row(
@@ -382,14 +265,14 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
                   width: 48,
                   height: 48,
                   decoration: BoxDecoration(
-                    color: AppTheme.primaryBlue.withValues(alpha: 0.1),
+                    color: theme.colorScheme.primary.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   clipBehavior: Clip.antiAlias,
                   child: _selectedLogoBytes == null
-                      ? const Icon(
+                      ? Icon(
                           Icons.upload_file_rounded,
-                          color: AppTheme.primaryBlue,
+                          color: theme.colorScheme.primary,
                         )
                       : Image.memory(_selectedLogoBytes!, fit: BoxFit.cover),
                 ),
@@ -416,13 +299,18 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
                             : 'PNG, JPG, or WebP image',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(width: AppSpacing.sm),
-                const Icon(Icons.edit_rounded, size: 18),
+                Icon(
+                  Icons.edit_rounded,
+                  size: 18,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ],
             ),
           ),

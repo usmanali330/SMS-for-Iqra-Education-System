@@ -66,12 +66,14 @@ class MonthlyFeeReceiptScreen extends StatelessWidget {
   }
 
   Widget _buildReceiptForm(BuildContext context) {
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    
     return Card(
       elevation: 4,
-      color: Colors.white,
+      color: isDark ? Theme.of(context).cardColor : Colors.white,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(8),
-        side: const BorderSide(color: Colors.black12),
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: Theme.of(context).dividerColor),
       ),
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.xl),
@@ -79,10 +81,10 @@ class MonthlyFeeReceiptScreen extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _buildSingleReceipt(context),
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: AppSpacing.xl),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.xl),
               child: Divider(
-                color: Colors.black26,
+                color: Theme.of(context).dividerColor,
                 thickness: 1,
                 indent: 20,
                 endIndent: 20,
@@ -96,97 +98,104 @@ class MonthlyFeeReceiptScreen extends StatelessWidget {
   }
 
   Widget _buildSingleReceipt(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final textColor = isDark ? Colors.white : Colors.black;
+    final secondaryTextColor = isDark ? Colors.white70 : Colors.black87;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text(
+        Text(
           "School's Fee Receipt",
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 20,
             fontWeight: FontWeight.bold,
-            color: Colors.black,
+            color: textColor,
           ),
         ),
-        const Text(
+        Text(
           "SCHOOL MANAGEMENT SYSTEM",
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 12, color: Colors.black87),
+          style: TextStyle(fontSize: 12, color: secondaryTextColor),
         ),
         const SizedBox(height: 24),
         Row(
           mainAxisAlignment: MainAxisAlignment.end,
           children: [
-            const Text("DATE", style: TextStyle(fontWeight: FontWeight.bold)),
+            Text("DATE", style: TextStyle(fontWeight: FontWeight.bold, color: textColor)),
             const SizedBox(width: 8),
-            _buildLine(120),
+            _buildLine(context, 120),
           ],
         ),
         const SizedBox(height: 16),
         Row(
           children: [
-            _buildLabeledField("STUDENT NAME"),
+            _buildLabeledField(context, "STUDENT NAME"),
             const SizedBox(width: 16),
-            _buildLabeledField("CLASS"),
+            _buildLabeledField(context, "CLASS"),
           ],
         ),
         const SizedBox(height: 16),
-        Row(children: [_buildLabeledField("FATHER NAME")]),
+        Row(children: [_buildLabeledField(context, "FATHER NAME")]),
         const SizedBox(height: 16),
         Row(
           children: [
-            _buildLabeledField("MONTH'S FEE"),
+            _buildLabeledField(context, "MONTH'S FEE"),
             const SizedBox(width: 16),
-            _buildLabeledField("PREVIOUS DUES"),
+            _buildLabeledField(context, "PREVIOUS DUES"),
           ],
         ),
         const SizedBox(height: 16),
         Row(
           children: [
-            _buildLabeledField("TOTAL DUES"),
+            _buildLabeledField(context, "TOTAL DUES"),
             const SizedBox(width: 16),
-            _buildLabeledField("RECEIVED"),
+            _buildLabeledField(context, "RECEIVED"),
           ],
         ),
         const SizedBox(height: 16),
-        Row(children: [_buildLabeledField("REMAINING DUES")]),
+        Row(children: [_buildLabeledField(context, "REMAINING DUES")]),
         const SizedBox(height: 24),
         Row(
           children: [
-            _buildLabeledField("RECEIVED BY"),
+            _buildLabeledField(context, "RECEIVED BY"),
             const SizedBox(width: 32),
-            _buildLabeledField("SIGNATURE"),
+            _buildLabeledField(context, "SIGNATURE"),
           ],
         ),
       ],
     );
   }
 
-  Widget _buildLabeledField(String label) {
+  Widget _buildLabeledField(BuildContext context, String label) {
+    final textColor = Theme.of(context).brightness == Brightness.dark ? Colors.white : Colors.black;
     return Expanded(
       child: Row(
         children: [
           Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontWeight: FontWeight.bold,
               fontSize: 10,
-              color: Colors.black,
+              color: textColor,
             ),
           ),
           const SizedBox(width: 8),
-          Expanded(child: _buildLine(0)),
+          Expanded(child: _buildLine(context, 0)),
         ],
       ),
     );
   }
 
-  Widget _buildLine(double width) {
+  Widget _buildLine(BuildContext context, double width) {
+    final lineColor = Theme.of(context).brightness == Brightness.dark ? Colors.white54 : Colors.black;
     return Container(
       width: width > 0 ? width : null,
       height: 1,
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: Colors.black, width: 1)),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: lineColor, width: 1)),
       ),
     );
   }

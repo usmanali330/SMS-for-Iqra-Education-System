@@ -131,70 +131,30 @@ class _ReminderScreenState extends State<ReminderScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      if (!isMobile)
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              flex: 2,
-                              child: CustomTextField(
-                                label: 'Title',
-                                hint: 'Enter title',
-                                controller: _titleController,
-                                required: true,
-                                validator: (v) => v == null || v.isEmpty
-                                    ? 'Title is required'
-                                    : null,
-                              ),
+                      AdaptiveFormGrid(
+                        children: [
+                          CustomTextField(
+                            label: 'Title',
+                            hint: 'Enter title',
+                            controller: _titleController,
+                            required: true,
+                            validator: (v) => v == null || v.isEmpty
+                                ? 'Title is required'
+                                : null,
+                          ),
+                          CustomDropdown<String>(
+                            label: 'Target',
+                            value: _selectedTarget,
+                            items: AppConstants.notificationTargets,
+                            itemLabelBuilder: (item) => item,
+                            onChanged: (value) => setState(
+                              () => _selectedTarget = value ?? 'All',
                             ),
-                            const SizedBox(width: AppSpacing.lg),
-                            Expanded(
-                              flex: 2,
-                              child: CustomDropdown<String>(
-                                label: 'Target',
-                                value: _selectedTarget,
-                                items: AppConstants.notificationTargets,
-                                itemLabelBuilder: (item) => item,
-                                onChanged: (value) => setState(
-                                  () => _selectedTarget = value ?? 'All',
-                                ),
-                                required: true,
-                              ),
-                            ),
-                            const SizedBox(width: AppSpacing.lg),
-                            Expanded(
-                              flex: 2,
-                              child: _buildDateTimePickerField(context),
-                            ),
-                          ],
-                        )
-                      else
-                        Column(
-                          children: [
-                            CustomTextField(
-                              label: 'Title',
-                              hint: 'Enter title',
-                              controller: _titleController,
-                              required: true,
-                              validator: (v) => v == null || v.isEmpty
-                                  ? 'Title is required'
-                                  : null,
-                            ),
-                            const SizedBox(height: AppSpacing.lg),
-                            CustomDropdown<String>(
-                              label: 'Target',
-                              value: _selectedTarget,
-                              items: AppConstants.notificationTargets,
-                              itemLabelBuilder: (item) => item,
-                              onChanged: (value) => setState(
-                                () => _selectedTarget = value ?? 'All',
-                              ),
-                              required: true,
-                            ),
-                            const SizedBox(height: AppSpacing.lg),
-                            _buildDateTimePickerField(context),
-                          ],
-                        ),
+                            required: true,
+                          ),
+                          _buildDateTimePickerField(context),
+                        ],
+                      ),
                       const SizedBox(height: AppSpacing.lg),
                       CustomTextField(
                         label: 'Message',
@@ -242,6 +202,7 @@ class _ReminderScreenState extends State<ReminderScreen> {
                 itemCount: visibleReminders.length,
                 itemBuilder: (context, index) {
                   final reminder = visibleReminders[index];
+                  final theme = Theme.of(context);
                   return Card(
                     margin: const EdgeInsets.only(bottom: AppSpacing.md),
                     child: Padding(
@@ -254,8 +215,9 @@ class _ReminderScreenState extends State<ReminderScreen> {
                               Expanded(
                                 child: Text(
                                   reminder.title,
-                                  style: Theme.of(context).textTheme.titleMedium
-                                      ?.copyWith(fontWeight: FontWeight.bold),
+                                  style: theme.textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                  ),
                                 ),
                               ),
                               Container(
@@ -264,15 +226,15 @@ class _ReminderScreenState extends State<ReminderScreen> {
                                   vertical: 4,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: AppTheme.primaryBlue.withValues(
+                                  color: theme.colorScheme.primary.withValues(
                                     alpha: 0.1,
                                   ),
                                   borderRadius: BorderRadius.circular(20),
                                 ),
                                 child: Text(
                                   reminder.target,
-                                  style: const TextStyle(
-                                    color: AppTheme.primaryBlue,
+                                  style: TextStyle(
+                                    color: theme.colorScheme.primary,
                                     fontSize: 12,
                                     fontWeight: FontWeight.bold,
                                   ),
@@ -283,21 +245,23 @@ class _ReminderScreenState extends State<ReminderScreen> {
                           const SizedBox(height: 8),
                           Text(
                             reminder.message,
-                            style: Theme.of(context).textTheme.bodyMedium,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
                           ),
                           const SizedBox(height: 12),
                           Row(
                             children: [
-                              const Icon(
+                              Icon(
                                 Icons.schedule,
                                 size: 16,
-                                color: AppTheme.primaryBlue,
+                                color: theme.colorScheme.primary,
                               ),
                               const SizedBox(width: 8),
                               Text(
                                 'Remind at: ${DateFormat('dd/MM/yyyy HH:mm').format(reminder.remindAt)}',
-                                style: const TextStyle(
-                                  color: AppTheme.primaryBlue,
+                                style: TextStyle(
+                                  color: theme.colorScheme.primary,
                                   fontSize: 12,
                                 ),
                               ),
@@ -317,6 +281,7 @@ class _ReminderScreenState extends State<ReminderScreen> {
   }
 
   Widget _buildDateTimePickerField(BuildContext context) {
+    final theme = Theme.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -325,13 +290,13 @@ class _ReminderScreenState extends State<ReminderScreen> {
             children: [
               TextSpan(
                 text: 'Remind At',
-                style: Theme.of(context).textTheme.labelLarge,
+                style: theme.textTheme.labelLarge,
               ),
               TextSpan(
                 text: ' *',
-                style: Theme.of(
-                  context,
-                ).textTheme.labelLarge?.copyWith(color: AppTheme.errorRed),
+                style: theme.textTheme.labelLarge?.copyWith(
+                  color: theme.colorScheme.error,
+                ),
               ),
             ],
           ),
@@ -343,19 +308,20 @@ class _ReminderScreenState extends State<ReminderScreen> {
             height: 48,
             padding: const EdgeInsets.symmetric(horizontal: 16),
             decoration: BoxDecoration(
-              color: Theme.of(context).brightness == Brightness.light
-                  ? AppTheme.secondaryGrayLight
-                  : const Color(0xFF374151),
+              color: theme.inputDecorationTheme.fillColor ??
+                  theme.colorScheme.surfaceContainerHighest,
               borderRadius: BorderRadius.circular(AppRadius.md),
               border: Border.all(
-                color: Theme.of(context).brightness == Brightness.light
-                    ? AppTheme.mediumGray
-                    : const Color(0xFF4B5563),
+                color: theme.dividerColor,
               ),
             ),
             child: Row(
               children: [
-                const Icon(Icons.calendar_today, size: 18),
+                Icon(
+                  Icons.calendar_today,
+                  size: 18,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
                 const SizedBox(width: 12),
                 Text(
                   _selectedDateTime == null
@@ -363,7 +329,7 @@ class _ReminderScreenState extends State<ReminderScreen> {
                       : DateFormat(
                           'dd/MM/yyyy HH:mm',
                         ).format(_selectedDateTime!),
-                  style: Theme.of(context).textTheme.bodyMedium,
+                  style: theme.textTheme.bodyMedium,
                 ),
               ],
             ),

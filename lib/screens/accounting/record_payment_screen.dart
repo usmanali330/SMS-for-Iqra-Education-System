@@ -55,55 +55,58 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
                     padding: const EdgeInsets.all(AppSpacing.xl),
                     child: Column(
                       children: [
-                        _buildResponsiveRow([
-                          CustomTextField(
-                            controller: _studentIdController,
-                            label: 'Student ID / Admission No',
-                            hint: 'e.g. STD001',
-                            prefixIcon: Icons.search,
-                            required: true,
-                            validator: (value) {
-                              if (value == null || value.isEmpty) {
-                                return 'Please enter student ID';
-                              }
-                              return null;
-                            },
-                          ),
-                          CustomTextField(
-                            controller: _amountController,
-                            label: 'Amount Received',
-                            hint: '0.00',
-                            keyboardType: TextInputType.number,
-                            prefixIcon: Icons.currency_rupee,
-                            required: true,
-                            validator: (value) {
-                              if (value == null || value.isEmpty) {
-                                return 'Please enter amount';
-                              }
-                              if (double.tryParse(value) == null) {
-                                return 'Please enter a valid number';
-                              }
-                              return null;
-                            },
-                          ),
-                        ]),
-                        const SizedBox(height: AppSpacing.lg),
-                        _buildResponsiveRow([
-                          CustomDropdown<String>(
-                            label: 'Payment Method',
-                            value: _selectedPaymentMethod,
-                            items: _paymentMethods,
-                            itemLabelBuilder: (val) => val,
-                            onChanged: (val) =>
-                                setState(() => _selectedPaymentMethod = val),
-                          ),
-                          CustomTextField(
-                            controller: _referenceController,
-                            label: 'Transaction ID / Reference',
-                            hint: 'Enter reference number',
-                          ),
-                        ]),
-                        const SizedBox(height: AppSpacing.lg),
+                        AdaptiveFormGrid(
+                          children: [
+                            CustomTextField(
+                              controller: _studentIdController,
+                              label: 'Student ID / Admission No',
+                              hint: 'e.g. STD001',
+                              prefixIcon: Icons.search,
+                              required: true,
+                              validator: (value) {
+                                if (value == null || value.isEmpty) {
+                                  return 'Please enter student ID';
+                                }
+                                return null;
+                              },
+                            ),
+                            CustomTextField(
+                              controller: _amountController,
+                              label: 'Amount Received',
+                              hint: '0.00',
+                              keyboardType: TextInputType.number,
+                              prefixIcon: Icons.currency_rupee,
+                              required: true,
+                              validator: (value) {
+                                if (value == null || value.isEmpty) {
+                                  return 'Please enter amount';
+                                }
+                                if (double.tryParse(value) == null) {
+                                  return 'Please enter a valid number';
+                                }
+                                return null;
+                              },
+                            ),
+                          ],
+                        ),
+                        AdaptiveFormGrid(
+                          children: [
+                            CustomDropdown<String>(
+                              label: 'Payment Method',
+                              value: _selectedPaymentMethod,
+                              items: _paymentMethods,
+                              itemLabelBuilder: (val) => val,
+                              onChanged: (val) =>
+                                  setState(() => _selectedPaymentMethod = val),
+                            ),
+                            CustomTextField(
+                              controller: _referenceController,
+                              label: 'Transaction ID / Reference',
+                              hint: 'Enter reference number',
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: AppSpacing.md),
                         CustomTextField(
                           controller: _remarksController,
                           label: 'Remarks',
@@ -121,34 +124,6 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
           ],
         ),
       ),
-    );
-  }
-
-  Widget _buildResponsiveRow(List<Widget> children) {
-    if (ResponsiveSize.isMobile(context)) {
-      return Column(
-        children: children
-            .map(
-              (c) => Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                child: c,
-              ),
-            )
-            .toList(),
-      );
-    }
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: children
-          .map(
-            (c) => Expanded(
-              child: Padding(
-                padding: const EdgeInsets.only(right: AppSpacing.md),
-                child: c,
-              ),
-            ),
-          )
-          .toList(),
     );
   }
 

@@ -134,6 +134,7 @@ class _LibraryBooksScreenState extends State<LibraryBooksScreen>
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final isMobile = ResponsiveSize.isMobile(context);
 
     return Padding(
@@ -173,142 +174,62 @@ class _LibraryBooksScreenState extends State<LibraryBooksScreen>
                               key: _bookFormKey,
                               child: Column(
                                 children: [
-                                  if (!isMobile)
-                                    Row(
-                                      children: [
-                                        Expanded(
-                                          child: CustomTextField(
-                                            label: 'Title',
-                                            hint: 'Enter book title',
-                                            controller: _titleController,
-                                            required: true,
-                                            validator: (value) {
-                                              if (value == null ||
-                                                  value.isEmpty) {
-                                                return 'Title is required';
-                                              }
-                                              return null;
-                                            },
-                                          ),
-                                        ),
-                                        const SizedBox(width: AppSpacing.lg),
-                                        Expanded(
-                                          child: CustomTextField(
-                                            label: 'Author',
-                                            hint: 'Enter author name',
-                                            controller: _authorController,
-                                            required: true,
-                                            validator: (value) {
-                                              if (value == null ||
-                                                  value.isEmpty) {
-                                                return 'Author is required';
-                                              }
-                                              return null;
-                                            },
-                                          ),
-                                        ),
-                                        const SizedBox(width: AppSpacing.lg),
-                                        Expanded(
-                                          child: CustomTextField(
-                                            label: 'ISBN',
-                                            hint: 'Enter ISBN',
-                                            controller: _isbnController,
-                                            required: true,
-                                            validator: (value) {
-                                              if (value == null ||
-                                                  value.isEmpty) {
-                                                return 'ISBN is required';
-                                              }
-                                              return null;
-                                            },
-                                          ),
-                                        ),
-                                        const SizedBox(width: AppSpacing.lg),
-                                        Expanded(
-                                          child: CustomTextField(
-                                            label: 'Quantity',
-                                            hint: 'Enter quantity',
-                                            controller: _quantityController,
-                                            keyboardType: TextInputType.number,
-                                            required: true,
-                                            validator: (value) {
-                                              if (value == null ||
-                                                  value.isEmpty) {
-                                                return 'Quantity is required';
-                                              }
-                                              if (int.tryParse(value) == null) {
-                                                return 'Enter a valid number';
-                                              }
-                                              return null;
-                                            },
-                                          ),
-                                        ),
-                                      ],
-                                    )
-                                  else
-                                    Column(
-                                      children: [
-                                        CustomTextField(
-                                          label: 'Title',
-                                          hint: 'Enter book title',
-                                          controller: _titleController,
-                                          required: true,
-                                          validator: (value) {
-                                            if (value == null ||
-                                                value.isEmpty) {
-                                              return 'Title is required';
-                                            }
-                                            return null;
-                                          },
-                                        ),
-                                        const SizedBox(height: AppSpacing.lg),
-                                        CustomTextField(
-                                          label: 'Author',
-                                          hint: 'Enter author name',
-                                          controller: _authorController,
-                                          required: true,
-                                          validator: (value) {
-                                            if (value == null ||
-                                                value.isEmpty) {
-                                              return 'Author is required';
-                                            }
-                                            return null;
-                                          },
-                                        ),
-                                        const SizedBox(height: AppSpacing.lg),
-                                        CustomTextField(
-                                          label: 'ISBN',
-                                          hint: 'Enter ISBN',
-                                          controller: _isbnController,
-                                          required: true,
-                                          validator: (value) {
-                                            if (value == null ||
-                                                value.isEmpty) {
-                                              return 'ISBN is required';
-                                            }
-                                            return null;
-                                          },
-                                        ),
-                                        const SizedBox(height: AppSpacing.lg),
-                                        CustomTextField(
-                                          label: 'Quantity',
-                                          hint: 'Enter quantity',
-                                          controller: _quantityController,
-                                          keyboardType: TextInputType.number,
-                                          required: true,
-                                          validator: (value) {
-                                            if (value == null ||
-                                                value.isEmpty) {
-                                              return 'Quantity is required';
-                                            }
-                                            if (int.tryParse(value) == null) {
-                                              return 'Enter a valid number';
-                                            }
-                                            return null;
-                                          },
-                                        ),
-                                      ],
-                                    ),
+                                  AdaptiveFormGrid(
+                                    children: [
+                                      CustomTextField(
+                                        label: 'Title',
+                                        hint: 'Enter book title',
+                                        controller: _titleController,
+                                        required: true,
+                                        validator: (value) {
+                                          if (value == null || value.isEmpty) {
+                                            return 'Title is required';
+                                          }
+                                          return null;
+                                        },
+                                      ),
+                                      CustomTextField(
+                                        label: 'Author',
+                                        hint: 'Enter author name',
+                                        controller: _authorController,
+                                        required: true,
+                                        validator: (value) {
+                                          if (value == null || value.isEmpty) {
+                                            return 'Author is required';
+                                          }
+                                          return null;
+                                        },
+                                      ),
+                                      CustomTextField(
+                                        label: 'ISBN',
+                                        hint: 'Enter ISBN',
+                                        controller: _isbnController,
+                                        required: true,
+                                        validator: (value) {
+                                          if (value == null || value.isEmpty) {
+                                            return 'ISBN is required';
+                                          }
+                                          return null;
+                                        },
+                                      ),
+                                      CustomTextField(
+                                        label: 'Quantity',
+                                        hint: 'Enter quantity',
+                                        controller: _quantityController,
+                                        keyboardType: TextInputType.number,
+                                        required: true,
+                                        validator: (value) {
+                                          if (value == null || value.isEmpty) {
+                                            return 'Quantity is required';
+                                          }
+                                          if (int.tryParse(value) == null) {
+                                            return 'Enter a valid number';
+                                          }
+                                          return null;
+                                        },
+                                      ),
+                                    ],
+                                  ),
                                   const SizedBox(height: AppSpacing.xl),
                                   PrimaryButton(
                                     label: 'Add Book',
@@ -335,33 +256,43 @@ class _LibraryBooksScreenState extends State<LibraryBooksScreen>
                               );
                             }
 
-                            return Container(
-                              decoration: BoxDecoration(
-                                color: AppTheme.white,
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(color: AppTheme.border),
-                              ),
-                              child: Column(
-                                children: [
-                                  const DataTableHeader(
-                                    columns: ['Title', 'Author', 'ISBN', 'Qty'],
+                            return OverflowFix.scrollableTable(
+                              context: context,
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  color: Theme.of(context).cardColor,
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: Theme.of(context).dividerColor,
                                   ),
-                                  ...provider.books.asMap().entries.map((
-                                    entry,
-                                  ) {
-                                    final index = entry.key;
-                                    final book = entry.value;
-                                    return DataTableRow(
-                                      values: [
-                                        book.title,
-                                        book.author,
-                                        book.isbn,
-                                        '${book.quantity}',
+                                ),
+                                child: Column(
+                                  children: [
+                                    const DataTableHeader(
+                                      columns: [
+                                        'Title',
+                                        'Author',
+                                        'ISBN',
+                                        'Qty',
                                       ],
-                                      isEven: index % 2 == 0,
-                                    );
-                                  }),
-                                ],
+                                    ),
+                                    ...provider.books.asMap().entries.map((
+                                      entry,
+                                    ) {
+                                      final index = entry.key;
+                                      final book = entry.value;
+                                      return DataTableRow(
+                                        values: [
+                                          book.title,
+                                          book.author,
+                                          book.isbn,
+                                          '${book.quantity}',
+                                        ],
+                                        isEven: index % 2 == 0,
+                                      );
+                                    }),
+                                  ],
+                                ),
                               ),
                             );
                           },
@@ -429,47 +360,22 @@ class _LibraryBooksScreenState extends State<LibraryBooksScreen>
                                     },
                                   ),
                                   const SizedBox(height: AppSpacing.lg),
-                                  if (!isMobile)
-                                    Row(
-                                      children: [
-                                        Expanded(
-                                          child: _buildDateField(
-                                            'Issue Date',
-                                            _issueDate,
-                                            (date) => setState(
-                                              () => _issueDate = date,
-                                            ),
-                                          ),
-                                        ),
-                                        const SizedBox(width: AppSpacing.lg),
-                                        Expanded(
-                                          child: _buildDateField(
-                                            'Due Date',
-                                            _dueDate,
-                                            (date) =>
-                                                setState(() => _dueDate = date),
-                                          ),
-                                        ),
-                                      ],
-                                    )
-                                  else
-                                    Column(
-                                      children: [
-                                        _buildDateField(
-                                          'Issue Date',
-                                          _issueDate,
-                                          (date) =>
-                                              setState(() => _issueDate = date),
-                                        ),
-                                        const SizedBox(height: AppSpacing.lg),
-                                        _buildDateField(
-                                          'Due Date',
-                                          _dueDate,
-                                          (date) =>
-                                              setState(() => _dueDate = date),
-                                        ),
-                                      ],
-                                    ),
+                                  AdaptiveFormGrid(
+                                    children: [
+                                      _buildDateField(
+                                        'Issue Date',
+                                        _issueDate,
+                                        (date) =>
+                                            setState(() => _issueDate = date),
+                                      ),
+                                      _buildDateField(
+                                        'Due Date',
+                                        _dueDate,
+                                        (date) =>
+                                            setState(() => _dueDate = date),
+                                      ),
+                                    ],
+                                  ),
                                   const SizedBox(height: AppSpacing.xl),
                                   PrimaryButton(
                                     label: 'Issue',
@@ -536,14 +442,11 @@ class _LibraryBooksScreenState extends State<LibraryBooksScreen>
               vertical: AppSpacing.md,
             ),
             decoration: BoxDecoration(
-              color: Theme.of(context).brightness == Brightness.light
-                  ? AppTheme.secondaryGrayLight
-                  : const Color(0xFF374151),
+              color: Theme.of(context).inputDecorationTheme.fillColor ??
+                  Theme.of(context).colorScheme.surfaceContainerHighest,
               borderRadius: BorderRadius.circular(AppRadius.md),
               border: Border.all(
-                color: Theme.of(context).brightness == Brightness.light
-                    ? AppTheme.mediumGray
-                    : const Color(0xFF4B5563),
+                color: Theme.of(context).dividerColor,
               ),
             ),
             child: Row(

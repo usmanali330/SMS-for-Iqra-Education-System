@@ -161,25 +161,14 @@ class ExaminationScreen extends StatelessWidget {
             subtitle: 'Configure exams, enter marks, and generate reports.',
           ),
           const SizedBox(height: AppSpacing.xl),
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: ResponsiveSize.isMobile(context) ? 2 : 4,
-              crossAxisSpacing: AppSpacing.lg,
-              mainAxisSpacing: AppSpacing.lg,
-              childAspectRatio: ResponsiveSize.isMobile(context) ? 1.0 : 1.2,
-            ),
-            itemCount: features.length,
-            itemBuilder: (context, index) {
-              final feature = features[index];
-              return FeatureCard(
-                icon: feature.icon,
-                title: feature.title,
-                description: feature.description,
-                onTap: feature.onTap,
-              );
-            },
+          AdaptiveFormGrid(
+            crossAxisCount: ResponsiveSize.getGridCrossAxisCount(context),
+            children: features.map((feature) => FeatureCard(
+              icon: feature.icon,
+              title: feature.title,
+              description: feature.description,
+              onTap: feature.onTap,
+            )).toList(),
           ),
         ],
       ),

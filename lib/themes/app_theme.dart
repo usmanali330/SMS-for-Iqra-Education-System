@@ -1,77 +1,64 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'app_colors.dart';
 
 class AppTheme {
-  // Brand Colors - Modern Professional Palette
-  static const Color primaryBlue = Color(0xFF2563EB); // Royal Blue
-  static const Color secondaryIndigo = Color(0xFF4F46E5);
-  static const Color primaryBlueDark = Color(0xFF1E293B);
-  static const Color primaryBlueLight = Color(0xFFEFF6FF);
+  // ═══════════════════════════════════════
+  // BRAND COLORS (Aliased from AppColors for backward compatibility)
+  // ═══════════════════════════════════════
   
-  static const Color accentTeal = Color(0xFF0D9488);
-  static const Color accentRose = Color(0xFFE11D48);
-  static const Color accentGold = Color(0xFFD97706);
-  static const Color accentViolet = Color(0xFF7C3AED);
-
-  // Gradients - Premium Modern
-  static const LinearGradient primaryGradient = LinearGradient(
-    colors: [primaryBlue, secondaryIndigo],
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-  );
-
-  static const LinearGradient accentGradient = LinearGradient(
-    colors: [accentViolet, secondaryIndigo],
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-  );
-
-  static const LinearGradient surfaceGradient = LinearGradient(
-    colors: [Color(0xFFFFFFFF), Color(0xFFF8FAFC)],
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-  );
-
-  // Neutral Colors
-  static const Color white = Color(0xFFFFFFFF);
-  static const Color background = Color(0xFFF8FAFC); // Very light slate
-  static const Color surface = Color(0xFFFFFFFF);
-  static const Color border = Color(0xFFE2E8F0);
+  /// Primary colors
+  static const Color primaryBlue = AppColors.primary;
+  static const Color secondaryIndigo = AppColors.secondary;
+  static const Color primaryBlueDark = AppColors.tertiary;
+  static const Color primaryBlueLight = AppColors.primaryLight;
   
-  static const Color textDark = Color(0xFF0F172A);
-  static const Color textSecondary = Color(0xFF475569);
-  static const Color textMuted = Color(0xFF94A3B8);
+  /// Accent colors
+  static const Color accentTeal = AppColors.accentTeal;
+  static const Color accentRose = AppColors.accentRose;
+  static const Color accentGold = AppColors.accentGold;
+  static const Color accentViolet = AppColors.accentViolet;
+  
+  /// Neutral colors
+  static const Color white = AppColors.white;
+  static const Color background = AppColors.background;
+  static const Color surface = AppColors.surface;
+  static const Color border = AppColors.border;
+  
+  /// Text colors
+  static const Color textDark = AppColors.textPrimary;
+  static const Color textSecondary = AppColors.textSecondary;
+  static const Color textMuted = AppColors.textMuted;
+  
+  /// Additional neutral colors
+  static const Color secondaryGray = AppColors.gray500;
+  static const Color mediumGray = AppColors.gray400;
+  static const Color secondaryGrayLight = AppColors.gray100;
+  
+  /// Status colors
+  static const Color success = AppColors.success;
+  static const Color warning = AppColors.warning;
+  static const Color danger = AppColors.error;
+  static const Color info = AppColors.info;
+  
+  static const Color errorRed = AppColors.error;
+  static const Color successGreen = AppColors.success;
+  static const Color warningOrange = AppColors.warning;
 
-  static const Color secondaryGray = Color(0xFF64748B);
-  static const Color mediumGray = Color(0xFF94A3B8);
-  static const Color secondaryGrayLight = Color(0xFFF1F5F9);
+  // ═══════════════════════════════════════
+  // GRADIENTS
+  // ═══════════════════════════════════════
+  
+  static const LinearGradient primaryGradient = AppColors.primaryGradient;
+  static const LinearGradient accentGradient = AppColors.violetGradient;
+  static const LinearGradient surfaceGradient = AppColors.surfaceGradient;
 
-  // Status Colors
-  static const Color success = Color(0xFF10B981);
-  static const Color warning = Color(0xFFF59E0B);
-  static const Color danger = Color(0xFFEF4444);
-  static const Color info = Color(0xFF3B82F6);
-
-  static const Color errorRed = Color(0xFFEF4444);
-  static const Color successGreen = Color(0xFF10B981);
-  static const Color warningOrange = Color(0xFFF59E0B);
-
-  // Shadows
-  static List<BoxShadow> get cardShadow => [
-    BoxShadow(
-      color: const Color(0xFF000000).withValues(alpha: 0.04),
-      blurRadius: 12,
-      offset: const Offset(0, 4),
-    ),
-  ];
-
-  static List<BoxShadow> get hoverShadow => [
-    BoxShadow(
-      color: primaryBlue.withValues(alpha: 0.12),
-      blurRadius: 20,
-      offset: const Offset(0, 10),
-    ),
-  ];
+  // ═══════════════════════════════════════
+  // SHADOWS
+  // ═══════════════════════════════════════
+  
+  static List<BoxShadow> get cardShadow => AppColors.shadowMd;
+  static List<BoxShadow> get hoverShadow => AppColors.shadowHover;
 
   static TextTheme _textTheme(Color primaryText, Color secondaryText) {
     return TextTheme(
@@ -162,7 +149,7 @@ class AppTheme {
         thickness: 1,
         space: 1,
       ),
-      cardTheme: CardTheme(
+      cardTheme: CardThemeData(
         color: surface,
         elevation: 0,
         shape: RoundedRectangleBorder(
@@ -273,7 +260,7 @@ class AppTheme {
         error: danger,
         outline: const Color(0xFF334155),
       ),
-      cardTheme: CardTheme(
+      cardTheme: CardThemeData(
         color: const Color(0xFF1E293B),
         elevation: 0,
         shape: RoundedRectangleBorder(

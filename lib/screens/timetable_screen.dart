@@ -107,85 +107,51 @@ class _TimetableScreenState extends State<TimetableScreen> {
           Card(
             child: Padding(
               padding: const EdgeInsets.all(AppSpacing.lg),
-              child: Column(
+              child: AdaptiveFormGrid(
+                crossAxisCount: isAdmin ? 2 : 1,
                 children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Expanded(
-                        child: Consumer<TimetableProvider>(
-                          builder: (context, provider, _) {
-                            return CustomDropdown<String>(
-                              label: isAdmin ? 'Class' : 'Filter by Class',
-                              value: _selectedClass,
-                              items: ['All Classes', ...provider.classes],
-                              itemLabelBuilder: (item) => item,
-                              onChanged: (value) {
-                                setState(() {
-                                  _selectedClass = value ?? 'All Classes';
-                                });
-                              },
-                            );
-                          },
-                        ),
-                      ),
-                      if (!isMobile) ...[
-                        const SizedBox(width: AppSpacing.lg),
-                        if (isAdmin) ...[
-                          PrimaryButton(
+                  Consumer<TimetableProvider>(
+                    builder: (context, provider, _) {
+                      return CustomDropdown<String>(
+                        label: isAdmin ? 'Class' : 'Filter by Class',
+                        value: _selectedClass,
+                        items: ['All Classes', ...provider.classes],
+                        itemLabelBuilder: (item) => item,
+                        onChanged: (value) {
+                          setState(() {
+                            _selectedClass = value ?? 'All Classes';
+                          });
+                        },
+                      );
+                    },
+                  ),
+                  if (isAdmin)
+                    Row(
+                      children: [
+                        Expanded(
+                          child: PrimaryButton(
                             label: 'Auto Generate',
                             onPressed: _generateTimetable,
                             isLoading: _isGenerating,
-                            width: 150,
                           ),
-                          const SizedBox(width: AppSpacing.md),
-                        ],
-                        SizedBox(
-                          height: 45,
+                        ),
+                        const SizedBox(width: AppSpacing.md),
+                        PrimaryButton(
+                          label: 'Print',
+                          onPressed: _printTimetable,
+                          color: Colors.transparent,
                           width: 100,
-                          child: OutlinedButton(
-                            onPressed: _printTimetable,
-                            style: OutlinedButton.styleFrom(
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(22),
-                              ),
-                              side: BorderSide(
-                                color: Theme.of(context).dividerColor,
-                              ),
-                            ),
-                            child: const Text('Print'),
-                          ),
+                          icon: Icons.print,
                         ),
                       ],
-                    ],
-                  ),
-                  if (isMobile) ...[
-                    const SizedBox(height: AppSpacing.lg),
-                    if (isAdmin) ...[
-                      PrimaryButton(
-                        label: 'Auto Generate',
-                        onPressed: _generateTimetable,
-                        isLoading: _isGenerating,
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                    ],
-                    SizedBox(
-                      width: double.infinity,
-                      height: 45,
-                      child: OutlinedButton(
-                        onPressed: _printTimetable,
-                        style: OutlinedButton.styleFrom(
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(22),
-                          ),
-                          side: BorderSide(
-                            color: Theme.of(context).dividerColor,
-                          ),
-                        ),
-                        child: const Text('Print'),
-                      ),
+                    )
+                  else
+                    PrimaryButton(
+                      label: 'Print Timetable',
+                      onPressed: _printTimetable,
+                      width: 200,
+                      icon: Icons.print,
                     ),
-                  ],
                 ],
               ),
             ),
@@ -234,52 +200,38 @@ class _TimetableScreenState extends State<TimetableScreen> {
   }
 
   Widget _buildTable(BuildContext context, List<TimetableEntry> entries, String? teacherName, bool isMobile) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppTheme.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppTheme.border),
-      ),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            minWidth: isMobile ? 800 : MediaQuery.of(context).size.width - 48,
-          ),
-          child: Column(
-            children: [
-              const DataTableHeader(
-                columns: [
-                  'Class',
-                  'Day',
-                  'Period',
-                  'Subject',
-                  'Teacher',
-                  'Override',
-                ],
-              ),
-              ...entries.asMap().entries.map((entry) {
-                final index = entry.key;
-                final item = entry.value;
-                final isMyClass = teacherName != null && item.teacher == teacherName;
-
-                return DataTableRow(
-                  values: [
-                    item.className,
-                    item.day,
-                    item.period,
-                    item.subject,
-                    item.teacher,
-                    item.override ?? '-',
-                  ],
-                  isEven: index % 2 == 0,
-                  backgroundColor: isMyClass
-                      ? AppTheme.primaryBlue.withValues(alpha: 0.08)
-                      : null,
-                );
-              }),
-            ],
-          ),
+    return OverflowFix.scrollableTable(
+      context: context,
+      child: Container(
+        decoration: BoxDecoration(
+          color: Theme.of(context).cardColor,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: Theme.of(context).dividerColor),
+        ),
+        child: Column(
+          children: [
+            const DataTableHeader(
+              columns: [
+                'Class',
+                'Day',
+                'Period',
+                'Subject',
+                'Teacher',
+                'Override',
+              ],
+            ),
+            ...entries.asMap().entries.map((entry) => DataTableRow(
+              isEven: entry.key % 2 != 0,
+              values: [
+                entry.value.className,
+                entry.value.day,
+                entry.value.period,
+                entry.value.subject,
+                entry.value.teacher,
+                entry.value.override ?? '-',
+              ],
+            )),
+          ],
         ),
       ),
     );

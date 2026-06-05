@@ -77,63 +77,29 @@ class _NotificationScreenState extends State<NotificationScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      if (!isMobile)
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              flex: 2,
-                              child: CustomTextField(
-                                label: 'Title',
-                                controller: _titleController,
-                                hint: 'Enter title',
-                                required: true,
-                                validator: (v) => v == null || v.isEmpty
-                                    ? 'Title is required'
-                                    : null,
-                              ),
+                      AdaptiveFormGrid(
+                        children: [
+                          CustomTextField(
+                            label: 'Title',
+                            controller: _titleController,
+                            hint: 'Enter title',
+                            required: true,
+                            validator: (v) => v == null || v.isEmpty
+                                ? 'Title is required'
+                                : null,
+                          ),
+                          CustomDropdown<String>(
+                            label: 'Target',
+                            value: _selectedTarget,
+                            items: AppConstants.notificationTargets,
+                            itemLabelBuilder: (item) => item,
+                            onChanged: (v) => setState(
+                              () => _selectedTarget = v ?? 'All',
                             ),
-                            const SizedBox(width: AppSpacing.lg),
-                            Expanded(
-                              flex: 2,
-                              child: CustomDropdown<String>(
-                                label: 'Target',
-                                value: _selectedTarget,
-                                items: AppConstants.notificationTargets,
-                                itemLabelBuilder: (item) => item,
-                                onChanged: (v) => setState(
-                                  () => _selectedTarget = v ?? 'All',
-                                ),
-                                required: true,
-                              ),
-                            ),
-                          ],
-                        )
-                      else
-                        Column(
-                          children: [
-                            CustomTextField(
-                              label: 'Title',
-                              controller: _titleController,
-                              hint: 'Enter title',
-                              required: true,
-                              validator: (v) => v == null || v.isEmpty
-                                  ? 'Title is required'
-                                  : null,
-                            ),
-                            const SizedBox(height: AppSpacing.lg),
-                            CustomDropdown<String>(
-                              label: 'Target',
-                              value: _selectedTarget,
-                              items: AppConstants.notificationTargets,
-                              itemLabelBuilder: (item) => item,
-                              onChanged: (v) => setState(
-                                () => _selectedTarget = v ?? 'All',
-                              ),
-                              required: true,
-                            ),
-                          ],
-                        ),
+                            required: true,
+                          ),
+                        ],
+                      ),
                       const SizedBox(height: AppSpacing.lg),
                       CustomTextField(
                         label: 'Message',
@@ -184,6 +150,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
                 itemCount: visibleNotifications.length,
                 itemBuilder: (context, index) {
                   final notification = visibleNotifications[index];
+                  final theme = Theme.of(context);
                   return Card(
                     margin: const EdgeInsets.only(bottom: AppSpacing.md),
                     child: Padding(
@@ -194,14 +161,14 @@ class _NotificationScreenState extends State<NotificationScreen> {
                           Container(
                             padding: const EdgeInsets.all(10),
                             decoration: BoxDecoration(
-                              color: AppTheme.primaryBlue.withValues(
+                              color: theme.colorScheme.primary.withValues(
                                 alpha: 0.1,
                               ),
                               borderRadius: BorderRadius.circular(10),
                             ),
-                            child: const Icon(
+                            child: Icon(
                               Icons.notifications_active_outlined,
-                              color: AppTheme.primaryBlue,
+                              color: theme.colorScheme.primary,
                               size: 20,
                             ),
                           ),
@@ -217,12 +184,9 @@ class _NotificationScreenState extends State<NotificationScreen> {
                                     Expanded(
                                       child: Text(
                                         notification.title,
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .titleMedium
+                                        style: theme.textTheme.titleMedium
                                             ?.copyWith(
                                               fontWeight: FontWeight.w700,
-                                              color: AppTheme.textDark,
                                             ),
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
@@ -235,16 +199,14 @@ class _NotificationScreenState extends State<NotificationScreen> {
                                         vertical: 4,
                                       ),
                                       decoration: BoxDecoration(
-                                        color: AppTheme.secondaryGrayLight,
+                                        color: theme.colorScheme.surfaceContainerHighest,
                                         borderRadius: BorderRadius.circular(6),
                                       ),
                                       child: Text(
                                         notification.target,
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .labelSmall
+                                        style: theme.textTheme.labelSmall
                                             ?.copyWith(
-                                              color: AppTheme.textSecondary,
+                                              color: theme.colorScheme.onSurfaceVariant,
                                               fontWeight: FontWeight.w600,
                                             ),
                                       ),
@@ -254,19 +216,19 @@ class _NotificationScreenState extends State<NotificationScreen> {
                                 const SizedBox(height: 8),
                                 Text(
                                   notification.message,
-                                  style: Theme.of(context).textTheme.bodyMedium
-                                      ?.copyWith(
-                                        color: AppTheme.textSecondary,
-                                        height: 1.5,
-                                      ),
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                    height: 1.5,
+                                  ),
                                 ),
                                 const SizedBox(height: 12),
                                 Text(
                                   notification.createdAt.toString().split(
                                     '.',
                                   )[0],
-                                  style: Theme.of(context).textTheme.labelSmall
-                                      ?.copyWith(color: AppTheme.mediumGray),
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
+                                  ),
                                 ),
                               ],
                             ),

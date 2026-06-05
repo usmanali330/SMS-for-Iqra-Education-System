@@ -58,60 +58,35 @@ class _PromotionScreenState extends State<PromotionScreen> {
   }
 
   Widget _buildSelectionCriteria() {
-    final bool isMobile = ResponsiveSize.isMobile(context);
-
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.lg),
-        child: Wrap(
-          spacing: AppSpacing.md,
-          runSpacing: AppSpacing.md,
-          crossAxisAlignment: WrapCrossAlignment.end,
+        child: Column(
           children: [
-            SizedBox(
-              width: isMobile
-                  ? (MediaQuery.of(context).size.width -
-                            48 -
-                            AppSpacing.md -
-                            32) /
-                        2
-                  : 200,
-              child: CustomDropdown<String>(
-                label: 'From Class',
-                value: '9th',
-                items: const ['9th', '8th'],
-                itemLabelBuilder: (v) => v,
-                onChanged: (v) {},
-              ),
+            AdaptiveFormGrid(
+              children: [
+                CustomDropdown<String>(
+                  label: 'From Class',
+                  value: '9th',
+                  items: const ['9th', '8th'],
+                  itemLabelBuilder: (v) => v,
+                  onChanged: (v) {},
+                ),
+                CustomDropdown<String>(
+                  label: 'To Class',
+                  value: '10th',
+                  items: const ['10th', '9th'],
+                  itemLabelBuilder: (v) => v,
+                  onChanged: (v) {},
+                ),
+              ],
             ),
-            const Padding(
-              padding: EdgeInsets.only(bottom: 12),
-              child: Icon(
-                Icons.arrow_forward_rounded,
-                color: AppTheme.secondaryGray,
-              ),
-            ),
-            SizedBox(
-              width: isMobile
-                  ? (MediaQuery.of(context).size.width -
-                            48 -
-                            AppSpacing.md -
-                            32) /
-                        2
-                  : 200,
-              child: CustomDropdown<String>(
-                label: 'To Class',
-                value: '10th',
-                items: const ['10th', '9th'],
-                itemLabelBuilder: (v) => v,
-                onChanged: (v) {},
-              ),
-            ),
+            const SizedBox(height: AppSpacing.md),
             PrimaryButton(
               label: 'Fetch Students',
               onPressed: () {},
               icon: Icons.download_rounded,
-              width: isMobile ? double.infinity : null,
+              width: double.infinity,
             ),
           ],
         ),
@@ -122,7 +97,7 @@ class _PromotionScreenState extends State<PromotionScreen> {
   Widget _buildStudentList() {
     return Container(
       decoration: BoxDecoration(
-        color: AppTheme.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: AppTheme.border),
       ),
@@ -136,41 +111,35 @@ class _PromotionScreenState extends State<PromotionScreen> {
               style: Theme.of(context).textTheme.titleLarge,
             ),
           ),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                minWidth: MediaQuery.of(context).size.width - 48,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const DataTableHeader(
-                    columns: [
-                      'Select',
-                      'Roll No',
-                      'Student Name',
-                      'Result',
-                      'Status',
+          OverflowFix.scrollableTable(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const DataTableHeader(
+                  columns: [
+                    'Select',
+                    'Roll No',
+                    'Student Name',
+                    'Result',
+                    'Status',
+                  ],
+                  columnWidths: [80, 100, 250, 150, 150],
+                ),
+                ...List.generate(_students.length, (index) {
+                  final student = _students[index];
+                  return DataTableRow(
+                    isEven: index % 2 != 0,
+                    values: [
+                      '✓', // Checkbox placeholder
+                      student['rollNo'].toString(),
+                      student['name'].toString(),
+                      student['result'].toString(),
+                      student['selected'] ? 'Promoting' : 'Holding',
                     ],
-                    columnWidths: [80, 100, 250, 150, 150],
-                  ),
-                  ...List.generate(_students.length, (index) {
-                    final student = _students[index];
-                    return DataTableRow(
-                      isEven: index % 2 != 0,
-                      values: [
-                        '✓', // Checkbox placeholder
-                        student['rollNo'].toString(),
-                        student['name'].toString(),
-                        student['result'].toString(),
-                        student['selected'] ? 'Promoting' : 'Holding',
-                      ],
-                      columnWidths: const [80, 100, 250, 150, 150],
-                    );
-                  }),
-                ],
-              ),
+                    columnWidths: const [80, 100, 250, 150, 150],
+                  );
+                }),
+              ],
             ),
           ),
         ],
@@ -216,7 +185,7 @@ class _PromotionScreenState extends State<PromotionScreen> {
               PrimaryButton(
                 label: 'Bulk Promote (2 Students)',
                 onPressed: () => _showConfirmation(),
-                width: isMobile ? MediaQuery.of(context).size.width - 64 : null,
+                width: isMobile ? double.infinity : null,
               ),
             ],
           ),

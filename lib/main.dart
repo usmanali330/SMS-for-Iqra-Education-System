@@ -6,6 +6,9 @@ import 'providers/providers.dart';
 import 'routes/app_router.dart';
 
 void main() {
+  // Ensure Flutter bindings are initialized
+  WidgetsFlutterBinding.ensureInitialized();
+  
   runApp(
     MultiProvider(
       providers: [
@@ -18,6 +21,13 @@ void main() {
         ChangeNotifierProvider(create: (_) => LibraryProvider()),
         ChangeNotifierProvider(create: (_) => TimetableProvider()),
         ChangeNotifierProvider(create: (_) => SchoolSettingsProvider()),
+        // New Portal Providers
+        ChangeNotifierProvider(create: (_) => AdminProvider()),
+        ChangeNotifierProvider(create: (_) => TeacherPortalProvider()),
+        ChangeNotifierProvider(create: (_) => StudentPortalProvider()),
+        ChangeNotifierProvider(create: (_) => ParentPortalProvider()),
+        ChangeNotifierProvider(create: (_) => FeeProvider()),
+        ChangeNotifierProvider(create: (_) => NoticeProvider()),
       ],
       child: const MyApp(),
     ),
@@ -40,6 +50,18 @@ class MyApp extends StatelessWidget {
       themeAnimationDuration: Duration.zero,
       themeAnimationCurve: Curves.linear,
       routerConfig: AppRouter.router,
+      // Performance optimizations
+      builder: (context, child) {
+        // Disable debug banner in all modes
+        return MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            textScaler: TextScaler.linear(
+              MediaQuery.of(context).textScaler.scale(1.0).clamp(0.8, 1.3),
+            ),
+          ),
+          child: child!,
+        );
+      },
     );
   }
 }

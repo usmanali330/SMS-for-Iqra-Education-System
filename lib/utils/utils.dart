@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+export 'overflow_fix.dart'; // Export overflow prevention utilities
 
 class AppConstants {
   // App Info
@@ -73,30 +74,105 @@ class AppShadows {
 
 // Responsive size helper
 class ResponsiveSize {
+  // Breakpoints
+  static const double mobileBreakpoint = 600;
+  static const double tabletBreakpoint = 1024;
+  static const double desktopBreakpoint = 1200;
+  static const double largeDesktopBreakpoint = 1600;
+
   static bool isMobile(BuildContext context) {
-    return MediaQuery.of(context).size.width < 600;
+    return MediaQuery.of(context).size.width < mobileBreakpoint;
+  }
+
+  static bool isSmallMobile(BuildContext context) {
+    return MediaQuery.of(context).size.width < 400;
   }
 
   static bool isTablet(BuildContext context) {
-    return MediaQuery.of(context).size.width >= 600 &&
-        MediaQuery.of(context).size.width < 1200;
+    final width = MediaQuery.of(context).size.width;
+    return width >= mobileBreakpoint && width < tabletBreakpoint;
   }
 
   static bool isDesktop(BuildContext context) {
-    return MediaQuery.of(context).size.width >= 1200;
+    return MediaQuery.of(context).size.width >= tabletBreakpoint;
+  }
+
+  static bool isLargeDesktop(BuildContext context) {
+    return MediaQuery.of(context).size.width >= largeDesktopBreakpoint;
+  }
+
+  // Get current screen category
+  static String getScreenCategory(BuildContext context) {
+    if (isSmallMobile(context)) return 'small_mobile';
+    if (isMobile(context)) return 'mobile';
+    if (isTablet(context)) return 'tablet';
+    if (isLargeDesktop(context)) return 'large_desktop';
+    return 'desktop';
   }
 
   static double getResponsivePadding(BuildContext context) {
+    if (isLargeDesktop(context)) return AppSpacing.xxl;
     if (isDesktop(context)) return AppSpacing.xl;
     if (isTablet(context)) return AppSpacing.lg;
-    return AppSpacing.lg;
+    return AppSpacing.md;
   }
 
   static double getResponsiveFontSize(BuildContext context, double baseSize) {
-    if (isDesktop(context)) return baseSize * 1.1;
+    if (isLargeDesktop(context)) return baseSize * 1.15;
+    if (isDesktop(context)) return baseSize * 1.05;
     if (isTablet(context)) return baseSize;
-    if (MediaQuery.of(context).size.width < 400) return baseSize * 0.9;
-    return baseSize;
+    if (isSmallMobile(context)) return baseSize * 0.85;
+    return baseSize * 0.9;
+  }
+
+  // Get responsive grid cross axis count
+  static int getGridCrossAxisCount(BuildContext context, {
+    int mobile = 2,
+    int tablet = 3,
+    int desktop = 4,
+    int largeDesktop = 5,
+  }) {
+    if (isLargeDesktop(context)) return largeDesktop;
+    if (isDesktop(context)) return desktop;
+    if (isTablet(context)) return tablet;
+    return mobile;
+  }
+
+  // Get responsive childAspectRatio for GridView
+  static double getGridChildAspectRatio(BuildContext context, {
+    double mobile = 1.0,
+    double tablet = 1.2,
+    double desktop = 1.4,
+  }) {
+    if (isDesktop(context)) return desktop;
+    if (isTablet(context)) return tablet;
+    return mobile;
+  }
+
+  // Get screen width
+  static double getWidth(BuildContext context) {
+    return MediaQuery.of(context).size.width;
+  }
+
+  // Get screen height
+  static double getHeight(BuildContext context) {
+    return MediaQuery.of(context).size.height;
+  }
+
+  // Get responsive width percentage
+  static double getWidthPercentage(BuildContext context, double percentage) {
+    return getWidth(context) * (percentage / 100);
+  }
+
+  // Get adaptive spacing
+  static double getAdaptiveSpacing(BuildContext context, {
+    double mobile = AppSpacing.md,
+    double tablet = AppSpacing.lg,
+    double desktop = AppSpacing.xl,
+  }) {
+    if (isDesktop(context)) return desktop;
+    if (isTablet(context)) return tablet;
+    return mobile;
   }
 }
 

@@ -60,17 +60,8 @@ class DashboardScreen extends StatelessWidget {
   }
 
   Widget _buildAdminStatsGrid(BuildContext context) {
-    final bool isMobile = ResponsiveSize.isMobile(context);
-    final bool isTablet = ResponsiveSize.isTablet(context);
-    final crossAxisCount = isMobile ? 2 : (isTablet ? 2 : 4);
-
-    return GridView.count(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      crossAxisCount: crossAxisCount,
-      childAspectRatio: isMobile ? 1.12 : 1.55,
-      mainAxisSpacing: AppSpacing.lg,
-      crossAxisSpacing: AppSpacing.lg,
+    return AdaptiveFormGrid(
+      crossAxisCount: ResponsiveSize.getGridCrossAxisCount(context),
       children: [
         _buildStatCard(
           context,
@@ -107,17 +98,8 @@ class DashboardScreen extends StatelessWidget {
   }
 
   Widget _buildTeacherStatsGrid(BuildContext context) {
-    final bool isMobile = ResponsiveSize.isMobile(context);
-    final bool isTablet = ResponsiveSize.isTablet(context);
-    final crossAxisCount = isMobile ? 2 : (isTablet ? 2 : 4);
-
-    return GridView.count(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      crossAxisCount: crossAxisCount,
-      childAspectRatio: isMobile ? 1.12 : 1.55,
-      mainAxisSpacing: AppSpacing.lg,
-      crossAxisSpacing: AppSpacing.lg,
+    return AdaptiveFormGrid(
+      crossAxisCount: ResponsiveSize.getGridCrossAxisCount(context),
       children: [
         _buildStatCard(
           context,
@@ -161,67 +143,28 @@ class DashboardScreen extends StatelessWidget {
     String prefix = '',
     String suffix = '',
   }) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(9),
-                  decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Icon(icon, color: color, size: 20),
-                ),
-                const Spacer(),
-                Icon(
-                  Icons.trending_up_rounded,
-                  color: color.withValues(alpha: 0.55),
-                  size: 20,
-                ),
-              ],
-            ),
-            const Spacer(),
-            TweenAnimationBuilder<double>(
-              tween: Tween(begin: 0, end: value),
-              duration: const Duration(milliseconds: 900),
-              curve: Curves.easeOutCubic,
-              builder: (context, animatedValue, _) {
-                final String text = suffix == 'M'
-                    ? '$prefix${animatedValue.toStringAsFixed(1)}$suffix'
-                    : '$prefix${animatedValue.round()}$suffix';
-                return Text(
-                  text,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    fontSize: ResponsiveSize.getResponsiveFontSize(context, 18),
-                  ),
-                );
-              },
-            ),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(
-                context,
-              ).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700),
-            ),
-          ],
-        ),
-      ),
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: value),
+      duration: const Duration(milliseconds: 900),
+      curve: Curves.easeOutCubic,
+      builder: (context, animatedValue, _) {
+        final String textValue = suffix == 'M'
+            ? '$prefix${animatedValue.toStringAsFixed(1)}$suffix'
+            : '$prefix${animatedValue.round()}$suffix';
+        return InfoCard(
+          label: label,
+          value: textValue,
+          icon: icon,
+          color: color,
+        );
+      },
     );
   }
 
   Widget _buildAdminMainContent(BuildContext context) {
-    final bool isMobile = ResponsiveSize.isMobile(context);
+    final isMobile = ResponsiveSize.isMobile(context);
+    final isTablet = ResponsiveSize.isTablet(context);
+    
     final mainWidgets = [
       _buildMainCharts(context),
       const SizedBox(height: AppSpacing.xl),
@@ -237,7 +180,17 @@ class DashboardScreen extends StatelessWidget {
       return Column(
         children: [
           ...mainWidgets,
-          const SizedBox(height: AppSpacing.xl),
+          const SizedBox(height: AppSpacing.lg),
+          ...secondaryWidgets,
+        ],
+      );
+    }
+
+    if (isTablet) {
+      return Column(
+        children: [
+          ...mainWidgets,
+          const SizedBox(height: AppSpacing.lg),
           ...secondaryWidgets,
         ],
       );
@@ -254,7 +207,8 @@ class DashboardScreen extends StatelessWidget {
   }
 
   Widget _buildTeacherMainContent(BuildContext context) {
-    final bool isMobile = ResponsiveSize.isMobile(context);
+    final isMobile = ResponsiveSize.isMobile(context);
+    final isTablet = ResponsiveSize.isTablet(context);
     
     final mainWidgets = [
       _buildTodaySchedule(context),
@@ -271,7 +225,17 @@ class DashboardScreen extends StatelessWidget {
       return Column(
         children: [
           ...mainWidgets,
-          const SizedBox(height: AppSpacing.xl),
+          const SizedBox(height: AppSpacing.lg),
+          ...secondaryWidgets,
+        ],
+      );
+    }
+
+    if (isTablet) {
+      return Column(
+        children: [
+          ...mainWidgets,
+          const SizedBox(height: AppSpacing.lg),
           ...secondaryWidgets,
         ],
       );
@@ -625,43 +589,22 @@ class DashboardScreen extends StatelessWidget {
               ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
             ),
           ),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                minWidth: ResponsiveSize.isMobile(context) ? 640 : 0,
+          OverflowFix.scrollableTable(
+            context: context,
+            child: Container(
+              decoration: BoxDecoration(
+                color: Theme.of(context).cardColor,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Theme.of(context).dividerColor),
               ),
-              child: const Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              child: Column(
                 children: [
-                  DataTableHeader(
+                  const DataTableHeader(
                     columns: ['Student Name', 'ID', 'Class', 'Status'],
                   ),
-                  DataTableRow(
-                    values: [
-                      'Asad Khan',
-                      'ADM-2026-001',
-                      'Grade 10-A',
-                      'Active',
-                    ],
-                  ),
-                  DataTableRow(
-                    values: [
-                      'Usman Ali',
-                      'ADM-2026-002',
-                      'Grade 9-B',
-                      'Pending',
-                    ],
-                    isEven: true,
-                  ),
-                  DataTableRow(
-                    values: [
-                      'Sara Ahmed',
-                      'ADM-2026-003',
-                      'Grade 10-A',
-                      'Active',
-                    ],
-                  ),
+                  DataTableRow(values: const ['Asad Khan', 'ADM-2026-001', 'Grade 10-A', 'Active']),
+                  DataTableRow(values: const ['Usman Ali', 'ADM-2026-002', 'Grade 9-B', 'Pending'], isEven: true),
+                  DataTableRow(values: const ['Sara Ahmed', 'ADM-2026-003', 'Grade 10-A', 'Active']),
                 ],
               ),
             ),

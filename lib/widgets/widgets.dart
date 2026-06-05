@@ -1,6 +1,33 @@
 import 'package:flutter/material.dart';
 import '../themes/app_theme.dart';
-import '../utils/utils.dart';
+
+// Loading Widget
+class LoadingWidget extends StatelessWidget {
+  final double size;
+  final Color? color;
+
+  const LoadingWidget({
+    this.size = 40.0,
+    this.color,
+    super.key,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: SizedBox(
+        height: size,
+        width: size,
+        child: CircularProgressIndicator(
+          valueColor: AlwaysStoppedAnimation<Color>(
+            color ?? AppTheme.primaryBlue,
+          ),
+          strokeWidth: 3.0,
+        ),
+      ),
+    );
+  }
+}
 
 // Custom App Bar (Premium Design)
 class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
@@ -293,7 +320,7 @@ class _CustomTextFieldState extends State<CustomTextField> {
                 if (widget.required)
                   const TextSpan(
                     text: ' *',
-                    style: TextStyle(color: AppTheme.danger, fontWeight: FontWeight.bold),
+                    style: TextStyle(color: AppTheme.errorRed, fontWeight: FontWeight.bold),
                   ),
               ],
             ),
@@ -345,6 +372,175 @@ class _CustomTextFieldState extends State<CustomTextField> {
   }
 }
 
+// Adaptive Date Picker (Enterprise Style)
+class CustomDatePicker extends StatelessWidget {
+  final String label;
+  final DateTime? selectedDate;
+  final Function(DateTime) onDateSelected;
+  final bool required;
+  final DateTime? firstDate;
+  final DateTime? lastDate;
+
+  const CustomDatePicker({
+    required this.label,
+    required this.selectedDate,
+    required this.onDateSelected,
+    this.required = false,
+    this.firstDate,
+    this.lastDate,
+    super.key,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final bool isDark = theme.brightness == Brightness.dark;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (label.isNotEmpty) ...[
+          RichText(
+            text: TextSpan(
+              children: [
+                TextSpan(
+                  text: label,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: AppTheme.textSecondary,
+                  ),
+                ),
+                if (required)
+                  const TextSpan(
+                    text: ' *',
+                    style: TextStyle(color: AppTheme.errorRed, fontWeight: FontWeight.bold),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+        ],
+        InkWell(
+          onTap: () async {
+            final date = await showDatePicker(
+              context: context,
+              initialDate: selectedDate ?? DateTime.now(),
+              firstDate: firstDate ?? DateTime(1900),
+              lastDate: lastDate ?? DateTime(2100),
+              builder: (context, child) {
+                return Theme(
+                  data: theme.copyWith(
+                    colorScheme: isDark 
+                      ? theme.colorScheme 
+                      : theme.colorScheme.copyWith(primary: AppTheme.primaryBlue),
+                  ),
+                  child: child!,
+                );
+              },
+            );
+            if (date != null) onDateSelected(date);
+          },
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.surface,
+              border: Border.all(color: theme.dividerColor),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.calendar_today_outlined,
+                  size: 18,
+                  color: AppTheme.textMuted,
+                ),
+                const SizedBox(width: 12),
+                Text(
+                  selectedDate == null
+                      ? 'Select Date'
+                      : "${selectedDate!.day.toString().padLeft(2, '0')}/${selectedDate!.month.toString().padLeft(2, '0')}/${selectedDate!.year}",
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: selectedDate == null 
+                        ? AppTheme.textMuted 
+                        : Theme.of(context).textTheme.bodyLarge?.color,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// Adaptive Form Grid
+class AdaptiveFormGrid extends StatelessWidget {
+  final List<Widget> children;
+  final int crossAxisCount;
+  final double spacing;
+
+  const AdaptiveFormGrid({
+    required this.children,
+    this.crossAxisCount = 2,
+    this.spacing = 16.0,
+    super.key,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final bool isMobile = constraints.maxWidth < 600;
+        
+        if (isMobile) {
+          return Column(
+            children: children
+                .map((child) => Padding(
+                      padding: EdgeInsets.only(bottom: spacing),
+                      child: child,
+                    ))
+                .toList(),
+          );
+        }
+
+        final double itemWidth = (constraints.maxWidth - (spacing * (crossAxisCount - 1))) / crossAxisCount;
+        
+        List<Widget> rows = [];
+        for (var i = 0; i < children.length; i += crossAxisCount) {
+          List<Widget> rowChildren = [];
+          for (var j = 0; j < crossAxisCount; j++) {
+            if (i + j < children.length) {
+              rowChildren.add(
+                SizedBox(
+                  width: itemWidth,
+                  child: children[i + j],
+                ),
+              );
+            } else {
+              rowChildren.add(SizedBox(width: itemWidth));
+            }
+          }
+          rows.add(
+            Padding(
+              padding: EdgeInsets.only(bottom: spacing),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: rowChildren,
+              ),
+            ),
+          );
+        }
+        return Column(children: rows);
+      },
+    );
+  }
+}
+
 // Custom Dropdown Field (Premium Redesign)
 class CustomDropdown<T> extends StatelessWidget {
   final String label;
@@ -380,7 +576,9 @@ class CustomDropdown<T> extends StatelessWidget {
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
-                    color: AppTheme.textSecondary,
+                    color: Theme.of(context).brightness == Brightness.dark 
+                        ? AppTheme.textSecondary 
+                        : AppTheme.textSecondary,
                   ),
                 ),
                 if (required)
@@ -404,7 +602,11 @@ class CustomDropdown<T> extends StatelessWidget {
               )
               .toList(),
           onChanged: onChanged,
-          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppTheme.textDark),
+          style: TextStyle(
+            fontSize: 15, 
+            fontWeight: FontWeight.w600, 
+            color: Theme.of(context).textTheme.bodyLarge?.color
+          ),
           icon: const Icon(Icons.keyboard_arrow_down_rounded, color: AppTheme.textMuted),
           decoration: InputDecoration(
             hintText: hint,
@@ -480,7 +682,7 @@ class _ModuleGridItemState extends State<ModuleGridItem> with SingleTickerProvid
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(18),
               side: BorderSide(
-                color: _isHovered ? AppTheme.primaryBlue.withValues(alpha: 0.5) : AppTheme.border,
+                color: _isHovered ? AppTheme.primaryBlue.withValues(alpha: 0.5) : Theme.of(context).dividerColor,
                 width: _isHovered ? 2 : 1,
               ),
             ),
@@ -488,45 +690,46 @@ class _ModuleGridItemState extends State<ModuleGridItem> with SingleTickerProvid
               onTap: widget.onTap,
               borderRadius: BorderRadius.circular(18),
               child: Padding(
-                padding: const EdgeInsets.all(24.0),
+                padding: const EdgeInsets.all(16.0),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     AnimatedContainer(
                       duration: const Duration(milliseconds: 200),
-                      padding: const EdgeInsets.all(12),
+                      padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
                         color: _isHovered ? AppTheme.primaryBlue : AppTheme.primaryBlue.withValues(alpha: 0.08),
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(10),
                       ),
                       child: Icon(
                         widget.icon,
                         color: _isHovered ? Colors.white : AppTheme.primaryBlue,
-                        size: 26,
+                        size: 24,
                       ),
                     ),
-                    const Spacer(),
+                    const SizedBox(height: 12),
                     Text(
                       widget.title,
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            fontSize: 16,
+                            fontSize: 15,
                             fontWeight: FontWeight.w800,
                             letterSpacing: -0.3,
                           ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 8),
-                    Text(
-                      widget.description,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: AppTheme.textSecondary,
-                            fontSize: 13,
-                            height: 1.4,
-                            fontWeight: FontWeight.w500,
-                          ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
+                    const SizedBox(height: 4),
+                    Expanded(
+                      child: Text(
+                        widget.description,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              fontSize: 12,
+                              height: 1.3,
+                              fontWeight: FontWeight.w500,
+                            ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                   ],
                 ),
@@ -559,54 +762,70 @@ class ModuleHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool isMobile = MediaQuery.of(context).size.width < 600;
+    final bool isTablet = MediaQuery.of(context).size.width >= 600 && 
+                          MediaQuery.of(context).size.width < 1024;
     final theme = Theme.of(context);
 
     return Container(
-      padding: const EdgeInsets.only(bottom: 28),
+      padding: EdgeInsets.only(bottom: isMobile ? 20 : 28),
       decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: theme.dividerColor.withValues(alpha: 0.5), width: 1)),
       ),
-      child: Row(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (showBackButton) ...[
-            Center(
-              child: IconButton(
-                onPressed: onBackTap ?? () => Navigator.of(context).pop(),
-                icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18),
-                style: IconButton.styleFrom(
-                  backgroundColor: theme.colorScheme.onSurface.withValues(alpha: 0.05),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (showBackButton) ...[
+                Center(
+                  child: IconButton(
+                    onPressed: onBackTap ?? () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18),
+                    style: IconButton.styleFrom(
+                      backgroundColor: theme.colorScheme.onSurface.withValues(alpha: 0.05),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 16),
+              ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: theme.textTheme.displaySmall?.copyWith(
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: -1,
+                        fontSize: isMobile ? 20 : (isTablet ? 22 : 24),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      subtitle,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: AppTheme.textSecondary,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ),
-            const SizedBox(width: 16),
-          ],
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: theme.textTheme.displaySmall?.copyWith(
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: -1,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  subtitle,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: AppTheme.textSecondary,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
+              if (!isMobile && actions != null) ...[
+                const SizedBox(width: 16),
+                Row(children: actions!),
               ],
-            ),
+            ],
           ),
-          if (!isMobile && actions != null) ...[
-            const SizedBox(width: 16),
-            Row(children: actions!),
+          if (isMobile && actions != null) ...[
+            const SizedBox(height: 16),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: actions!,
+            ),
           ],
         ],
       ),
@@ -617,30 +836,76 @@ class ModuleHeader extends StatelessWidget {
 // Data Table Header (Enterprise Style)
 class DataTableHeader extends StatelessWidget {
   final List<String> columns;
+  final List<double>? columnWidths;
+  final bool showActions;
 
-  const DataTableHeader({required this.columns, super.key});
+  const DataTableHeader({
+    required this.columns, 
+    this.columnWidths, 
+    this.showActions = false,
+    super.key,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final isMobile = MediaQuery.of(context).size.width < 600;
+    final isTablet = MediaQuery.of(context).size.width >= 600 && 
+                     MediaQuery.of(context).size.width < 1024;
+    
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-      decoration: const BoxDecoration(
-        color: Color(0xFFF8FAFC),
-        border: Border(bottom: BorderSide(color: AppTheme.border)),
+      padding: EdgeInsets.symmetric(
+        horizontal: isMobile ? 12 : 24, 
+        vertical: isMobile ? 12 : 16
       ),
-      child: Row(
-        children: columns
-            .map((col) => Expanded(
-                  child: Text(
-                    col.toUpperCase(),
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          letterSpacing: 1,
-                          fontWeight: FontWeight.w800,
-                        ),
+      decoration: BoxDecoration(
+        color: Theme.of(context).brightness == Brightness.dark 
+            ? Theme.of(context).colorScheme.surface.withValues(alpha: 0.5)
+            : const Color(0xFFF8FAFC),
+        border: Border(bottom: BorderSide(color: Theme.of(context).dividerColor)),
+      ),
+      child: isMobile 
+        ? Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: columns.asMap().entries.map((entry) {
+              final col = entry.value;
+              return Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: AppTheme.primaryBlue.withValues(alpha: 0.05),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: Text(
+                  col.toUpperCase(),
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    letterSpacing: 0.5,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 10,
                   ),
-                ))
-            .toList(),
-      ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              );
+            }).toList(),
+          )
+        : Row(
+            children: columns.asMap().entries.map((entry) {
+              final col = entry.value;
+              final width = columnWidths != null && entry.key < columnWidths!.length 
+                  ? columnWidths![entry.key] 
+                  : (isTablet ? 120.0 : 150.0);
+              return SizedBox(
+                width: width,
+                child: Text(
+                  col.toUpperCase(),
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    letterSpacing: 1,
+                    fontWeight: FontWeight.w800,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              );
+            }).toList(),
+          ),
     );
   }
 }
@@ -650,38 +915,153 @@ class DataTableRow extends StatelessWidget {
   final List<String> values;
   final bool isEven;
   final VoidCallback? onTap;
+  final VoidCallback? onDelete;
+  final VoidCallback? onEdit;
+  final List<double>? columnWidths;
+  final Color? backgroundColor;
+  final bool showActions;
 
   const DataTableRow({
     required this.values,
     this.isEven = false,
     this.onTap,
+    this.onDelete,
+    this.onEdit,
+    this.columnWidths,
+    this.backgroundColor,
+    this.showActions = false,
     super.key,
   });
 
   @override
   Widget build(BuildContext context) {
+    final isMobile = MediaQuery.of(context).size.width < 600;
+    final isTablet = MediaQuery.of(context).size.width >= 600 && 
+                     MediaQuery.of(context).size.width < 1024;
+    
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    
     return InkWell(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+        padding: EdgeInsets.symmetric(
+          horizontal: isMobile ? 12 : 24, 
+          vertical: isMobile ? 12 : 20
+        ),
         decoration: BoxDecoration(
-          color: isEven ? const Color(0xFFFDFDFD) : Colors.white,
-          border: const Border(bottom: BorderSide(color: Color(0xFFF1F5F9))),
+          color: backgroundColor ?? (isEven 
+              ? (isDark ? theme.colorScheme.surface.withValues(alpha: 0.3) : const Color(0xFFFDFDFD)) 
+              : (isDark ? theme.colorScheme.surface : Colors.white)),
+          border: Border(bottom: BorderSide(color: theme.dividerColor.withValues(alpha: 0.5))),
         ),
-        child: Row(
-          children: values
-              .map((val) => Expanded(
-                    child: Text(
-                      val,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: AppTheme.textDark,
+        child: isMobile
+          ? Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: values.asMap().entries.map((entry) {
+                final index = entry.key;
+                final val = entry.value;
+                
+                Widget child = Text(
+                  val,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: Theme.of(context).textTheme.bodyLarge?.color,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                  maxLines: 2,
+                );
+                
+                if ((onDelete != null || onEdit != null) && index == values.length - 1) {
+                  List<Widget> actionButtons = [];
+                  if (onEdit != null) {
+                    actionButtons.add(
+                      IconButton(
+                        icon: const Icon(Icons.edit_outlined, size: 18, color: AppTheme.primaryBlue),
+                        onPressed: onEdit,
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(),
                       ),
-                    ),
-                  ))
-              .toList(),
-        ),
+                    );
+                  }
+                  if (onDelete != null) {
+                    actionButtons.add(
+                      IconButton(
+                        icon: const Icon(Icons.delete_outline, size: 18, color: AppTheme.danger),
+                        onPressed: onDelete,
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(),
+                      ),
+                    );
+                  }
+                  child = Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(child: child),
+                      const SizedBox(width: 4),
+                      ...actionButtons,
+                    ],
+                  );
+                }
+                
+                return Expanded(
+                  child: child,
+                );
+              }).toList(),
+            )
+          : Row(
+              children: values.asMap().entries.map((entry) {
+                final index = entry.key;
+                final val = entry.value;
+                final width = columnWidths != null && index < columnWidths!.length 
+                    ? columnWidths![index] 
+                    : (isTablet ? 120.0 : 150.0);
+                Widget child = Text(
+                  val,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: Theme.of(context).textTheme.bodyLarge?.color,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                );
+                
+                if ((onDelete != null || onEdit != null) && index == values.length - 1) {
+                  List<Widget> actionButtons = [];
+                  if (onEdit != null) {
+                    actionButtons.add(
+                      IconButton(
+                        icon: const Icon(Icons.edit_outlined, size: 18, color: AppTheme.primaryBlue),
+                        onPressed: onEdit,
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(),
+                      ),
+                    );
+                  }
+                  if (onDelete != null) {
+                    actionButtons.add(
+                      IconButton(
+                        icon: const Icon(Icons.delete_outline, size: 18, color: AppTheme.danger),
+                        onPressed: onDelete,
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(),
+                      ),
+                    );
+                  }
+                  child = Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(child: child),
+                      ...actionButtons,
+                    ],
+                  );
+                }
+                
+                return SizedBox(width: width, child: child);
+              }).toList(),
+            ),
       ),
     );
   }
@@ -694,6 +1074,7 @@ class EmptyState extends StatelessWidget {
   final String message;
   final String? buttonLabel;
   final VoidCallback? onButtonPressed;
+  final VoidCallback? onRetry;
 
   const EmptyState({
     required this.icon,
@@ -701,6 +1082,7 @@ class EmptyState extends StatelessWidget {
     required this.message,
     this.buttonLabel,
     this.onButtonPressed,
+    this.onRetry,
     super.key,
   });
 
@@ -729,13 +1111,25 @@ class EmptyState extends StatelessWidget {
             Text(
               message,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: AppTheme.textSecondary, height: 1.5, fontWeight: FontWeight.w500),
+              style: TextStyle(
+                color: Theme.of(context).textTheme.bodyMedium?.color, 
+                height: 1.5, 
+                fontWeight: FontWeight.w500
+              ),
             ),
             if (buttonLabel != null && onButtonPressed != null) ...[
               const SizedBox(height: 24),
               PrimaryButton(
                 label: buttonLabel!,
                 onPressed: onButtonPressed!,
+                width: 200,
+              ),
+            ],
+            if (onRetry != null) ...[
+              const SizedBox(height: 24),
+              PrimaryButton(
+                label: 'Go Back',
+                onPressed: onRetry!,
                 width: 200,
               ),
             ],
@@ -770,7 +1164,6 @@ class SectionTitle extends StatelessWidget {
             title,
             style: Theme.of(context).textTheme.titleLarge?.copyWith(
               fontWeight: FontWeight.w800,
-              color: AppTheme.textDark,
             ),
           ),
           if (trailing != null) trailing!,
@@ -798,6 +1191,7 @@ class InfoCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final themeColor = color ?? AppTheme.primaryBlue;
+    final isMobile = MediaQuery.of(context).size.width < 600;
 
     return Container(
       decoration: BoxDecoration(
@@ -814,10 +1208,10 @@ class InfoCard extends StatelessWidget {
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: AppTheme.border),
+          side: BorderSide(color: Theme.of(context).dividerColor),
         ),
         child: Padding(
-          padding: const EdgeInsets.all(24),
+          padding: EdgeInsets.all(isMobile ? 16 : 24),
           child: Row(
             children: [
               if (icon != null) ...[
@@ -838,7 +1232,6 @@ class InfoCard extends StatelessWidget {
                     Text(
                       label.toUpperCase(),
                       style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: AppTheme.textSecondary,
                         letterSpacing: 0.5,
                         fontWeight: FontWeight.w800,
                       ),
@@ -848,9 +1241,11 @@ class InfoCard extends StatelessWidget {
                       value,
                       style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                         fontWeight: FontWeight.w800,
-                        color: AppTheme.textDark,
                         letterSpacing: -0.5,
+                        fontSize: isMobile ? 18 : null,
                       ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ],
                 ),

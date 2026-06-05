@@ -70,33 +70,22 @@ class AccountingScreen extends StatelessWidget {
       ),
     ];
 
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: isMobile ? 2 : (isTablet ? 3 : 5),
-        childAspectRatio: isMobile ? 0.85 : 1.1,
-        crossAxisSpacing: AppSpacing.md,
-        mainAxisSpacing: AppSpacing.md,
-      ),
-      itemCount: items.length,
-      itemBuilder: (context, index) {
-        final item = items[index];
-        return ModuleGridItem(
-          icon: item.icon,
-          title: item.title,
-          description: item.description,
-          onTap: () {
-            if (item.route != null) {
-              context.go(item.route!);
-            } else {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('${item.title} is coming soon!')),
-              );
-            }
-          },
-        );
-      },
+    return AdaptiveFormGrid(
+      crossAxisCount: ResponsiveSize.getGridCrossAxisCount(context, desktop: 5),
+      children: items.map((item) => ModuleGridItem(
+        icon: item.icon,
+        title: item.title,
+        description: item.description,
+        onTap: () {
+          if (item.route != null) {
+            context.go(item.route!);
+          } else {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('${item.title} is coming soon!')),
+            );
+          }
+        },
+      )).toList(),
     );
   }
 }

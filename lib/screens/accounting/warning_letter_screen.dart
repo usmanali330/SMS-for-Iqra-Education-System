@@ -55,18 +55,21 @@ class _WarningLetterScreenState extends State<WarningLetterScreen> {
                 padding: const EdgeInsets.all(AppSpacing.lg),
                 child: Column(
                   children: [
-                    CustomTextField(
-                      controller: _recipientController,
-                      label: 'Recipient Name/ID',
-                      hint: 'Enter name or ID',
-                      required: true,
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    CustomTextField(
-                      controller: _subjectController,
-                      label: 'Subject',
-                      hint: 'e.g. Repeated Absence',
-                      required: true,
+                    AdaptiveFormGrid(
+                      children: [
+                        CustomTextField(
+                          controller: _recipientController,
+                          label: 'Recipient Name/ID',
+                          hint: 'Enter name or ID',
+                          required: true,
+                        ),
+                        CustomTextField(
+                          controller: _subjectController,
+                          label: 'Subject',
+                          hint: 'e.g. Repeated Absence',
+                          required: true,
+                        ),
+                      ],
                     ),
                     const SizedBox(height: AppSpacing.md),
                     CustomTextField(
@@ -80,9 +83,7 @@ class _WarningLetterScreenState extends State<WarningLetterScreen> {
                     PrimaryButton(
                       label: 'Generate & Print',
                       onPressed: _handleGenerate,
-                      width: ResponsiveSize.isMobile(context)
-                          ? double.infinity
-                          : 250,
+                      width: double.infinity,
                     ),
                   ],
                 ),

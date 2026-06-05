@@ -102,18 +102,9 @@ class AdministratorScreen extends StatelessWidget {
       ),
     ];
 
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: isMobile ? 2 : (isTablet ? 3 : 4),
-        childAspectRatio: isMobile ? 0.9 : 1.15,
-        crossAxisSpacing: 20,
-        mainAxisSpacing: 20,
-      ),
-      itemCount: items.length,
-      itemBuilder: (context, index) {
-        final item = items[index];
+    return AdaptiveFormGrid(
+      crossAxisCount: ResponsiveSize.getGridCrossAxisCount(context),
+      children: items.map((item) {
         return ModuleGridItem(
           icon: item.icon,
           title: item.title,
@@ -124,7 +115,7 @@ class AdministratorScreen extends StatelessWidget {
             }
           },
         );
-      },
+      }).toList(),
     );
   }
 }

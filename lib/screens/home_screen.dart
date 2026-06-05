@@ -58,6 +58,7 @@ class _HomeScreenState extends State<HomeScreen> {
       (title: 'Settings', icon: Icons.settings_rounded, route: '/settings'),
     ];
 
+    // Teacher Portal - Limited access
     if (role == 'Teacher') {
       return allItems.where((item) {
         return [
@@ -71,6 +72,33 @@ class _HomeScreenState extends State<HomeScreen> {
       }).toList();
     }
 
+    // Student Portal - View only access
+    if (role == 'Student') {
+      return [
+        (title: 'Dashboard', icon: Icons.home_rounded, route: '/student-dashboard'),
+        (title: 'Timetable', icon: Icons.calendar_today_rounded, route: '/student-timetable'),
+        (title: 'Grades', icon: Icons.grade_rounded, route: '/student-grades'),
+        (title: 'Attendance', icon: Icons.how_to_reg_rounded, route: '/student-attendance'),
+        (title: 'Notices', icon: Icons.notifications_rounded, route: '/student-notices'),
+        (title: 'Profile', icon: Icons.person_rounded, route: '/student-profile'),
+      ];
+    }
+
+    // Parent Portal - Child monitoring access
+    if (role == 'Parent') {
+      return [
+        (title: 'Dashboard', icon: Icons.home_rounded, route: '/parent-dashboard'),
+        (title: 'Attendance', icon: Icons.how_to_reg_rounded, route: '/parent-attendance'),
+        (title: 'Grades', icon: Icons.grade_rounded, route: '/parent-grades'),
+        (title: 'Fees', icon: Icons.account_balance_wallet_rounded, route: '/parent-fees'),
+        (title: 'Report Cards', icon: Icons.assignment_rounded, route: '/parent-reports'),
+        (title: 'Notices', icon: Icons.notifications_rounded, route: '/parent-notices'),
+        (title: 'Timetable', icon: Icons.calendar_today_rounded, route: '/parent-timetable'),
+        (title: 'Profile', icon: Icons.person_rounded, route: '/parent-profile'),
+      ];
+    }
+
+    // Admin Portal - Full access (default)
     return allItems;
   }
 
@@ -168,7 +196,8 @@ class _HomeScreenState extends State<HomeScreen> {
     int selectedIndex,
     bool isCollapsed,
   ) {
-    final sidebarWidth = isCollapsed ? 88.0 : 280.0;
+    final isTablet = ResponsiveSize.isTablet(context);
+    final sidebarWidth = isCollapsed ? 88.0 : (isTablet ? 240.0 : 280.0);
 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 300),
@@ -191,7 +220,7 @@ class _HomeScreenState extends State<HomeScreen> {
           _buildSidebarHeader(isCollapsed),
           Expanded(
             child: ListView.builder(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               itemCount: navItems.length,
               itemBuilder: (context, index) {
                 final isSelected = selectedIndex == index;
@@ -281,6 +310,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildSidebarHeader(bool isCollapsed) {
     final settingsProvider = context.watch<SchoolSettingsProvider>();
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     final schoolSettings = settingsProvider.settings;
     final logoBytes = settingsProvider.schoolLogoBytes;
     final String schoolName = schoolSettings?.schoolName ?? 'EDUCORE';
@@ -292,8 +323,8 @@ class _HomeScreenState extends State<HomeScreen> {
       height: 90,
       padding: EdgeInsets.symmetric(horizontal: isCollapsed ? 0 : 24),
       alignment: Alignment.center,
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: AppTheme.border, width: 0.5)),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: theme.dividerColor, width: 0.5)),
       ),
       child: isCollapsed
           ? _buildLogoMark(logoBytes, size: 42, iconSize: 24)
@@ -310,18 +341,18 @@ class _HomeScreenState extends State<HomeScreen> {
                         schoolName.toUpperCase(),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w900,
-                          color: AppTheme.primaryBlueDark,
+                          color: isDark ? theme.colorScheme.primary : AppTheme.primaryBlueDark,
                         ),
                       ),
                       Text(
                         schoolSubtitle,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
-                          color: AppTheme.textSecondary,
+                          color: theme.textTheme.bodySmall?.color,
                         ),
                       ),
                     ],
@@ -541,12 +572,22 @@ class _HomeScreenState extends State<HomeScreen> {
     Color mutedColor,
   ) {
     final user = context.watch<UserProvider>().currentUser;
+    final isTablet = ResponsiveSize.isTablet(context);
 
     return InkWell(
       onTap: () {
+        final RenderBox? renderBox = context.findRenderObject() as RenderBox?;
+        final Offset offset = renderBox?.localToGlobal(Offset.zero) ?? Offset.zero;
+        final Size size = renderBox?.size ?? Size.zero;
+        
         showMenu(
           context: context,
-          position: RelativeRect.fromLTRB(MediaQuery.of(context).size.width, 80, 24, 0),
+          position: RelativeRect.fromLTRB(
+            MediaQuery.of(context).size.width - 24,
+            offset.dy + size.height,
+            24,
+            0,
+          ),
           items: [
             const PopupMenuItem(
               value: 'settings',
@@ -577,11 +618,13 @@ class _HomeScreenState extends State<HomeScreen> {
       },
       borderRadius: BorderRadius.circular(12),
       child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          if (!isMobile)
+          if (!isMobile && !isTablet)
             Column(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.end,
+              mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
                   user?.name ?? 'Guest',
@@ -590,6 +633,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     fontSize: 14,
                     color: foregroundColor,
                   ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
                 Text(
                   user?.role ?? 'Unauthorized',
@@ -598,6 +643,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     fontSize: 11,
                     fontWeight: FontWeight.w500,
                   ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ],
             ),

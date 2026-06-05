@@ -33,106 +33,72 @@ class _PromotionHistoryScreenState extends State<PromotionHistoryScreen> {
   Widget _buildFilters() {
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: Row(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Column(
           children: [
-            Expanded(
-              child: TextFormField(
-                decoration: const InputDecoration(
-                  labelText: 'Student Name/Roll No',
-                  border: OutlineInputBorder(),
+            AdaptiveFormGrid(
+              children: [
+                const CustomTextField(
+                  label: 'Student Name/Roll No',
+                  hint: 'Search...',
+                  prefixIcon: Icons.search,
                 ),
-              ),
+                CustomDropdown<String>(
+                  label: 'Current Class',
+                  value: '10th',
+                  items: const ['10th', '9th'],
+                  itemLabelBuilder: (v) => v,
+                  onChanged: (v) {},
+                ),
+              ],
             ),
-            const SizedBox(width: AppSpacing.md),
-            _buildDropdown('Current Class', ['10th', '9th']),
-            const SizedBox(width: AppSpacing.md),
-            PrimaryButton(label: 'Search', onPressed: () {}),
+            const SizedBox(height: AppSpacing.md),
+            PrimaryButton(
+              label: 'Search History',
+              onPressed: () {},
+              icon: Icons.search,
+              width: double.infinity,
+            ),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildDropdown(String label, List<String> items) {
-    return SizedBox(
-      width: 150,
-      child: DropdownButtonFormField<String>(
-        decoration: InputDecoration(
-          labelText: label,
-          border: const OutlineInputBorder(),
-        ),
-        items: items
-            .map((e) => DropdownMenuItem(value: e, child: Text(e)))
-            .toList(),
-        onChanged: (v) {},
-        initialValue: items.first,
-      ),
-    );
-  }
-
   Widget _buildHistoryTable() {
-    return Card(
-      child: DataTable(
-        columns: const [
-          DataColumn(label: Text('Roll No')),
-          DataColumn(label: Text('Student Name')),
-          DataColumn(label: Text('Previous Class')),
-          DataColumn(label: Text('New Class')),
-          DataColumn(label: Text('Promotion Date')),
-          DataColumn(label: Text('Status')),
-        ],
-        rows: [
-          _buildRow(
-            '1001',
-            'John Doe',
-            '9th',
-            '10th',
-            '2024-03-15',
-            'Promoted',
-          ),
-          _buildRow(
-            '1002',
-            'Jane Smith',
-            '9th',
-            '10th',
-            '2024-03-15',
-            'Promoted',
-          ),
-        ],
+    return Container(
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Theme.of(context).dividerColor),
       ),
-    );
-  }
-
-  DataRow _buildRow(
-    String roll,
-    String name,
-    String prev,
-    String next,
-    String date,
-    String status,
-  ) {
-    return DataRow(
-      cells: [
-        DataCell(Text(roll)),
-        DataCell(Text(name)),
-        DataCell(Text(prev)),
-        DataCell(Text(next)),
-        DataCell(Text(date)),
-        DataCell(
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: Colors.green.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(8),
+      child: OverflowFix.scrollableTable(
+        child: Column(
+          children: [
+            const DataTableHeader(
+              columns: [
+                'Roll No',
+                'Student Name',
+                'Previous Class',
+                'New Class',
+                'Promotion Date',
+                'Status',
+              ],
+              columnWidths: [100, 200, 150, 150, 150, 120],
             ),
-            child: Text(
-              status,
-              style: const TextStyle(color: Colors.green, fontSize: 12),
-            ),
-          ),
+            ...List.generate(2, (index) {
+              final isEven = index % 2 != 0;
+              return DataTableRow(
+                isEven: isEven,
+                values: index == 0 
+                  ? ['1001', 'John Doe', '9th', '10th', '2024-03-15', 'Promoted']
+                  : ['1002', 'Jane Smith', '9th', '10th', '2024-03-15', 'Promoted'],
+                columnWidths: const [100, 200, 150, 150, 150, 120],
+              );
+            }),
+          ],
         ),
-      ],
+      ),
     );
   }
 }

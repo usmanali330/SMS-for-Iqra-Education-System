@@ -48,6 +48,25 @@ import '../screens/examination/monthly_test_screen.dart';
 import '../screens/examination/test_marks_entry_screen.dart';
 import '../screens/examination/associate_subject_screen.dart';
 import '../screens/examination/promotion_history_screen.dart';
+// Student Portal Screens
+import '../screens/student/student_dashboard_screen.dart';
+import '../screens/student/student_timetable_screen.dart';
+import '../screens/student/student_grades_screen.dart';
+import '../screens/student/student_attendance_screen.dart';
+import '../screens/student/student_notices_screen.dart';
+import '../screens/student/student_profile_screen.dart';
+// Teacher Portal Screens
+import '../screens/teacher/teacher_dashboard_screen.dart';
+import '../screens/teacher/teacher_attendance_screen.dart';
+// Parent Portal Screens
+import '../screens/parent/parent_dashboard_screen.dart';
+import '../screens/parent/parent_attendance_screen.dart';
+import '../screens/parent/parent_grades_screen.dart';
+import '../screens/parent/parent_fees_screen.dart';
+import '../screens/parent/parent_reports_screen.dart';
+import '../screens/parent/parent_notices_screen.dart';
+import '../screens/parent/parent_timetable_screen.dart';
+import '../screens/parent/parent_profile_screen.dart';
 import '../screens/placeholder_screen.dart';
 
 class AppRouter {
@@ -463,6 +482,121 @@ class AppRouter {
             pageBuilder: (context, state) => _buildPageWithTransition(
               state: state,
               child: const ProjectSettingsScreen(),
+            ),
+          ),
+          // Student Portal Routes
+          GoRoute(
+            path: '/student-dashboard',
+            pageBuilder: (context, state) => _buildPageWithTransition(
+              state: state,
+              child: const StudentDashboardScreen(),
+            ),
+          ),
+          GoRoute(
+            path: '/student-timetable',
+            pageBuilder: (context, state) => _buildPageWithTransition(
+              state: state,
+              child: const StudentTimetableScreen(),
+            ),
+          ),
+          GoRoute(
+            path: '/student-grades',
+            pageBuilder: (context, state) => _buildPageWithTransition(
+              state: state,
+              child: const StudentGradesScreen(),
+            ),
+          ),
+          GoRoute(
+            path: '/student-attendance',
+            pageBuilder: (context, state) => _buildPageWithTransition(
+              state: state,
+              child: const StudentAttendanceScreen(),
+            ),
+          ),
+          GoRoute(
+            path: '/student-notices',
+            pageBuilder: (context, state) => _buildPageWithTransition(
+              state: state,
+              child: const StudentNoticesScreen(),
+            ),
+          ),
+          GoRoute(
+            path: '/student-profile',
+            pageBuilder: (context, state) => _buildPageWithTransition(
+              state: state,
+              child: const StudentProfileScreen(),
+            ),
+          ),
+          // Teacher Portal Routes
+          GoRoute(
+            path: '/teacher-dashboard',
+            pageBuilder: (context, state) => _buildPageWithTransition(
+              state: state,
+              child: const TeacherDashboardScreen(),
+            ),
+          ),
+          GoRoute(
+            path: '/teacher-attendance',
+            pageBuilder: (context, state) => _buildPageWithTransition(
+              state: state,
+              child: const TeacherAttendanceScreen(),
+            ),
+          ),
+          // Parent Portal Routes
+          GoRoute(
+            path: '/parent-dashboard',
+            pageBuilder: (context, state) => _buildPageWithTransition(
+              state: state,
+              child: const ParentDashboardScreen(),
+            ),
+          ),
+          GoRoute(
+            path: '/parent-attendance',
+            pageBuilder: (context, state) => _buildPageWithTransition(
+              state: state,
+              child: const ParentAttendanceScreen(),
+            ),
+          ),
+          GoRoute(
+            path: '/parent-grades',
+            pageBuilder: (context, state) => _buildPageWithTransition(
+              state: state,
+              child: const ParentGradesScreen(),
+            ),
+          ),
+          GoRoute(
+            path: '/parent-fees',
+            pageBuilder: (context, state) => _buildPageWithTransition(
+              state: state,
+              child: const ParentFeesScreen(),
+            ),
+          ),
+          GoRoute(
+            path: '/parent-reports',
+            pageBuilder: (context, state) => _buildPageWithTransition(
+              state: state,
+              child: const ParentReportsScreen(),
+            ),
+          ),
+          GoRoute(
+            path: '/parent-notices',
+            pageBuilder: (context, state) => _buildPageWithTransition(
+              state: state,
+              child: const ParentNoticesScreen(),
+            ),
+          ),
+          GoRoute(
+            path: '/parent-timetable',
+            pageBuilder: (context, state) => _buildPageWithTransition(
+              state: state,
+              child: const ParentTimetableScreen(),
+            ),
+          ),
+          GoRoute(
+            path: '/parent-profile',
+            pageBuilder: (context, state) => _buildPageWithTransition(
+              state: state,
+              child: const ParentProfileScreen(),
             ),
           ),
         ],

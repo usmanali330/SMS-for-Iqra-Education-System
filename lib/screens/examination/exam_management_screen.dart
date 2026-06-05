@@ -111,50 +111,53 @@ class _ExamManagementScreenState extends State<ExamManagementScreen> {
   }
 
   Widget _buildExamTable() {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppTheme.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppTheme.border),
-      ),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            minWidth: MediaQuery.of(context).size.width - 48,
-          ),
-          child: Column(
-            children: [
-              const DataTableHeader(
-                columns: [
-                  'Exam Name',
-                  'Type',
-                  'Classes',
-                  'Start Date',
-                  'End Date',
-                  'Status',
-                ],
-                columnWidths: [300, 120, 150, 120, 120, 120],
-                showActions: true,
-              ),
-              ...List.generate(_exams.length, (index) {
-                final exam = _exams[index];
-                return DataTableRow(
-                  isEven: index % 2 != 0,
-                  values: [
-                    exam['name'].toString(),
-                    exam['type'].toString(),
-                    exam['classes'].toString(),
-                    exam['startDate'].toString(),
-                    exam['endDate'].toString(),
-                    exam['status'].toString(),
+    return OverflowFix.scrollableTable(
+      context: context,
+      child: Container(
+        decoration: BoxDecoration(
+          color: AppTheme.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: AppTheme.border),
+        ),
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              minWidth: MediaQuery.of(context).size.width - 48,
+            ),
+            child: Column(
+              children: [
+                const DataTableHeader(
+                  columns: [
+                    'Exam Name',
+                    'Type',
+                    'Classes',
+                    'Start Date',
+                    'End Date',
+                    'Status',
                   ],
-                  columnWidths: const [300, 120, 150, 120, 120, 120],
-                  onEdit: () {},
-                  onDelete: () {},
-                );
-              }),
-            ],
+                  columnWidths: [300, 120, 150, 120, 120, 120],
+                  showActions: true,
+                ),
+                ...List.generate(_exams.length, (index) {
+                  final exam = _exams[index];
+                  return DataTableRow(
+                    isEven: index % 2 != 0,
+                    values: [
+                      exam['name'].toString(),
+                      exam['type'].toString(),
+                      exam['classes'].toString(),
+                      exam['startDate'].toString(),
+                      exam['endDate'].toString(),
+                      exam['status'].toString(),
+                    ],
+                    columnWidths: const [300, 120, 150, 120, 120, 120],
+                    onEdit: () {},
+                    onDelete: () {},
+                  );
+                }),
+              ],
+            ),
           ),
         ),
       ),
@@ -167,40 +170,50 @@ class _ExamManagementScreenState extends State<ExamManagementScreen> {
       builder: (context) => AlertDialog(
         title: const Text('Add New Exam'),
         content: SizedBox(
-          width: 400,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextFormField(
-                decoration: const InputDecoration(labelText: 'Exam Name'),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              DropdownButtonFormField<String>(
-                decoration: const InputDecoration(labelText: 'Exam Type'),
-                items: ['Term', 'Monthly', 'Annual']
-                    .map((e) => DropdownMenuItem(value: e, child: Text(e)))
-                    .toList(),
-                onChanged: (v) {},
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextFormField(
-                      decoration: const InputDecoration(
-                        labelText: 'Start Date',
-                      ),
+          width: 500,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                CustomTextField(
+                  label: 'Exam Name',
+                  hint: 'e.g. Mid Term 2024',
+                  required: true,
+                ),
+                const SizedBox(height: AppSpacing.md),
+                AdaptiveFormGrid(
+                  children: [
+                    CustomDropdown<String>(
+                      label: 'Exam Type',
+                      value: 'Term',
+                      items: const ['Term', 'Monthly', 'Annual'],
+                      itemLabelBuilder: (e) => e,
+                      onChanged: (v) {},
                     ),
-                  ),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    child: TextFormField(
-                      decoration: const InputDecoration(labelText: 'End Date'),
+                    CustomTextField(
+                      label: 'Classes',
+                      hint: 'e.g. 1st to 10th',
                     ),
-                  ),
-                ],
-              ),
-            ],
+                  ],
+                ),
+                AdaptiveFormGrid(
+                  children: [
+                    CustomDatePicker(
+                      label: 'Start Date',
+                      selectedDate: null,
+                      onDateSelected: (v) {},
+                      required: true,
+                    ),
+                    CustomDatePicker(
+                      label: 'End Date',
+                      selectedDate: null,
+                      onDateSelected: (v) {},
+                      required: true,
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
         actions: [
@@ -208,9 +221,10 @@ class _ExamManagementScreenState extends State<ExamManagementScreen> {
             onPressed: () => Navigator.pop(context),
             child: const Text('Cancel'),
           ),
-          ElevatedButton(
+          PrimaryButton(
+            label: 'Save Exam',
             onPressed: () => Navigator.pop(context),
-            child: const Text('Save'),
+            width: 150,
           ),
         ],
       ),

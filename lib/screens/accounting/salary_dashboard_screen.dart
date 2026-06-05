@@ -30,13 +30,11 @@ class SalaryDashboardScreen extends StatelessWidget {
 
   Widget _buildStatsGrid(BuildContext context) {
     final bool isMobile = ResponsiveSize.isMobile(context);
-    return GridView.count(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      crossAxisCount: isMobile ? 2 : 4,
-      mainAxisSpacing: AppSpacing.md,
-      crossAxisSpacing: AppSpacing.md,
-      childAspectRatio: isMobile ? 1.2 : 1.5,
+    final bool isTablet = ResponsiveSize.isTablet(context);
+
+    return AdaptiveFormGrid(
+      crossAxisCount: isMobile ? 1 : (isTablet ? 2 : 4),
+      spacing: AppSpacing.md,
       children: const [
         InfoCard(
           label: 'Total Paid',
@@ -70,33 +68,66 @@ class SalaryDashboardScreen extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final isMobile = ResponsiveSize.isMobile(context);
-        return Card(
-          clipBehavior: Clip.antiAlias,
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                minWidth: isMobile ? 500 : constraints.maxWidth,
-              ),
-              child: Column(
-                children: [
-                  const DataTableHeader(
-                    columns: ['Staff Name', 'Month', 'Amount', 'Status'],
-                    columnWidths: [150, 100, 100, 100],
+        
+        if (isMobile) {
+          return ListView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: 5,
+            itemBuilder: (context, index) {
+              return Card(
+                margin: const EdgeInsets.only(bottom: 12),
+                child: ListTile(
+                  contentPadding: const EdgeInsets.all(16),
+                  title: const Text('Usman Ali', style: TextStyle(fontWeight: FontWeight.bold)),
+                  subtitle: const Text('Sept 2023 • ₹35,000'),
+                  trailing: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: AppTheme.success.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: const Text(
+                      'Paid',
+                      style: TextStyle(color: AppTheme.success, fontWeight: FontWeight.bold, fontSize: 12),
+                    ),
                   ),
-                  ListView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: 5,
-                    itemBuilder: (context, index) {
-                      return const DataTableRow(
-                        values: ['Usman Ali', 'Sept 2023', '₹35,000', 'Paid'],
-                        columnWidths: [150, 100, 100, 100],
-                        isEven: true,
-                      );
-                    },
-                  ),
-                ],
+                ),
+              );
+            },
+          );
+        }
+
+        return OverflowFix.scrollableTable(
+          context: context,
+          child: Card(
+            clipBehavior: Clip.antiAlias,
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minWidth: constraints.maxWidth,
+                ),
+                child: Column(
+                  children: [
+                    const DataTableHeader(
+                      columns: ['Staff Name', 'Month', 'Amount', 'Status'],
+                      columnWidths: [200, 150, 150, 150],
+                    ),
+                    ListView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: 5,
+                      itemBuilder: (context, index) {
+                        return DataTableRow(
+                          values: ['Usman Ali', 'Sept 2023', '₹35,000', 'Paid'],
+                          columnWidths: const [200, 150, 150, 150],
+                          isEven: index % 2 != 0,
+                        );
+                      },
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
