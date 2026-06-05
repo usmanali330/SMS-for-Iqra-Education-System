@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../themes/app_theme.dart';
-import '../../themes/app_colors.dart';
 import '../../utils/utils.dart';
 import '../../providers/providers.dart';
+import '../../themes/app_colors.dart';
 
 class StudentDashboardScreen extends StatelessWidget {
   const StudentDashboardScreen({super.key});
@@ -16,6 +16,7 @@ class StudentDashboardScreen extends StatelessWidget {
     final isTablet = ResponsiveSize.isTablet(context);
 
     return Scaffold(
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SingleChildScrollView(
         padding: EdgeInsets.all(isMobile ? 12 : (isTablet ? 16 : 24)),
         child: Column(
@@ -179,7 +180,7 @@ class StudentDashboardScreen extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.calendar_today_rounded, color: AppTheme.primaryBlue),
+              Icon(Icons.calendar_today_rounded, color: AppTheme.primaryBlue),
               const SizedBox(width: 12),
               Text(
                 'Today\'s Schedule',
@@ -264,7 +265,7 @@ class StudentDashboardScreen extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.notifications_rounded, color: AppTheme.primaryBlue),
+              Icon(Icons.notifications_rounded, color: AppTheme.primaryBlue),
               const SizedBox(width: 12),
               Text(
                 'Latest Notices',

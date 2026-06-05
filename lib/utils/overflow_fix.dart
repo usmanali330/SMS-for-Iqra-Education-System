@@ -179,6 +179,8 @@ class OverflowFix {
     required Widget child,
     BuildContext? context,
     double minHeight = 200,
+    List<double>? columnWidths,
+    Color? backgroundColor,
   }) {
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,

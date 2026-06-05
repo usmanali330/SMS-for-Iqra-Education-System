@@ -380,18 +380,16 @@ class _QuickActionCardState extends State<_QuickActionCard> {
             children: [
               Icon(widget.icon, color: Colors.white, size: 32),
               const SizedBox(height: 8),
-              Flexible(
-                child: Text(
-                  widget.title,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
+              Text(
+                widget.title,
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white,
                 ),
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
               ),
             ],
           ),
