@@ -53,12 +53,6 @@ class AdministratorScreen extends StatelessWidget {
         route: '/administrator/student-list',
       ),
       (
-        icon: Icons.group_add_rounded,
-        title: 'Add Staff',
-        description: 'Register administrative or support staff.',
-        route: '/administrator/add-staff',
-      ),
-      (
         icon: Icons.class_rounded,
         title: 'Class Setup',
         description: 'Configure sections and classrooms.',

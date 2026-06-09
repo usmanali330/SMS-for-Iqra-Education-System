@@ -1,13 +1,16 @@
 import 'dart:typed_data';
+import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:share_plus/share_plus.dart';
 import '../../themes/app_theme.dart';
 import '../../utils/utils.dart';
 import '../../widgets/widgets.dart';
 import '../../providers/providers.dart';
 import '../../models/models.dart';
+import '../../database/database_helper.dart';
 
 class ProjectSettingsScreen extends StatefulWidget {
   const ProjectSettingsScreen({super.key});
@@ -28,6 +31,7 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
   String? _selectedLogoName;
   Uint8List? _selectedLogoBytes;
   bool _isSaving = false;
+  bool _isDbActionLoading = false;
 
   @override
   void initState() {
@@ -120,6 +124,88 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
     }
   }
 
+  // Database Management Actions
+  Future<void> _handleDbAction(String action) async {
+    bool confirm = await _showConfirmDialog(action);
+    if (!confirm) return;
+
+    setState(() => _isDbActionLoading = true);
+    final dbHelper = DatabaseHelper();
+    String message = "";
+
+    try {
+      switch (action) {
+        case 'seed':
+          await dbHelper.seedDemoData();
+          message = "Demo data seeded successfully!";
+          break;
+        case 'clear':
+          await dbHelper.clearDatabase();
+          message = "Database cleared successfully!";
+          break;
+        case 'reset':
+          await dbHelper.resetDatabase();
+          message = "Database reset and seeded successfully!";
+          break;
+        case 'backup':
+          String path = await dbHelper.backupDatabase();
+          message = "Backup created at: $path";
+          break;
+        case 'export':
+          String path = await dbHelper.backupDatabase();
+          if (File(path).existsSync()) {
+            await Share.shareXFiles([XFile(path)], text: 'School ERP Database Export');
+            message = "Database exported successfully!";
+          } else {
+            message = "Export failed: File not found";
+          }
+          break;
+        case 'restore':
+          FilePickerResult? result = await FilePicker.platform.pickFiles();
+          if (result != null) {
+            bool success = await dbHelper.restoreDatabase(result.files.single.path!);
+            message = success ? "Database restored successfully!" : "Restore failed!";
+          } else {
+            message = "Restore cancelled";
+          }
+          break;
+      }
+    } catch (e) {
+      message = "Error: $e";
+    }
+
+    if (mounted) {
+      setState(() => _isDbActionLoading = false);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    }
+  }
+
+  Future<bool> _showConfirmDialog(String action) async {
+    String title = "Confirm Action";
+    String content = "Are you sure you want to proceed?";
+    
+    if (action == 'clear' || action == 'reset') {
+      title = "DANGER: High Risk Action";
+      content = "This will DELETE all your current data. This action cannot be undone. Are you absolutely sure?";
+    }
+
+    return await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: Text(title),
+            content: Text(content),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(context, false), child: const Text("Cancel")),
+              TextButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: Text(action == 'clear' || action == 'reset' ? "PROCEED" : "Yes"),
+              ),
+            ],
+          ),
+        ) ??
+        false;
+  }
+
   @override
   Widget build(BuildContext context) {
     final isMobile = ResponsiveSize.isMobile(context);
@@ -136,6 +222,9 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
             onBackTap: () => Navigator.of(context).pop(),
           ),
           const SizedBox(height: AppSpacing.xl),
+          
+          // School Settings Section
+          _buildSectionTitle('School Information'),
           Card(
             child: Padding(
               padding: const EdgeInsets.all(AppSpacing.lg),
@@ -143,95 +232,193 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
                 key: _formKey,
                 child: Column(
                   children: [
-          AdaptiveFormGrid(
-            children: [
-              CustomTextField(
-                label: 'School Name',
-                hint: 'Enter school name',
-                controller: _schoolNameController,
-                required: true,
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'School name is required';
-                  }
-                  return null;
-                },
-              ),
-              CustomTextField(
-                label: 'School Address',
-                hint: 'Enter school address',
-                controller: _schoolAddressController,
-                required: true,
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'School address is required';
-                  }
-                  return null;
-                },
-              ),
-              CustomTextField(
-                label: 'School Email',
-                hint: 'Enter school email',
-                controller: _schoolEmailController,
-                keyboardType: TextInputType.emailAddress,
-                required: true,
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'School email is required';
-                  }
-                  if (!value.isValidEmail()) {
-                    return 'Enter a valid email';
-                  }
-                  return null;
-                },
-              ),
-              CustomTextField(
-                label: 'School Phone',
-                hint: 'Enter school phone',
-                controller: _schoolPhoneController,
-                keyboardType: TextInputType.phone,
-                required: true,
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'School phone is required';
-                  }
-                  return null;
-                },
-              ),
-              CustomTextField(
-                label: 'Exam Pass Percentage',
-                hint: 'Enter pass percentage',
-                controller: _examPassPercentageController,
-                keyboardType: TextInputType.number,
-                required: true,
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'Pass percentage is required';
-                  }
-                  final percentage = int.tryParse(value);
-                  if (percentage == null ||
-                      percentage < 0 ||
-                      percentage > 100) {
-                    return 'Enter a valid percentage (0-100)';
-                  }
-                  return null;
-                },
-              ),
-              _buildLogoPicker(context),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.xl),
-          PrimaryButton(
-            label: 'Save Settings',
-            onPressed: _saveSettings,
-            isLoading: _isSaving,
-          ),
+                    AdaptiveFormGrid(
+                      children: [
+                        CustomTextField(
+                          label: 'School Name',
+                          hint: 'Enter school name',
+                          controller: _schoolNameController,
+                          required: true,
+                          validator: (value) {
+                            if (value == null || value.isEmpty) {
+                              return 'School name is required';
+                            }
+                            return null;
+                          },
+                        ),
+                        CustomTextField(
+                          label: 'School Address',
+                          hint: 'Enter school address',
+                          controller: _schoolAddressController,
+                          required: true,
+                          validator: (value) {
+                            if (value == null || value.isEmpty) {
+                              return 'School address is required';
+                            }
+                            return null;
+                          },
+                        ),
+                        CustomTextField(
+                          label: 'School Email',
+                          hint: 'Enter school email',
+                          controller: _schoolEmailController,
+                          keyboardType: TextInputType.emailAddress,
+                          required: true,
+                          validator: (value) {
+                            if (value == null || value.isEmpty) {
+                              return 'School email is required';
+                            }
+                            if (!value.isValidEmail()) {
+                              return 'Enter a valid email';
+                            }
+                            return null;
+                          },
+                        ),
+                        CustomTextField(
+                          label: 'School Phone',
+                          hint: 'Enter school phone',
+                          controller: _schoolPhoneController,
+                          keyboardType: TextInputType.phone,
+                          required: true,
+                          validator: (value) {
+                            if (value == null || value.isEmpty) {
+                              return 'School phone is required';
+                            }
+                            return null;
+                          },
+                        ),
+                        CustomTextField(
+                          label: 'Exam Pass Percentage',
+                          hint: 'Enter pass percentage',
+                          controller: _examPassPercentageController,
+                          keyboardType: TextInputType.number,
+                          required: true,
+                          validator: (value) {
+                            if (value == null || value.isEmpty) {
+                              return 'Pass percentage is required';
+                            }
+                            final percentage = int.tryParse(value);
+                            if (percentage == null ||
+                                percentage < 0 ||
+                                percentage > 100) {
+                              return 'Enter a valid percentage (0-100)';
+                            }
+                            return null;
+                          },
+                        ),
+                        _buildLogoPicker(context),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.xl),
+                    PrimaryButton(
+                      label: 'Save Settings',
+                      onPressed: _saveSettings,
+                      isLoading: _isSaving,
+                    ),
                   ],
                 ),
               ),
             ),
           ),
+          
+          const SizedBox(height: AppSpacing.xl),
+          
+          // Database Management Section
+          _buildSectionTitle('Database Management'),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              child: Column(
+                children: [
+                  if (_isDbActionLoading)
+                    const Padding(
+                      padding: EdgeInsets.only(bottom: AppSpacing.md),
+                      child: LinearProgressIndicator(),
+                    ),
+                  Wrap(
+                    spacing: AppSpacing.md,
+                    runSpacing: AppSpacing.md,
+                    children: [
+                      _buildToolButton(
+                        label: 'Seed Demo Data',
+                        icon: Icons.data_array_rounded,
+                        color: Colors.blue,
+                        onTap: () => _handleDbAction('seed'),
+                      ),
+                      _buildToolButton(
+                        label: 'Clear Database',
+                        icon: Icons.delete_sweep_rounded,
+                        color: Colors.orange,
+                        onTap: () => _handleDbAction('clear'),
+                      ),
+                      _buildToolButton(
+                        label: 'Reset Database',
+                        icon: Icons.restart_alt_rounded,
+                        color: Colors.red,
+                        onTap: () => _handleDbAction('reset'),
+                      ),
+                      _buildToolButton(
+                        label: 'Backup Database',
+                        icon: Icons.backup_rounded,
+                        color: Colors.green,
+                        onTap: () => _handleDbAction('backup'),
+                      ),
+                      _buildToolButton(
+                        label: 'Export Database',
+                        icon: Icons.ios_share_rounded,
+                        color: Colors.teal,
+                        onTap: () => _handleDbAction('export'),
+                      ),
+                      _buildToolButton(
+                        label: 'Restore Database',
+                        icon: Icons.settings_backup_restore_rounded,
+                        color: Colors.purple,
+                        onTap: () => _handleDbAction('restore'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildSectionTitle(String title) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.md, left: AppSpacing.xs),
+      child: Text(
+        title,
+        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.bold,
+              color: Theme.of(context).colorScheme.primary,
+            ),
+      ),
+    );
+  }
+
+  Widget _buildToolButton({
+    required String label,
+    required IconData icon,
+    required Color color,
+    required VoidCallback onTap,
+  }) {
+    return SizedBox(
+      width: 180,
+      child: ElevatedButton.icon(
+        onPressed: _isDbActionLoading ? null : onTap,
+        icon: Icon(icon, size: 20),
+        label: Text(label),
+        style: ElevatedButton.styleFrom(
+          backgroundColor: color.withValues(alpha: 0.1),
+          foregroundColor: color,
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.md),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
+          side: BorderSide(color: color.withValues(alpha: 0.5)),
+          elevation: 0,
+        ),
       ),
     );
   }
