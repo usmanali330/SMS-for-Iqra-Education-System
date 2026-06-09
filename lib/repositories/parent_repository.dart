@@ -1,0 +1,51 @@
+import 'package:sqflite/sqflite.dart';
+import '../database/database_helper.dart';
+import '../database/database_constants.dart';
+import '../models/parent_model.dart';
+
+class ParentRepository {
+  final DatabaseHelper _dbHelper = DatabaseHelper();
+
+  Future<int> insertParent(ParentModel parent) async {
+    final db = await _dbHelper.database;
+    return await db.insert(DatabaseConstants.tableParents, parent.toMap());
+  }
+
+  Future<List<ParentModel>> getAllParents() async {
+    final db = await _dbHelper.database;
+    final List<Map<String, dynamic>> maps = await db.query(DatabaseConstants.tableParents);
+    return List.generate(maps.length, (i) => ParentModel.fromMap(maps[i]));
+  }
+
+  Future<ParentModel?> getParentById(int id) async {
+    final db = await _dbHelper.database;
+    final List<Map<String, dynamic>> maps = await db.query(
+      DatabaseConstants.tableParents,
+      where: '${DatabaseConstants.colId} = ?',
+      whereArgs: [id],
+    );
+    if (maps.isNotEmpty) {
+      return ParentModel.fromMap(maps.first);
+    }
+    return null;
+  }
+
+  Future<int> updateParent(ParentModel parent) async {
+    final db = await _dbHelper.database;
+    return await db.update(
+      DatabaseConstants.tableParents,
+      parent.toMap(),
+      where: '${DatabaseConstants.colId} = ?',
+      whereArgs: [parent.id],
+    );
+  }
+
+  Future<int> deleteParent(int id) async {
+    final db = await _dbHelper.database;
+    return await db.delete(
+      DatabaseConstants.tableParents,
+      where: '${DatabaseConstants.colId} = ?',
+      whereArgs: [id],
+    );
+  }
+}
