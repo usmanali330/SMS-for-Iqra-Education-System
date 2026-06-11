@@ -11,6 +11,8 @@ import '../../widgets/widgets.dart';
 import '../../providers/providers.dart';
 import '../../models/models.dart';
 import '../../database/database_helper.dart';
+import '../../repositories/settings_repository.dart';
+import '../../services/model_mappers.dart';
 
 class ProjectSettingsScreen extends StatefulWidget {
   const ProjectSettingsScreen({super.key});
@@ -89,38 +91,40 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
     super.dispose();
   }
 
-  void _saveSettings() {
-    if (_formKey.currentState!.validate()) {
-      setState(() {
-        _isSaving = true;
-      });
+  Future<void> _saveSettings() async {
+    if (!_formKey.currentState!.validate()) return;
 
-      // Simulate API call
-      Future.delayed(const Duration(seconds: 1), () {
-        if (!mounted) return;
+    setState(() => _isSaving = true);
 
-        final settings = SchoolSettings(
-          id: DateTime.now().millisecondsSinceEpoch.toString(),
-          schoolName: _schoolNameController.text,
-          schoolAddress: _schoolAddressController.text,
-          schoolEmail: _schoolEmailController.text,
-          schoolPhone: _schoolPhoneController.text,
-          examPassPercentage: int.parse(_examPassPercentageController.text),
-          schoolLogoPath: _selectedLogoPath,
-        );
+    final settingsProvider = context.read<SchoolSettingsProvider>();
+    final existing = settingsProvider.settings;
+    final settings = SchoolSettings(
+      id: existing?.id ?? '1',
+      schoolName: _schoolNameController.text.trim(),
+      schoolAddress: _schoolAddressController.text.trim(),
+      schoolEmail: _schoolEmailController.text.trim(),
+      schoolPhone: _schoolPhoneController.text.trim(),
+      examPassPercentage: int.parse(_examPassPercentageController.text),
+      schoolLogoPath: _selectedLogoPath,
+    );
 
-        final settingsProvider = context.read<SchoolSettingsProvider>();
-        settingsProvider.updateSettings(settings);
-        settingsProvider.updateSchoolLogoBytes(_selectedLogoBytes);
-
-        setState(() {
-          _isSaving = false;
-        });
-
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Settings saved successfully!')),
-        );
-      });
+    try {
+      await SettingsRepository().updateSettings(
+        settings.toSettingsModel(existingId: int.tryParse(settings.id)),
+      );
+      if (!mounted) return;
+      settingsProvider.updateSettings(settings);
+      settingsProvider.updateSchoolLogoBytes(_selectedLogoBytes);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Settings saved successfully!')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to save settings: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
     }
   }
 

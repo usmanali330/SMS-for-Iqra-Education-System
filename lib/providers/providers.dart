@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import '../models/models.dart';
+import '../repositories/user_repository.dart';
 
 // Theme Provider
 class ThemeProvider extends ChangeNotifier {
@@ -51,6 +52,39 @@ class UserProvider extends ChangeNotifier {
   void setError(String? error) {
     _error = error;
     notifyListeners();
+  }
+
+  Future<bool> loginFromDatabase(
+    String username,
+    String password, {
+    required String portalRole,
+  }) async {
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+    try {
+      final repo = UserRepository();
+      final model = await repo.login(username, password);
+      if (model == null) {
+        _error = 'Invalid username or password';
+        return false;
+      }
+      setUser(User(
+        id: '${model.id}',
+        name: model.username,
+        email: model.email ?? '',
+        role: portalRole,
+        phone: model.phone,
+        username: model.username,
+      ));
+      return true;
+    } catch (e) {
+      _error = 'Login failed: $e';
+      return false;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
   }
 }
 

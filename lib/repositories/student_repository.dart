@@ -8,7 +8,16 @@ class StudentRepository {
 
   Future<int> insertStudent(StudentModel student) async {
     final db = await _dbHelper.database;
-    return await db.insert(DatabaseConstants.tableStudents, student.toMap());
+    final data = Map<String, dynamic>.from(student.toMap())..remove('id');
+    return await db.insert(DatabaseConstants.tableStudents, data);
+  }
+
+  Future<int> getStudentCount() async {
+    final db = await _dbHelper.database;
+    final result = await db.rawQuery(
+      'SELECT COUNT(*) as count FROM ${DatabaseConstants.tableStudents}',
+    );
+    return Sqflite.firstIntValue(result) ?? 0;
   }
 
   Future<List<StudentModel>> getAllStudents({int? limit, int? offset}) async {
@@ -47,9 +56,10 @@ class StudentRepository {
 
   Future<int> updateStudent(StudentModel student) async {
     final db = await _dbHelper.database;
+    final data = Map<String, dynamic>.from(student.toMap())..remove('id');
     return await db.update(
       DatabaseConstants.tableStudents,
-      student.toMap(),
+      data,
       where: '${DatabaseConstants.colId} = ?',
       whereArgs: [student.id],
     );
@@ -69,7 +79,7 @@ class StudentRepository {
     final List<Map<String, dynamic>> maps = await db.query(
       DatabaseConstants.tableStudents,
       where: '${DatabaseConstants.colStudentFirstName} LIKE ? OR ${DatabaseConstants.colStudentAdmissionNo} LIKE ?',
-      whereArgs: ['%\$query%', '%\$query%'],
+      whereArgs: ['%$query%', '%$query%'],
     );
     return List.generate(maps.length, (i) => StudentModel.fromMap(maps[i]));
   }

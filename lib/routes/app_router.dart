@@ -13,17 +13,20 @@ import '../screens/transport_routes_screen.dart';
 import '../screens/library_books_screen.dart';
 import '../screens/timetable_screen.dart';
 import '../screens/project_settings_screen.dart';
-import '../screens/admin/add_teacher_screen.dart';
-import '../screens/admin/add_student_screen.dart';
-import '../screens/admin/add_class_screen.dart';
 import '../screens/admin/add_subject_screen.dart';
-import '../screens/admin/student_list_screen.dart';
+import '../screens/students/student_management_screen.dart';
+import '../screens/students/student_form_screen.dart';
+import '../screens/teachers/teacher_management_screen.dart';
+import '../screens/teachers/teacher_form_screen.dart';
+import '../screens/classes/class_management_screen.dart';
+import '../screens/classes/class_form_screen.dart';
+import '../screens/fees/fee_management_screen.dart';
+import '../screens/fees/fee_form_screen.dart';
 import '../screens/admin/add_staff_screen.dart';
 import '../screens/admin/add_exam_screen.dart';
 import '../screens/admin/add_attendance_screen.dart';
 import '../screens/admin/add_notice_screen.dart';
 import '../screens/admin/add_result_screen.dart';
-import '../screens/admin/add_fee_screen.dart';
 import '../screens/accounting/record_payment_screen.dart';
 import '../screens/accounting/monthly_fee_receipt_screen.dart';
 import '../screens/accounting/student_dues_screen.dart';
@@ -39,7 +42,6 @@ import '../screens/examination/position_holders_screen.dart';
 import '../screens/examination/attendance_sheet_screen.dart';
 import '../screens/examination/exam_grading_screen.dart';
 import '../screens/examination/subject_management_screen.dart';
-import '../screens/examination/class_management_screen.dart';
 import '../screens/examination/exclusion_inclusion_screen.dart';
 import '../screens/examination/result_summary_screen.dart';
 import '../screens/examination/blank_award_list_screen.dart';
@@ -115,6 +117,106 @@ class AppRouter {
             ),
           ),
           GoRoute(
+            path: '/students',
+            pageBuilder: (context, state) => _buildPageWithTransition(
+              state: state,
+              child: const StudentManagementScreen(),
+            ),
+            routes: [
+              GoRoute(
+                path: 'add',
+                pageBuilder: (context, state) => _buildPageWithTransition(
+                  state: state,
+                  child: const StudentFormScreen(),
+                ),
+              ),
+              GoRoute(
+                path: 'edit/:id',
+                pageBuilder: (context, state) => _buildPageWithTransition(
+                  state: state,
+                  child: StudentFormScreen(
+                    studentId: int.parse(state.pathParameters['id']!),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          GoRoute(
+            path: '/teachers',
+            pageBuilder: (context, state) => _buildPageWithTransition(
+              state: state,
+              child: const TeacherManagementScreen(),
+            ),
+            routes: [
+              GoRoute(
+                path: 'add',
+                pageBuilder: (context, state) => _buildPageWithTransition(
+                  state: state,
+                  child: const TeacherFormScreen(),
+                ),
+              ),
+              GoRoute(
+                path: 'edit/:id',
+                pageBuilder: (context, state) => _buildPageWithTransition(
+                  state: state,
+                  child: TeacherFormScreen(
+                    teacherId: int.parse(state.pathParameters['id']!),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          GoRoute(
+            path: '/classes',
+            pageBuilder: (context, state) => _buildPageWithTransition(
+              state: state,
+              child: const ClassManagementScreen(),
+            ),
+            routes: [
+              GoRoute(
+                path: 'add',
+                pageBuilder: (context, state) => _buildPageWithTransition(
+                  state: state,
+                  child: const ClassFormScreen(),
+                ),
+              ),
+              GoRoute(
+                path: 'edit/:id',
+                pageBuilder: (context, state) => _buildPageWithTransition(
+                  state: state,
+                  child: ClassFormScreen(
+                    classId: int.parse(state.pathParameters['id']!),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          GoRoute(
+            path: '/fees',
+            pageBuilder: (context, state) => _buildPageWithTransition(
+              state: state,
+              child: const FeeManagementScreen(),
+            ),
+            routes: [
+              GoRoute(
+                path: 'add',
+                pageBuilder: (context, state) => _buildPageWithTransition(
+                  state: state,
+                  child: const FeeFormScreen(),
+                ),
+              ),
+              GoRoute(
+                path: 'edit/:id',
+                pageBuilder: (context, state) => _buildPageWithTransition(
+                  state: state,
+                  child: FeeFormScreen(
+                    feeId: int.parse(state.pathParameters['id']!),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          GoRoute(
             path: '/administrator',
             pageBuilder: (context, state) => _buildPageWithTransition(
               state: state,
@@ -123,31 +225,19 @@ class AppRouter {
             routes: [
               GoRoute(
                 path: 'add-teacher',
-                pageBuilder: (context, state) => _buildPageWithTransition(
-                  state: state,
-                  child: const AddTeacherScreen(),
-                ),
+                redirect: (context, state) => '/teachers/add',
               ),
               GoRoute(
                 path: 'add-student',
-                pageBuilder: (context, state) => _buildPageWithTransition(
-                  state: state,
-                  child: const AddStudentScreen(),
-                ),
+                redirect: (context, state) => '/students/add',
               ),
               GoRoute(
                 path: 'student-list',
-                pageBuilder: (context, state) => _buildPageWithTransition(
-                  state: state,
-                  child: const StudentListScreen(),
-                ),
+                redirect: (context, state) => '/students',
               ),
               GoRoute(
                 path: 'add-class',
-                pageBuilder: (context, state) => _buildPageWithTransition(
-                  state: state,
-                  child: const AddClassScreen(),
-                ),
+                redirect: (context, state) => '/classes/add',
               ),
               GoRoute(
                 path: 'add-subject',
@@ -179,10 +269,7 @@ class AppRouter {
               ),
               GoRoute(
                 path: 'add-fee',
-                pageBuilder: (context, state) => _buildPageWithTransition(
-                  state: state,
-                  child: const AddFeeScreen(),
-                ),
+                redirect: (context, state) => '/fees/add',
               ),
               GoRoute(
                 path: 'add-timetable',
@@ -309,10 +396,7 @@ class AppRouter {
               ),
               GoRoute(
                 path: 'classes',
-                pageBuilder: (context, state) => _buildPageWithTransition(
-                  state: state,
-                  child: const ClassManagementScreen(),
-                ),
+                redirect: (context, state) => '/classes',
               ),
               GoRoute(
                 path: 'dmc',

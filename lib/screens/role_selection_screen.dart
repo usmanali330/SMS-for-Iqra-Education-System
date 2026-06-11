@@ -7,6 +7,7 @@ import '../themes/app_colors.dart';
 import '../utils/utils.dart';
 import '../providers/providers.dart';
 import '../models/models.dart';
+import '../services/app_bootstrap_service.dart';
 
 class RoleSelectionScreen extends StatefulWidget {
   const RoleSelectionScreen({super.key});
@@ -438,74 +439,74 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
     );
   }
 
-  void _selectRole(BuildContext context, String role) {
-    final userProvider = Provider.of<UserProvider>(context, listen: false);
-    
-    // Create user based on role
-    User user;
-    switch (role) {
-      case 'Admin':
-        user = User(
-          id: '1',
-          name: 'Usman Ali',
-          email: 'admin@educore.com',
-          role: 'Admin',
-          username: 'admin',
-        );
-        break;
-      case 'Teacher':
-        user = User(
-          id: '2',
-          name: 'Teacher Name',
-          email: 'teacher@educore.com',
-          role: 'Teacher',
-          username: 'teacher',
-        );
-        break;
-      case 'Student':
-        user = User(
-          id: '3',
-          name: 'Student Name',
-          email: 'student@educore.com',
-          role: 'Student',
-          username: 'student',
-        );
-        break;
-      case 'Parent':
-        user = User(
-          id: '4',
-          name: 'Parent Name',
-          email: 'parent@educore.com',
-          role: 'Parent',
-          username: 'parent',
-        );
-        break;
-      default:
-        user = User(
-          id: '1',
-          name: 'User',
-          email: 'user@educore.com',
-          role: role,
-        );
+  Future<void> _selectRole(BuildContext context, String role) async {
+    final defaults = switch (role) {
+      'Admin' => ('superadmin', 'password123'),
+      'Teacher' => ('admin1', 'adminpassword1'),
+      'Student' => ('admin1', 'adminpassword1'),
+      'Parent' => ('admin2', 'adminpassword2'),
+      _ => ('superadmin', 'password123'),
+    };
+
+    final usernameController = TextEditingController(text: defaults.$1);
+    final passwordController = TextEditingController(text: defaults.$2);
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('$role Login'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: usernameController,
+              decoration: const InputDecoration(labelText: 'Username'),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: passwordController,
+              obscureText: true,
+              decoration: const InputDecoration(labelText: 'Password'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Login')),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !context.mounted) return;
+
+    final userProvider = context.read<UserProvider>();
+    final success = await userProvider.loginFromDatabase(
+      usernameController.text.trim(),
+      passwordController.text,
+      portalRole: role,
+    );
+
+    if (!context.mounted) return;
+    if (!success) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(userProvider.error ?? 'Login failed')),
+      );
+      return;
     }
-    
-    userProvider.setUser(user);
-    
-    // Navigate based on role to correct dashboard
-    if (context.mounted) {
-      switch (role) {
-        case 'Student':
-          context.go('/student-dashboard');
-          break;
-        case 'Parent':
-          context.go('/parent-dashboard');
-          break;
-        case 'Teacher':
-          context.go('/teacher-dashboard');
-          break;
-        default:
-          context.go('/'); // Admin goes to main dashboard
-      }
+
+    final user = userProvider.currentUser!;
+    await AppBootstrapService.loadForUser(context, user);
+    if (!context.mounted) return;
+
+    switch (role) {
+      case 'Student':
+        context.go('/student-dashboard');
+      case 'Parent':
+        context.go('/parent-dashboard');
+      case 'Teacher':
+        context.go('/teacher-dashboard');
+      default:
+        context.go('/');
     }
   }
 }

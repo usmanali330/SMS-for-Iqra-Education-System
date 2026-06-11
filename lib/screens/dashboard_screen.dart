@@ -1,6 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../providers/providers.dart';
+import '../providers/providers.dart' hide NoticeProvider;
+import '../providers/class_provider.dart';
+import '../providers/fee_provider.dart';
+import '../providers/notice_provider.dart';
+import '../providers/student_provider.dart';
+import '../providers/teacher_provider.dart';
+import '../providers/exam_provider.dart';
 import '../themes/app_theme.dart';
 import '../utils/utils.dart';
 import '../widgets/widgets.dart';
@@ -60,76 +66,37 @@ class DashboardScreen extends StatelessWidget {
   }
 
   Widget _buildAdminStatsGrid(BuildContext context) {
+    final students = context.watch<StudentProvider>().totalStudents;
+    final teachers = context.watch<TeacherProvider>().totalTeachers;
+    final classes = context.watch<ClassProvider>().totalClasses;
+    final paidFees = context
+        .watch<SchoolFeeProvider>()
+        .fees
+        .where((f) => f.paymentStatus == 'Paid')
+        .fold<double>(0, (sum, f) => sum + f.amount);
+    final revenueM = paidFees / 1000000;
+
     return AdaptiveFormGrid(
       crossAxisCount: ResponsiveSize.getGridCrossAxisCount(context),
       children: [
-        _buildStatCard(
-          context,
-          2543,
-          'Total Students',
-          Icons.people_alt_rounded,
-          AppTheme.primaryBlue,
-        ),
-        _buildStatCard(
-          context,
-          124,
-          'Total Teachers',
-          Icons.school_rounded,
-          AppTheme.secondaryIndigo,
-        ),
-        _buildStatCard(
-          context,
-          42,
-          'Total Classes',
-          Icons.class_rounded,
-          AppTheme.success,
-        ),
-        _buildStatCard(
-          context,
-          1.2,
-          'Revenue',
-          Icons.account_balance_wallet_rounded,
-          AppTheme.warning,
-          prefix: 'PKR ',
-          suffix: 'M',
-        ),
+        _buildStatCard(context, students.toDouble(), 'Total Students', Icons.people_alt_rounded, AppTheme.primaryBlue),
+        _buildStatCard(context, teachers.toDouble(), 'Total Teachers', Icons.school_rounded, AppTheme.secondaryIndigo),
+        _buildStatCard(context, classes.toDouble(), 'Total Classes', Icons.class_rounded, AppTheme.success),
+        _buildStatCard(context, revenueM, 'Revenue', Icons.account_balance_wallet_rounded, AppTheme.warning, prefix: 'PKR ', suffix: 'M'),
       ],
     );
   }
 
   Widget _buildTeacherStatsGrid(BuildContext context) {
+    final classes = context.watch<ClassProvider>().totalClasses;
+    final students = context.watch<StudentProvider>().totalStudents;
     return AdaptiveFormGrid(
       crossAxisCount: ResponsiveSize.getGridCrossAxisCount(context),
       children: [
-        _buildStatCard(
-          context,
-          4,
-          'Today\'s Classes',
-          Icons.book_rounded,
-          AppTheme.primaryBlue,
-        ),
-        _buildStatCard(
-          context,
-          180,
-          'Total Students',
-          Icons.people_alt_rounded,
-          AppTheme.secondaryIndigo,
-        ),
-        _buildStatCard(
-          context,
-          95,
-          'Attendance %',
-          Icons.assignment_turned_in_rounded,
-          AppTheme.success,
-          suffix: '%',
-        ),
-        _buildStatCard(
-          context,
-          12,
-          'Pending Marks',
-          Icons.pending_actions_rounded,
-          AppTheme.warning,
-        ),
+        _buildStatCard(context, classes.toDouble(), 'Classes', Icons.book_rounded, AppTheme.primaryBlue),
+        _buildStatCard(context, students.toDouble(), 'Total Students', Icons.people_alt_rounded, AppTheme.secondaryIndigo),
+        _buildStatCard(context, context.watch<SchoolFeeProvider>().fees.where((f) => f.paymentStatus != 'Paid').length.toDouble(), 'Pending Fees', Icons.payments_rounded, AppTheme.warning),
+        _buildStatCard(context, context.watch<NoticeProvider>().notices.length.toDouble(), 'Notices', Icons.announcement_rounded, AppTheme.success),
       ],
     );
   }
@@ -488,54 +455,27 @@ class DashboardScreen extends StatelessWidget {
   }
 
   Widget _buildNoticesCard(BuildContext context) {
+    final notices = context.watch<NoticeProvider>().notices.take(5).toList();
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Notices',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-                const Text(
-                  'View All',
-                  style: TextStyle(
-                    color: AppTheme.primaryBlue,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
-            ),
+            Text('Notices', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
             const SizedBox(height: AppSpacing.lg),
-            _buildActivityItem(
-              context,
-              'Exam Schedule Posted',
-              '10 mins ago',
-              Icons.description_outlined,
-              AppTheme.info,
-            ),
-            _buildActivityItem(
-              context,
-              'Summer Break Dates',
-              '2 hours ago',
-              Icons.wb_sunny_outlined,
-              AppTheme.warning,
-            ),
-            _buildActivityItem(
-              context,
-              'New Library Rules',
-              '1 day ago',
-              Icons.menu_book_rounded,
-              AppTheme.secondaryIndigo,
-            ),
+            if (notices.isEmpty)
+              const Text('No notices yet', style: TextStyle(color: AppTheme.textSecondary))
+            else
+              ...notices.map(
+                (n) => _buildActivityItem(
+                  context,
+                  n.title ?? 'Notice',
+                  n.createdDate?.split('T').first ?? '',
+                  Icons.description_outlined,
+                  AppTheme.info,
+                ),
+              ),
           ],
         ),
       ),
@@ -543,6 +483,12 @@ class DashboardScreen extends StatelessWidget {
   }
 
   Widget _buildRemindersCard(BuildContext context) {
+    final pendingFees = context.watch<SchoolFeeProvider>().fees
+        .where((f) => f.paymentStatus != 'Paid')
+        .length;
+    final upcomingExams = context.watch<ExamProvider>().exams.take(3).toList();
+    final notices = context.watch<NoticeProvider>().notices.take(2).toList();
+
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.lg),
@@ -551,24 +497,31 @@ class DashboardScreen extends StatelessWidget {
           children: [
             Text(
               'Reminders',
-              style: Theme.of(
-                context,
-              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: AppSpacing.lg),
-            _buildReminderItem(
-              context,
-              'Fees collection deadline',
-              'Tomorrow',
-              true,
-            ),
-            _buildReminderItem(
-              context,
-              'Staff meeting at 3 PM',
-              'Today',
-              false,
-            ),
-            _buildReminderItem(context, 'Library audit', 'Friday', false),
+            if (pendingFees > 0)
+              _buildReminderItem(context, '$pendingFees pending fee records', 'Action needed', true),
+            if (upcomingExams.isEmpty && notices.isEmpty && pendingFees == 0)
+              const Text('No reminders', style: TextStyle(color: AppTheme.textSecondary))
+            else ...[
+              ...upcomingExams.map(
+                (e) => _buildReminderItem(
+                  context,
+                  e.examName,
+                  e.startDate ?? 'Scheduled',
+                  false,
+                ),
+              ),
+              ...notices.map(
+                (n) => _buildReminderItem(
+                  context,
+                  n.title ?? 'Notice',
+                  n.createdDate?.split('T').first ?? '',
+                  false,
+                ),
+              ),
+            ],
           ],
         ),
       ),
@@ -576,6 +529,8 @@ class DashboardScreen extends StatelessWidget {
   }
 
   Widget _buildRecentActivity(BuildContext context) {
+    final studentProvider = context.watch<StudentProvider>();
+    final recent = studentProvider.students.take(8).toList();
     return Card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -584,9 +539,7 @@ class DashboardScreen extends StatelessWidget {
             padding: const EdgeInsets.all(AppSpacing.xl),
             child: Text(
               'Recent Student Admissions',
-              style: Theme.of(
-                context,
-              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
             ),
           ),
           OverflowFix.scrollableTable(
@@ -599,12 +552,22 @@ class DashboardScreen extends StatelessWidget {
               ),
               child: Column(
                 children: [
-                  const DataTableHeader(
-                    columns: ['Student Name', 'ID', 'Class', 'Status'],
-                  ),
-                  DataTableRow(values: const ['Asad Khan', 'ADM-2026-001', 'Grade 10-A', 'Active']),
-                  DataTableRow(values: const ['Usman Ali', 'ADM-2026-002', 'Grade 9-B', 'Pending'], isEven: true),
-                  DataTableRow(values: const ['Sara Ahmed', 'ADM-2026-003', 'Grade 10-A', 'Active']),
+                  const DataTableHeader(columns: ['Student Name', 'ID', 'Class', 'Status']),
+                  if (recent.isEmpty)
+                    const EmptyState(icon: Icons.school, title: 'No students', message: 'Add students to see them here')
+                  else
+                    ...List.generate(recent.length, (i) {
+                      final s = recent[i];
+                      return DataTableRow(
+                        isEven: i.isOdd,
+                        values: [
+                          studentProvider.fullName(s),
+                          s.admissionNo ?? s.studentId ?? '-',
+                          studentProvider.classLabel(s),
+                          studentProvider.statusLabel(s),
+                        ],
+                      );
+                    }),
                 ],
               ),
             ),

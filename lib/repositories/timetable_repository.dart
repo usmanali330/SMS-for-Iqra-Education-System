@@ -16,7 +16,17 @@ class TimetableRepository {
     final List<Map<String, dynamic>> maps = await db.query(
       DatabaseConstants.tableTimetable,
       where: '${DatabaseConstants.colTimetableClassId} = ?',
+      whereArgs: [classId],
       orderBy: '${DatabaseConstants.colTimetableDay} ASC, ${DatabaseConstants.colTimetableStartTime} ASC',
+    );
+    return List.generate(maps.length, (i) => TimetableModel.fromMap(maps[i]));
+  }
+
+  Future<List<TimetableModel>> getAllTimetable() async {
+    final db = await _dbHelper.database;
+    final List<Map<String, dynamic>> maps = await db.query(
+      DatabaseConstants.tableTimetable,
+      orderBy: '${DatabaseConstants.colTimetableClassId} ASC, ${DatabaseConstants.colTimetableDay} ASC, ${DatabaseConstants.colTimetableStartTime} ASC',
     );
     return List.generate(maps.length, (i) => TimetableModel.fromMap(maps[i]));
   }

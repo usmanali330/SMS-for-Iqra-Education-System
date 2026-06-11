@@ -8,16 +8,39 @@ class AttendanceRepository {
 
   Future<int> insertAttendance(AttendanceModel attendance) async {
     final db = await _dbHelper.database;
-    return await db.insert(DatabaseConstants.tableAttendance, attendance.toMap());
+    final data = Map<String, dynamic>.from(attendance.toMap())..remove('id');
+    return await db.insert(DatabaseConstants.tableAttendance, data);
+  }
+
+  Future<void> replaceAttendanceForDateAndClass(
+    String date,
+    int classId,
+    List<AttendanceModel> list,
+  ) async {
+    final db = await _dbHelper.database;
+    await db.transaction((txn) async {
+      await txn.delete(
+        DatabaseConstants.tableAttendance,
+        where:
+            '${DatabaseConstants.colAttendanceDate} = ? AND ${DatabaseConstants.colAttendanceClassId} = ?',
+        whereArgs: [date, classId],
+      );
+      final batch = txn.batch();
+      for (final item in list) {
+        final data = Map<String, dynamic>.from(item.toMap())..remove('id');
+        batch.insert(DatabaseConstants.tableAttendance, data);
+      }
+      await batch.commit(noResult: true);
+    });
   }
 
   Future<void> bulkInsertAttendance(List<AttendanceModel> list) async {
-    final db = await _dbHelper.database;
-    Batch batch = db.batch();
-    for (var item in list) {
-      batch.insert(DatabaseConstants.tableAttendance, item.toMap());
-    }
-    await batch.commit(noResult: true);
+    if (list.isEmpty) return;
+    await replaceAttendanceForDateAndClass(
+      list.first.date,
+      list.first.classId,
+      list,
+    );
   }
 
   Future<List<AttendanceModel>> getAttendanceByDateAndClass(String date, int classId) async {

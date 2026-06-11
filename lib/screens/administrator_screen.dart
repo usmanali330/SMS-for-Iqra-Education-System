@@ -38,25 +38,25 @@ class AdministratorScreen extends StatelessWidget {
         icon: Icons.person_add_alt_1_rounded,
         title: 'Add Teacher',
         description: 'Register new teaching faculty members.',
-        route: '/administrator/add-teacher',
+        route: '/teachers',
       ),
       (
         icon: Icons.person_add_rounded,
         title: 'Add Student',
         description: 'Admission form for new students.',
-        route: '/administrator/add-student',
+        route: '/students/add',
       ),
       (
         icon: Icons.format_list_bulleted_rounded,
-        title: 'Student Directory',
-        description: 'Search and manage all student records.',
-        route: '/administrator/student-list',
+        title: 'All Students',
+        description: 'View, add, edit and delete student records.',
+        route: '/students',
       ),
       (
         icon: Icons.class_rounded,
         title: 'Class Setup',
         description: 'Configure sections and classrooms.',
-        route: '/administrator/add-class',
+        route: '/classes',
       ),
       (
         icon: Icons.subject_rounded,
@@ -92,7 +92,7 @@ class AdministratorScreen extends StatelessWidget {
         icon: Icons.payments_rounded,
         title: 'Add Fee',
         description: 'Create new fee records.',
-        route: '/administrator/add-fee',
+        route: '/fees/add',
       ),
     ];
 

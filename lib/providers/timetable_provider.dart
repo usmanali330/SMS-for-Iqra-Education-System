@@ -20,7 +20,21 @@ class TimetableProvider with ChangeNotifier {
     try {
       _timetable = await _repository.getTimetableByClass(classId);
     } catch (e) {
-      _errorMessage = "Failed to fetch timetable: \$e";
+      _errorMessage = 'Failed to fetch timetable: $e';
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> fetchAllTimetable() async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+    try {
+      _timetable = await _repository.getAllTimetable();
+    } catch (e) {
+      _errorMessage = 'Failed to fetch timetable: $e';
     } finally {
       _isLoading = false;
       notifyListeners();

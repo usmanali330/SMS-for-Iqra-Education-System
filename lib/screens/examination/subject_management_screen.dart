@@ -1,4 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../models/subject_model.dart';
+import '../../providers/class_provider.dart';
+import '../../providers/subject_provider.dart';
+import '../../providers/teacher_provider.dart';
 import '../../utils/utils.dart';
 import '../../widgets/widgets.dart';
 import '../../themes/app_theme.dart';
@@ -7,34 +12,38 @@ class SubjectManagementScreen extends StatefulWidget {
   const SubjectManagementScreen({super.key});
 
   @override
-  State<SubjectManagementScreen> createState() =>
-      _SubjectManagementScreenState();
+  State<SubjectManagementScreen> createState() => _SubjectManagementScreenState();
 }
 
 class _SubjectManagementScreenState extends State<SubjectManagementScreen> {
-  final List<Map<String, dynamic>> _subjects = [
-    {
-      'name': 'Mathematics',
-      'code': 'MATH-101',
-      'class': '10th',
-      'teacher': 'Mr. Ahmed',
-    },
-    {
-      'name': 'Physics',
-      'code': 'PHY-102',
-      'class': '10th',
-      'teacher': 'Ms. Sara',
-    },
-    {
-      'name': 'Chemistry',
-      'code': 'CHEM-103',
-      'class': '10th',
-      'teacher': 'Mr. Khan',
-    },
-  ];
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<SubjectProvider>().fetchAllSubjects();
+    });
+  }
+
+  String _classLabel(int? classId) {
+    if (classId == null) return '-';
+    final classes = context.read<ClassProvider>().classes.where((c) => c.id == classId);
+    if (classes.isEmpty) return 'Class $classId';
+    final cls = classes.first;
+    return context.read<ClassProvider>().classLabel(cls);
+  }
+
+  String _teacherName(int? teacherId) {
+    if (teacherId == null) return '-';
+    final teachers = context.read<TeacherProvider>().teachers.where((t) => t.id == teacherId);
+    if (teachers.isEmpty) return '-';
+    return teachers.first.name;
+  }
 
   @override
   Widget build(BuildContext context) {
+    final subjectProvider = context.watch<SubjectProvider>();
+    final subjects = subjectProvider.subjects;
+
     return SingleChildScrollView(
       padding: const EdgeInsets.all(AppSpacing.lg),
       child: Column(
@@ -46,19 +55,28 @@ class _SubjectManagementScreenState extends State<SubjectManagementScreen> {
             actions: [
               PrimaryButton(
                 label: 'Add Subject',
-                onPressed: () {},
+                onPressed: () => _showAddDialog(context),
                 icon: Icons.add,
               ),
             ],
           ),
           const SizedBox(height: AppSpacing.xl),
-          _buildSubjectsTable(),
+          if (subjectProvider.isLoading)
+            const LoadingWidget()
+          else if (subjects.isEmpty)
+            const EmptyState(
+              icon: Icons.menu_book,
+              title: 'No subjects',
+              message: 'Add subjects to assign them to classes',
+            )
+          else
+            _buildSubjectsTable(subjects),
         ],
       ),
     );
   }
 
-  Widget _buildSubjectsTable() {
+  Widget _buildSubjectsTable(List<SubjectModel> subjects) {
     return Container(
       decoration: BoxDecoration(
         color: AppTheme.white,
@@ -68,9 +86,7 @@ class _SubjectManagementScreenState extends State<SubjectManagementScreen> {
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         child: ConstrainedBox(
-          constraints: BoxConstraints(
-            minWidth: MediaQuery.of(context).size.width - 48,
-          ),
+          constraints: BoxConstraints(minWidth: MediaQuery.of(context).size.width - 48),
           child: Column(
             children: [
               const DataTableHeader(
@@ -78,23 +94,90 @@ class _SubjectManagementScreenState extends State<SubjectManagementScreen> {
                 columnWidths: [250, 150, 150, 200],
                 showActions: true,
               ),
-              ...List.generate(_subjects.length, (index) {
-                final s = _subjects[index];
+              ...List.generate(subjects.length, (index) {
+                final s = subjects[index];
                 return DataTableRow(
-                  isEven: index % 2 != 0,
+                  isEven: index.isOdd,
                   values: [
-                    s['name'].toString(),
-                    s['code'].toString(),
-                    s['class'].toString(),
-                    s['teacher'].toString(),
+                    s.subjectName,
+                    s.subjectCode ?? '-',
+                    _classLabel(s.classId),
+                    _teacherName(s.teacherId),
                   ],
                   columnWidths: const [250, 150, 150, 200],
-                  onEdit: () {},
-                  onDelete: () {},
                 );
               }),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  void _showAddDialog(BuildContext context) {
+    final nameController = TextEditingController();
+    final codeController = TextEditingController();
+    int? classId;
+    int? teacherId;
+    final classes = context.read<ClassProvider>().classes;
+    final teachers = context.read<TeacherProvider>().teachers;
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('Add Subject'),
+          content: SizedBox(
+            width: 420,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                CustomTextField(label: 'Subject Name', controller: nameController, required: true),
+                const SizedBox(height: AppSpacing.md),
+                CustomTextField(label: 'Subject Code', controller: codeController),
+                const SizedBox(height: AppSpacing.md),
+                CustomDropdown<int?>(
+                  label: 'Class',
+                  value: classId,
+                  items: classes.map((c) => c.id).toList(),
+                  itemLabelBuilder: (id) => id == null ? 'Select' : _classLabel(id),
+                  onChanged: (v) => setDialogState(() => classId = v),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                CustomDropdown<int?>(
+                  label: 'Teacher',
+                  value: teacherId,
+                  items: teachers.map((t) => t.id).toList(),
+                  itemLabelBuilder: (id) {
+                    if (id == null) return 'Select';
+                    final t = teachers.where((x) => x.id == id);
+                    return t.isEmpty ? '-' : t.first.name;
+                  },
+                  onChanged: (v) => setDialogState(() => teacherId = v),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            PrimaryButton(
+              label: 'Save',
+              onPressed: () async {
+                if (nameController.text.trim().isEmpty || classId == null) return;
+                final subject = SubjectModel(
+                  subjectName: nameController.text.trim(),
+                  subjectCode: codeController.text.trim().isEmpty ? null : codeController.text.trim(),
+                  classId: classId,
+                  teacherId: teacherId,
+                );
+                final ok = await context.read<SubjectProvider>().addSubject(subject);
+                if (ok) await context.read<SubjectProvider>().fetchAllSubjects();
+                if (!ctx.mounted) return;
+                Navigator.pop(ctx);
+              },
+              width: 120,
+            ),
+          ],
         ),
       ),
     );

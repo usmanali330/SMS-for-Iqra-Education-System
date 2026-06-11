@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../utils/utils.dart';
-import '../../widgets/widgets.dart';
-import '../../providers/providers.dart';
-import '../../models/models.dart';
-import '../../themes/app_theme.dart';
+import '../utils/utils.dart';
+import '../widgets/widgets.dart';
+import '../providers/providers.dart' hide NotificationProvider;
+import '../providers/notification_provider.dart';
+import '../models/notification_model.dart';
+import '../themes/app_theme.dart';
 
 class NotificationScreen extends StatefulWidget {
   const NotificationScreen({super.key});
@@ -21,32 +22,45 @@ class _NotificationScreenState extends State<NotificationScreen> {
   bool _isLoading = false;
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<NotificationProvider>().fetchAllNotifications();
+    });
+  }
+
+  @override
   void dispose() {
     _titleController.dispose();
     _messageController.dispose();
     super.dispose();
   }
 
-  void _sendNotification() {
-    if (_formKey.currentState!.validate()) {
-      setState(() => _isLoading = true);
-      Future.delayed(const Duration(seconds: 1), () {
-        if (!mounted) return;
-        final notification = AppNotification(
-          id: DateTime.now().millisecondsSinceEpoch.toString(),
-          title: _titleController.text,
-          message: _messageController.text,
-          target: _selectedTarget,
-          createdAt: DateTime.now(),
-        );
-        context.read<NotificationProvider>().addNotification(notification);
-        setState(() => _isLoading = false);
-        _titleController.clear();
-        _messageController.clear();
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Notification sent successfully!')),
-        );
-      });
+  Future<void> _sendNotification() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    setState(() => _isLoading = true);
+    final notification = NotificationModel(
+      title: _titleController.text.trim(),
+      message: _messageController.text.trim(),
+      type: _selectedTarget,
+      createdAt: DateTime.now().toIso8601String(),
+    );
+
+    final ok = await context.read<NotificationProvider>().addNotification(notification);
+    if (!mounted) return;
+
+    setState(() => _isLoading = false);
+    if (ok) {
+      _titleController.clear();
+      _messageController.clear();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Notification sent successfully!')),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.read<NotificationProvider>().errorMessage ?? 'Failed to send')),
+      );
     }
   }
 
@@ -84,18 +98,14 @@ class _NotificationScreenState extends State<NotificationScreen> {
                             controller: _titleController,
                             hint: 'Enter title',
                             required: true,
-                            validator: (v) => v == null || v.isEmpty
-                                ? 'Title is required'
-                                : null,
+                            validator: (v) => v == null || v.isEmpty ? 'Title is required' : null,
                           ),
                           CustomDropdown<String>(
                             label: 'Target',
                             value: _selectedTarget,
                             items: AppConstants.notificationTargets,
                             itemLabelBuilder: (item) => item,
-                            onChanged: (v) => setState(
-                              () => _selectedTarget = v ?? 'All',
-                            ),
+                            onChanged: (v) => setState(() => _selectedTarget = v ?? 'All'),
                             required: true,
                           ),
                         ],
@@ -107,9 +117,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
                         hint: 'Enter notification message',
                         maxLines: 3,
                         required: true,
-                        validator: (v) => v == null || v.isEmpty
-                            ? 'Message is required'
-                            : null,
+                        validator: (v) => v == null || v.isEmpty ? 'Message is required' : null,
                       ),
                       const SizedBox(height: AppSpacing.xl),
                       PrimaryButton(
@@ -129,11 +137,11 @@ class _NotificationScreenState extends State<NotificationScreen> {
                 return const LoadingWidget();
               }
 
-              // Teachers see notifications targeted to 'All' or 'Teachers'
               final visibleNotifications = isAdmin
                   ? provider.notifications
                   : provider.notifications.where((n) {
-                      return n.target == 'All' || n.target == 'Teachers';
+                      final target = n.type ?? 'All';
+                      return target == 'All' || target == 'Teachers';
                     }).toList();
 
               if (visibleNotifications.isEmpty) {
@@ -151,6 +159,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
                 itemBuilder: (context, index) {
                   final notification = visibleNotifications[index];
                   final theme = Theme.of(context);
+                  final target = notification.type ?? 'All';
                   return Card(
                     margin: const EdgeInsets.only(bottom: AppSpacing.md),
                     child: Padding(
@@ -161,9 +170,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
                           Container(
                             padding: const EdgeInsets.all(10),
                             decoration: BoxDecoration(
-                              color: theme.colorScheme.primary.withValues(
-                                alpha: 0.1,
-                              ),
+                              color: theme.colorScheme.primary.withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: Icon(
@@ -178,37 +185,31 @@ class _NotificationScreenState extends State<NotificationScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                   children: [
                                     Expanded(
                                       child: Text(
                                         notification.title,
-                                        style: theme.textTheme.titleMedium
-                                            ?.copyWith(
-                                              fontWeight: FontWeight.w700,
-                                            ),
+                                        style: theme.textTheme.titleMedium?.copyWith(
+                                          fontWeight: FontWeight.w700,
+                                        ),
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                       ),
                                     ),
                                     const SizedBox(width: AppSpacing.sm),
                                     Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 8,
-                                        vertical: 4,
-                                      ),
+                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                                       decoration: BoxDecoration(
                                         color: theme.colorScheme.surfaceContainerHighest,
                                         borderRadius: BorderRadius.circular(6),
                                       ),
                                       child: Text(
-                                        notification.target,
-                                        style: theme.textTheme.labelSmall
-                                            ?.copyWith(
-                                              color: theme.colorScheme.onSurfaceVariant,
-                                              fontWeight: FontWeight.w600,
-                                            ),
+                                        target,
+                                        style: theme.textTheme.labelSmall?.copyWith(
+                                          color: theme.colorScheme.onSurfaceVariant,
+                                          fontWeight: FontWeight.w600,
+                                        ),
                                       ),
                                     ),
                                   ],
@@ -223,9 +224,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
                                 ),
                                 const SizedBox(height: 12),
                                 Text(
-                                  notification.createdAt.toString().split(
-                                    '.',
-                                  )[0],
+                                  notification.createdAt?.split('T').first ?? '',
                                   style: theme.textTheme.labelSmall?.copyWith(
                                     color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
                                   ),

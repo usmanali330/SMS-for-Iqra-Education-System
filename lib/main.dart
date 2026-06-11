@@ -1,37 +1,75 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'database/database_helper.dart';
 import 'themes/app_theme.dart';
-import 'providers/providers.dart';
+import 'providers/providers.dart' hide FeeProvider, NotificationProvider, NoticeProvider, TimetableProvider;
+import 'providers/student_provider.dart';
+import 'providers/teacher_provider.dart';
+import 'providers/class_provider.dart';
+import 'providers/attendance_provider.dart';
+import 'providers/fee_provider.dart';
+import 'providers/exam_provider.dart';
+import 'providers/subject_provider.dart';
+import 'providers/notice_provider.dart';
+import 'providers/notification_provider.dart';
+import 'providers/timetable_provider.dart';
+import 'services/app_bootstrap_service.dart';
 
 import 'routes/app_router.dart';
 
-void main() {
-  // Ensure Flutter bindings are initialized
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  
+
+  await DatabaseHelper().database;
+
   runApp(
     MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => ThemeProvider()),
         ChangeNotifierProvider(create: (_) => UserProvider()),
         ChangeNotifierProvider(create: (_) => ExaminationProvider()),
-        ChangeNotifierProvider(create: (_) => NotificationProvider()),
         ChangeNotifierProvider(create: (_) => ReminderProvider()),
         ChangeNotifierProvider(create: (_) => TransportProvider()),
         ChangeNotifierProvider(create: (_) => LibraryProvider()),
-        ChangeNotifierProvider(create: (_) => TimetableProvider()),
         ChangeNotifierProvider(create: (_) => SchoolSettingsProvider()),
-        // New Portal Providers
         ChangeNotifierProvider(create: (_) => AdminProvider()),
         ChangeNotifierProvider(create: (_) => TeacherPortalProvider()),
         ChangeNotifierProvider(create: (_) => StudentPortalProvider()),
         ChangeNotifierProvider(create: (_) => ParentPortalProvider()),
-        ChangeNotifierProvider(create: (_) => FeeProvider()),
+        ChangeNotifierProvider(create: (_) => StudentProvider()),
+        ChangeNotifierProvider(create: (_) => TeacherProvider()),
+        ChangeNotifierProvider(create: (_) => ClassProvider()),
+        ChangeNotifierProvider(create: (_) => AttendanceProvider()),
+        ChangeNotifierProvider(create: (_) => SchoolFeeProvider()),
+        ChangeNotifierProvider(create: (_) => ExamProvider()),
+        ChangeNotifierProvider(create: (_) => SubjectProvider()),
         ChangeNotifierProvider(create: (_) => NoticeProvider()),
+        ChangeNotifierProvider(create: (_) => NotificationProvider()),
+        ChangeNotifierProvider(create: (_) => TimetableProvider()),
       ],
-      child: const MyApp(),
+      child: const AppRoot(),
     ),
   );
+}
+
+class AppRoot extends StatefulWidget {
+  const AppRoot({super.key});
+
+  @override
+  State<AppRoot> createState() => _AppRootState();
+}
+
+class _AppRootState extends State<AppRoot> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) AppBootstrapService.loadCoreData(context);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => const MyApp();
 }
 
 class MyApp extends StatelessWidget {

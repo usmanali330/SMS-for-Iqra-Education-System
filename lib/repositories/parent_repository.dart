@@ -8,7 +8,8 @@ class ParentRepository {
 
   Future<int> insertParent(ParentModel parent) async {
     final db = await _dbHelper.database;
-    return await db.insert(DatabaseConstants.tableParents, parent.toMap());
+    final data = Map<String, dynamic>.from(parent.toMap())..remove('id');
+    return await db.insert(DatabaseConstants.tableParents, data);
   }
 
   Future<List<ParentModel>> getAllParents() async {

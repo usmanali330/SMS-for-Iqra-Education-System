@@ -28,6 +28,26 @@ class _HomeScreenState extends State<HomeScreen> {
         route: '/administrator',
       ),
       (
+        title: 'Students',
+        icon: Icons.school_rounded,
+        route: '/students',
+      ),
+      (
+        title: 'Teachers',
+        icon: Icons.person_rounded,
+        route: '/teachers',
+      ),
+      (
+        title: 'Classes',
+        icon: Icons.class_rounded,
+        route: '/classes',
+      ),
+      (
+        title: 'Fees',
+        icon: Icons.payments_rounded,
+        route: '/fees',
+      ),
+      (
         title: 'Accounting',
         icon: Icons.account_balance_wallet_rounded,
         route: '/accounting',

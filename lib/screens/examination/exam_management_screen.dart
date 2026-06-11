@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../models/exam_model.dart';
+import '../../providers/class_provider.dart';
+import '../../providers/exam_provider.dart';
 import '../../utils/utils.dart';
 import '../../widgets/widgets.dart';
 import '../../themes/app_theme.dart';
@@ -12,28 +16,51 @@ class ExamManagementScreen extends StatefulWidget {
 
 class _ExamManagementScreenState extends State<ExamManagementScreen> {
   final TextEditingController _searchController = TextEditingController();
+  String _statusFilter = 'All';
+  String _typeFilter = 'All';
 
-  final List<Map<String, dynamic>> _exams = [
-    {
-      'name': 'Mid Term Examination 2024',
-      'type': 'Term',
-      'classes': '1st to 10th',
-      'startDate': '2024-05-15',
-      'endDate': '2024-05-30',
-      'status': 'Scheduled',
-    },
-    {
-      'name': 'Monthly Test - April',
-      'type': 'Monthly',
-      'classes': 'All Classes',
-      'startDate': '2024-04-20',
-      'endDate': '2024-04-25',
-      'status': 'Completed',
-    },
-  ];
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<ExamProvider>().fetchExams();
+    });
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  List<ExamModel> _filteredExams(ExamProvider provider) {
+    final query = _searchController.text.trim().toLowerCase();
+    return provider.exams.where((exam) {
+      if (query.isNotEmpty && !exam.examName.toLowerCase().contains(query)) {
+        return false;
+      }
+      if (_typeFilter != 'All' && exam.examType != _typeFilter) return false;
+      return true;
+    }).toList();
+  }
+
+  String _classLabel(int? classId) {
+    if (classId == null) return 'All Classes';
+    final classes = context.read<ClassProvider>().classes;
+    final match = classes.where((c) => c.id == classId);
+    if (match.isEmpty) return 'Class $classId';
+    final cls = match.first;
+    final section = cls.section;
+    return section != null && section.isNotEmpty
+        ? '${cls.className} ($section)'
+        : cls.className;
+  }
 
   @override
   Widget build(BuildContext context) {
+    final examProvider = context.watch<ExamProvider>();
+    final exams = _filteredExams(examProvider);
+
     return SingleChildScrollView(
       padding: const EdgeInsets.all(AppSpacing.lg),
       child: Column(
@@ -53,7 +80,16 @@ class _ExamManagementScreenState extends State<ExamManagementScreen> {
           const SizedBox(height: AppSpacing.xl),
           _buildFilters(),
           const SizedBox(height: AppSpacing.lg),
-          _buildExamTable(),
+          if (examProvider.isLoading)
+            const LoadingWidget()
+          else if (exams.isEmpty)
+            const EmptyState(
+              icon: Icons.assignment,
+              title: 'No exams',
+              message: 'Add an exam to get started',
+            )
+          else
+            _buildExamTable(exams),
         ],
       ),
     );
@@ -76,31 +112,28 @@ class _ExamManagementScreenState extends State<ExamManagementScreen> {
                 controller: _searchController,
                 hint: 'Search exams...',
                 prefixIcon: Icons.search,
+                onChanged: (_) => setState(() {}),
               ),
             ),
             SizedBox(
-              width: isMobile
-                  ? (MediaQuery.of(context).size.width - 48 - AppSpacing.md) / 2
-                  : 180,
+              width: isMobile ? (MediaQuery.of(context).size.width - 48 - AppSpacing.md) / 2 : 180,
               child: CustomDropdown<String>(
                 label: '',
-                value: 'All',
+                value: _statusFilter,
                 items: const ['All', 'Scheduled', 'In Progress', 'Completed'],
                 itemLabelBuilder: (v) => v,
-                onChanged: (v) {},
+                onChanged: (v) => setState(() => _statusFilter = v ?? 'All'),
                 hint: 'Status',
               ),
             ),
             SizedBox(
-              width: isMobile
-                  ? (MediaQuery.of(context).size.width - 48 - AppSpacing.md) / 2
-                  : 180,
+              width: isMobile ? (MediaQuery.of(context).size.width - 48 - AppSpacing.md) / 2 : 180,
               child: CustomDropdown<String>(
                 label: '',
-                value: 'All',
+                value: _typeFilter,
                 items: const ['All', 'Term', 'Monthly', 'Annual'],
                 itemLabelBuilder: (v) => v,
-                onChanged: (v) {},
+                onChanged: (v) => setState(() => _typeFilter = v ?? 'All'),
                 hint: 'Type',
               ),
             ),
@@ -110,7 +143,7 @@ class _ExamManagementScreenState extends State<ExamManagementScreen> {
     );
   }
 
-  Widget _buildExamTable() {
+  Widget _buildExamTable(List<ExamModel> exams) {
     return OverflowFix.scrollableTable(
       context: context,
       child: Container(
@@ -122,38 +155,36 @@ class _ExamManagementScreenState extends State<ExamManagementScreen> {
         child: SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: ConstrainedBox(
-            constraints: BoxConstraints(
-              minWidth: MediaQuery.of(context).size.width - 48,
-            ),
+            constraints: BoxConstraints(minWidth: MediaQuery.of(context).size.width - 48),
             child: Column(
               children: [
                 const DataTableHeader(
-                  columns: [
-                    'Exam Name',
-                    'Type',
-                    'Classes',
-                    'Start Date',
-                    'End Date',
-                    'Status',
-                  ],
+                  columns: ['Exam Name', 'Type', 'Class', 'Start Date', 'End Date', 'Total Marks'],
                   columnWidths: [300, 120, 150, 120, 120, 120],
                   showActions: true,
                 ),
-                ...List.generate(_exams.length, (index) {
-                  final exam = _exams[index];
+                ...List.generate(exams.length, (index) {
+                  final exam = exams[index];
                   return DataTableRow(
-                    isEven: index % 2 != 0,
+                    isEven: index.isOdd,
                     values: [
-                      exam['name'].toString(),
-                      exam['type'].toString(),
-                      exam['classes'].toString(),
-                      exam['startDate'].toString(),
-                      exam['endDate'].toString(),
-                      exam['status'].toString(),
+                      exam.examName,
+                      exam.examType ?? '-',
+                      _classLabel(exam.classId),
+                      exam.startDate ?? '-',
+                      exam.endDate ?? '-',
+                      '${exam.totalMarks ?? '-'}',
                     ],
                     columnWidths: const [300, 120, 150, 120, 120, 120],
-                    onEdit: () {},
-                    onDelete: () {},
+                    onDelete: exam.id == null
+                        ? null
+                        : () async {
+                            final ok = await context.read<ExamProvider>().deleteExam(exam.id!);
+                            if (!mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text(ok ? 'Exam deleted' : 'Delete failed')),
+                            );
+                          },
                   );
                 }),
               ],
@@ -165,68 +196,96 @@ class _ExamManagementScreenState extends State<ExamManagementScreen> {
   }
 
   void _showAddExamDialog(BuildContext context) {
+    final nameController = TextEditingController();
+    String examType = 'Term';
+    int? classId;
+    DateTime? startDate;
+    DateTime? endDate;
+    final totalMarksController = TextEditingController(text: '100');
+    final classes = context.read<ClassProvider>().classes;
+
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Add New Exam'),
-        content: SizedBox(
-          width: 500,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                CustomTextField(
-                  label: 'Exam Name',
-                  hint: 'e.g. Mid Term 2024',
-                  required: true,
-                ),
-                const SizedBox(height: AppSpacing.md),
-                AdaptiveFormGrid(
-                  children: [
-                    CustomDropdown<String>(
-                      label: 'Exam Type',
-                      value: 'Term',
-                      items: const ['Term', 'Monthly', 'Annual'],
-                      itemLabelBuilder: (e) => e,
-                      onChanged: (v) {},
-                    ),
-                    CustomTextField(
-                      label: 'Classes',
-                      hint: 'e.g. 1st to 10th',
-                    ),
-                  ],
-                ),
-                AdaptiveFormGrid(
-                  children: [
-                    CustomDatePicker(
-                      label: 'Start Date',
-                      selectedDate: null,
-                      onDateSelected: (v) {},
-                      required: true,
-                    ),
-                    CustomDatePicker(
-                      label: 'End Date',
-                      selectedDate: null,
-                      onDateSelected: (v) {},
-                      required: true,
-                    ),
-                  ],
-                ),
-              ],
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('Add New Exam'),
+          content: SizedBox(
+            width: 500,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  CustomTextField(label: 'Exam Name', controller: nameController, required: true),
+                  const SizedBox(height: AppSpacing.md),
+                  AdaptiveFormGrid(
+                    children: [
+                      CustomDropdown<String>(
+                        label: 'Exam Type',
+                        value: examType,
+                        items: const ['Term', 'Monthly', 'Annual'],
+                        itemLabelBuilder: (e) => e,
+                        onChanged: (v) => setDialogState(() => examType = v ?? 'Term'),
+                      ),
+                      CustomDropdown<int?>(
+                        label: 'Class',
+                        value: classId,
+                        items: [null, ...classes.map((c) => c.id)],
+                        itemLabelBuilder: (id) => id == null ? 'All Classes' : _classLabel(id),
+                        onChanged: (v) => setDialogState(() => classId = v),
+                      ),
+                    ],
+                  ),
+                  AdaptiveFormGrid(
+                    children: [
+                      CustomDatePicker(
+                        label: 'Start Date',
+                        selectedDate: startDate,
+                        onDateSelected: (v) => setDialogState(() => startDate = v),
+                        required: true,
+                      ),
+                      CustomDatePicker(
+                        label: 'End Date',
+                        selectedDate: endDate,
+                        onDateSelected: (v) => setDialogState(() => endDate = v),
+                        required: true,
+                      ),
+                    ],
+                  ),
+                  CustomTextField(
+                    label: 'Total Marks',
+                    controller: totalMarksController,
+                    keyboardType: TextInputType.number,
+                  ),
+                ],
+              ),
             ),
           ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            PrimaryButton(
+              label: 'Save Exam',
+              onPressed: () async {
+                if (nameController.text.trim().isEmpty) return;
+                final exam = ExamModel(
+                  examName: nameController.text.trim(),
+                  examType: examType,
+                  classId: classId,
+                  startDate: startDate?.toIso8601String().split('T').first,
+                  endDate: endDate?.toIso8601String().split('T').first,
+                  totalMarks: int.tryParse(totalMarksController.text),
+                );
+                final ok = await context.read<ExamProvider>().addExam(exam);
+                if (!ctx.mounted) return;
+                Navigator.pop(ctx);
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text(ok ? 'Exam saved' : 'Failed to save exam')),
+                );
+              },
+              width: 150,
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          PrimaryButton(
-            label: 'Save Exam',
-            onPressed: () => Navigator.pop(context),
-            width: 150,
-          ),
-        ],
       ),
     );
   }

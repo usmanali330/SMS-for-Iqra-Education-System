@@ -30,7 +30,7 @@ class ExamProvider with ChangeNotifier {
     try {
       _exams = await _examRepository.getAllExams();
     } catch (e) {
-      _errorMessage = "Failed to fetch exams: \$e";
+      _errorMessage = 'Failed to fetch exams: $e';
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -60,6 +60,33 @@ class ExamProvider with ChangeNotifier {
     } finally {
       _isLoading = false;
       notifyListeners();
+    }
+  }
+
+  Future<bool> addExam(ExamModel exam) async {
+    _isLoading = true;
+    notifyListeners();
+    try {
+      await _examRepository.insertExam(exam);
+      await fetchExams();
+      return true;
+    } catch (e) {
+      _errorMessage = 'Failed to add exam: $e';
+      return false;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<bool> deleteExam(int id) async {
+    try {
+      await _examRepository.deleteExam(id);
+      await fetchExams();
+      return true;
+    } catch (e) {
+      _errorMessage = 'Failed to delete exam: $e';
+      return false;
     }
   }
 

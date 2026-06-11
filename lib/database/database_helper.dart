@@ -107,7 +107,7 @@ class DatabaseHelper {
         ${DatabaseConstants.colStudentBloodGroup} TEXT,
         ${DatabaseConstants.colStudentPhone} TEXT,
         ${DatabaseConstants.colStudentEmail} TEXT,
-        ${DatabaseConstants.colParentAddress} TEXT,
+        ${DatabaseConstants.colStudentAddress} TEXT,
         ${DatabaseConstants.colStudentClassId} INTEGER,
         ${DatabaseConstants.colStudentSectionId} INTEGER,
         ${DatabaseConstants.colStudentParentId} INTEGER,
@@ -343,13 +343,8 @@ class DatabaseHelper {
     // Use the raw Database executor (not Transaction) because _onCreate expects Database.
     await DatabaseSeedingSystem.resetSchemaOnly(db);
 
-    // Recreate schema by re-running onCreate logic.
+    // Recreate schema by re-running onCreate logic (includes seeding).
     await _onCreate(db, DatabaseConstants.dbVersion);
-
-
-
-    // Reseed demo data
-    await DatabaseSeederEnhanced.seed(db);
   }
 
   /// New API: seedDatabase()

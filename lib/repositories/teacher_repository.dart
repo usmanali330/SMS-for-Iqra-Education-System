@@ -8,7 +8,8 @@ class TeacherRepository {
 
   Future<int> insertTeacher(TeacherModel teacher) async {
     final db = await _dbHelper.database;
-    return await db.insert(DatabaseConstants.tableTeachers, teacher.toMap());
+    final data = Map<String, dynamic>.from(teacher.toMap())..remove('id');
+    return await db.insert(DatabaseConstants.tableTeachers, data);
   }
 
   Future<List<TeacherModel>> getAllTeachers() async {
@@ -32,9 +33,10 @@ class TeacherRepository {
 
   Future<int> updateTeacher(TeacherModel teacher) async {
     final db = await _dbHelper.database;
+    final data = Map<String, dynamic>.from(teacher.toMap())..remove('id');
     return await db.update(
       DatabaseConstants.tableTeachers,
-      teacher.toMap(),
+      data,
       where: '${DatabaseConstants.colId} = ?',
       whereArgs: [teacher.id],
     );

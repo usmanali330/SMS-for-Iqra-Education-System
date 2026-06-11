@@ -2,26 +2,79 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
 import '../providers/providers.dart';
+import '../providers/attendance_provider.dart';
+import '../providers/class_provider.dart';
+import '../providers/student_provider.dart';
 import '../themes/app_theme.dart';
 import '../utils/utils.dart';
 import '../widgets/widgets.dart';
 
-class AttendanceScreen extends StatelessWidget {
+class AttendanceScreen extends StatefulWidget {
   const AttendanceScreen({super.key});
+
+  @override
+  State<AttendanceScreen> createState() => _AttendanceScreenState();
+}
+
+class _AttendanceScreenState extends State<AttendanceScreen> {
+  int? _selectedClassId;
+  DateTime _selectedDate = DateTime.now();
+  bool _loaded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _initData());
+  }
+
+  Future<void> _initData() async {
+    final classProvider = context.read<ClassProvider>();
+    if (classProvider.classes.isEmpty) {
+      await classProvider.fetchClasses();
+    }
+    if (!mounted) return;
+    if (classProvider.classes.isNotEmpty) {
+      _selectedClassId = classProvider.classes.first.id;
+      await _loadAttendance();
+    }
+    if (mounted) setState(() => _loaded = true);
+  }
+
+  Future<void> _loadAttendance() async {
+    if (_selectedClassId == null) return;
+    final date = DateTimeHelper.formatDate(_selectedDate);
+    await context.read<AttendanceProvider>().loadClassAttendance(date, _selectedClassId!);
+  }
 
   @override
   Widget build(BuildContext context) {
     final user = context.watch<UserProvider>().currentUser;
     final isAdmin = user?.role == 'Admin';
 
+    if (!_loaded) {
+      return const Center(child: LoadingWidget());
+    }
+
     if (isAdmin) {
       return _buildAdminView(context);
-    } else {
-      return _buildTeacherDashboard(context);
     }
+    return _buildTeacherDashboard(context);
   }
 
   Widget _buildAdminView(BuildContext context) {
+    final classProvider = context.watch<ClassProvider>();
+    final attendanceProvider = context.watch<AttendanceProvider>();
+    final studentProvider = context.watch<StudentProvider>();
+
+    final total = attendanceProvider.classStudents.length;
+    final present = attendanceProvider.attendanceList
+        .where((a) => a.status.toLowerCase() == 'present')
+        .length;
+    final absent = attendanceProvider.attendanceList
+        .where((a) => a.status.toLowerCase() == 'absent')
+        .length;
+    final pct = total == 0 ? 0.0 : (present / total) * 100;
+
     return SingleChildScrollView(
       padding: const EdgeInsets.all(AppSpacing.lg),
       child: Column(
@@ -29,22 +82,118 @@ class AttendanceScreen extends StatelessWidget {
         children: [
           const ModuleHeader(
             title: 'Attendance Management',
-            subtitle: 'Track student and teacher attendance across all classes.',
+            subtitle: 'Track student attendance across all classes.',
           ),
           const SizedBox(height: AppSpacing.lg),
-          _buildFilters(context, true),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              child: AdaptiveFormGrid(
+                children: [
+                  CustomDropdown<int?>(
+                    label: 'Class',
+                    value: _selectedClassId,
+                    items: classProvider.classes
+                        .where((c) => c.id != null)
+                        .map((c) => c.id!)
+                        .toList(),
+                    itemLabelBuilder: (id) {
+                      if (id == null) return 'Select class';
+                      final cls = classProvider.classes.firstWhere((c) => c.id == id);
+                      return classProvider.classLabel(cls);
+                    },
+                    onChanged: (v) async {
+                      setState(() => _selectedClassId = v);
+                      await _loadAttendance();
+                    },
+                  ),
+                  CustomDatePicker(
+                    label: 'Date',
+                    selectedDate: _selectedDate,
+                    onDateSelected: (v) async {
+                      setState(() => _selectedDate = v);
+                      await _loadAttendance();
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ),
           const SizedBox(height: AppSpacing.lg),
-          _buildSummaryCards(context),
+          AdaptiveFormGrid(
+            crossAxisCount: ResponsiveSize.isMobile(context) ? 2 : 4,
+            children: [
+              InfoCard(label: 'TOTAL STUDENTS', value: '$total', color: AppTheme.primaryBlue),
+              InfoCard(label: 'PRESENT', value: '$present', color: AppTheme.success),
+              InfoCard(label: 'ABSENT', value: '$absent', color: AppTheme.danger),
+              InfoCard(label: 'ATTENDANCE %', value: '${pct.toStringAsFixed(1)}%', color: AppTheme.warning),
+            ],
+          ),
           const SizedBox(height: AppSpacing.lg),
-          _buildActionButtons(context),
+          Wrap(
+            spacing: AppSpacing.md,
+            runSpacing: AppSpacing.md,
+            children: [
+              PrimaryButton(
+                label: 'Mark Attendance',
+                icon: Icons.how_to_reg_rounded,
+                onPressed: () => context.go('/administrator/add-attendance'),
+              ),
+              OutlinedButton(
+                onPressed: () => context.go('/fees'),
+                child: const Text('View Fees'),
+              ),
+            ],
+          ),
           const SizedBox(height: AppSpacing.lg),
-          _buildChartSection(context),
+          if (attendanceProvider.isLoading)
+            const LoadingWidget()
+          else if (attendanceProvider.classStudents.isEmpty)
+            const EmptyState(
+              icon: Icons.people_outline,
+              title: 'No students',
+              message: 'No students found for this class',
+            )
+          else
+            _buildAttendanceTable(context, attendanceProvider, studentProvider),
         ],
       ),
     );
   }
 
+  Widget _buildAttendanceTable(
+    BuildContext context,
+    AttendanceProvider attendanceProvider,
+    StudentProvider studentProvider,
+  ) {
+    return Card(
+      child: OverflowFix.scrollableTable(
+        context: context,
+        child: Column(
+          children: [
+            const DataTableHeader(columns: ['Roll No', 'Student', 'Status']),
+            ...attendanceProvider.classStudents.asMap().entries.map((entry) {
+              final student = entry.value;
+              final status = attendanceProvider.statusForStudent(student.id!);
+              return DataTableRow(
+                isEven: entry.key.isOdd,
+                values: [
+                  student.rollNo ?? '-',
+                  studentProvider.fullName(student),
+                  status,
+                ],
+              );
+            }),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildTeacherDashboard(BuildContext context) {
+    final classProvider = context.watch<ClassProvider>();
+    final classes = classProvider.classes.take(6).toList();
+
     return SingleChildScrollView(
       padding: const EdgeInsets.all(AppSpacing.lg),
       child: Column(
@@ -61,42 +210,47 @@ class AttendanceScreen extends StatelessWidget {
             icon: Icons.calendar_today,
           ),
           const SizedBox(height: AppSpacing.lg),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.lg),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          if (classes.isEmpty)
+            const EmptyState(
+              icon: Icons.class_,
+              title: 'No classes',
+              message: 'No classes found in the database',
+            )
+          else
+            ...classes.map((cls) {
+              final count = classProvider.studentCountFor(cls.id);
+              return Card(
+                margin: const EdgeInsets.only(bottom: AppSpacing.md),
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'Play Group - Section A',
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            classProvider.classLabel(cls),
+                            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          _buildStatusBadge('Pending', Colors.orange),
+                        ],
                       ),
-                      _buildStatusBadge('Pending', Colors.red),
+                      const SizedBox(height: 16),
+                      _buildDetailRow('Total Students', '$count'),
+                      const SizedBox(height: 16),
+                      PrimaryButton(
+                        label: 'Mark Attendance',
+                        onPressed: () => context.go('/administrator/add-attendance'),
+                        width: ResponsiveSize.isMobile(context) ? double.infinity : 200,
+                      ),
                     ],
                   ),
-                  const SizedBox(height: 16),
-                  AdaptiveFormGrid(
-                    crossAxisCount: 2,
-                    children: [
-                      _buildDetailRow('Total Students', '2'),
-                      const SizedBox.shrink(),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  PrimaryButton(
-                    label: 'Mark Attendance',
-                    onPressed: () => context.go('/administrator/add-attendance'),
-                    width: ResponsiveSize.isMobile(context) ? double.infinity : 200,
-                  ),
-                ],
-              ),
-            ),
-          ),
+                ),
+              );
+            }),
         ],
       ),
     );
@@ -112,11 +266,7 @@ class AttendanceScreen extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: TextStyle(
-          color: color,
-          fontSize: 12,
-          fontWeight: FontWeight.bold,
-        ),
+        style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.bold),
       ),
     );
   }
@@ -130,174 +280,8 @@ class AttendanceScreen extends StatelessWidget {
           style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12, fontWeight: FontWeight.w500),
         ),
         const SizedBox(height: 4),
-        Text(
-          value,
-          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
-        ),
+        Text(value, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
       ],
-    );
-  }
-
-  Widget _buildFilters(BuildContext context, bool isAdmin) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        child: Column(
-          children: [
-            AdaptiveFormGrid(
-              children: [
-                CustomDropdown<String>(
-                  label: 'Class',
-                  hint: 'All Classes',
-                  value: null,
-                  items: const ['Class 1', 'Class 2'],
-                  itemLabelBuilder: (s) => s,
-                  onChanged: (v) {},
-                ),
-                CustomDropdown<String>(
-                  label: 'Section',
-                  hint: 'All Sections',
-                  value: null,
-                  items: const ['A', 'B'],
-                  itemLabelBuilder: (s) => s,
-                  onChanged: (v) {},
-                ),
-              ],
-            ),
-            AdaptiveFormGrid(
-              children: [
-                if (isAdmin)
-                  CustomDatePicker(
-                    label: 'Date',
-                    selectedDate: DateTime.now(),
-                    onDateSelected: (v) {},
-                  )
-                else
-                  CustomDropdown<String>(
-                    label: 'Student',
-                    hint: 'All Students',
-                    value: null,
-                    items: const ['Student 1'],
-                    itemLabelBuilder: (s) => s,
-                    onChanged: (v) {},
-                  ),
-                CustomDropdown<String>(
-                  label: 'Status',
-                  hint: 'All Status',
-                  value: null,
-                  items: const ['Present', 'Absent'],
-                  itemLabelBuilder: (s) => s,
-                  onChanged: (v) {},
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.md),
-            PrimaryButton(
-              label: 'Apply Filters',
-              onPressed: () {},
-              width: double.infinity,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildFilterItem(
-    BuildContext context,
-    String label,
-    String hint,
-    List<String> items,
-    bool isMobile,
-    bool isSmallMobile,
-  ) {
-    final width = isMobile
-        ? (isSmallMobile
-            ? double.infinity
-            : (MediaQuery.of(context).size.width - AppSpacing.lg * 4) / 2)
-        : 160.0;
-    return SizedBox(
-      width: width,
-      child: CustomDropdown<String>(
-        label: label,
-        hint: hint,
-        value: null,
-        items: items,
-        itemLabelBuilder: (s) => s,
-        onChanged: (v) {},
-      ),
-    );
-  }
-
-  Widget _buildSummaryCards(BuildContext context) {
-    return AdaptiveFormGrid(
-      crossAxisCount: ResponsiveSize.isMobile(context) ? 2 : 4,
-      children: [
-        _buildStatCard(context, '0', 'TOTAL STUDENTS'),
-        _buildStatCard(context, '0', 'PRESENT'),
-        _buildStatCard(context, '0', 'ABSENT'),
-        _buildStatCard(context, '0.00%', 'ATTENDANCE %'),
-      ],
-    );
-  }
-
-  Widget _buildStatCard(BuildContext context, String value, String label) {
-    return InfoCard(
-      label: label,
-      value: value,
-      color: AppTheme.primaryBlue,
-    );
-  }
-
-  Widget _buildActionButtons(BuildContext context) {
-    return Wrap(
-      spacing: AppSpacing.md,
-      runSpacing: AppSpacing.md,
-      children: [
-        _buildOutlinedButton('Monthly Report', AppTheme.primaryBlue),
-        _buildOutlinedButton('Export Excel', AppTheme.primaryBlue),
-        _buildOutlinedButton('Export PDF', AppTheme.primaryBlue),
-      ],
-    );
-  }
-
-  Widget _buildOutlinedButton(String label, Color color) {
-    return OutlinedButton(
-      onPressed: () {},
-      style: OutlinedButton.styleFrom(
-        foregroundColor: color,
-        side: BorderSide(color: AppTheme.mediumGray.withValues(alpha: 0.5)),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      ),
-      child: Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
-    );
-  }
-
-  Widget _buildChartSection(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.xl),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Attendance Statistics Chart',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-            ),
-            const SizedBox(height: 40),
-            Center(
-              child: Text(
-                'No data.',
-                style: Theme.of(
-                  context,
-                ).textTheme.bodySmall?.copyWith(color: AppTheme.secondaryGray),
-              ),
-            ),
-            const SizedBox(height: 40),
-          ],
-        ),
-      ),
     );
   }
 }

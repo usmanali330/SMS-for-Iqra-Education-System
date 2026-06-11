@@ -8,7 +8,17 @@ class NotificationRepository {
 
   Future<int> insertNotification(NotificationModel notification) async {
     final db = await _dbHelper.database;
-    return await db.insert(DatabaseConstants.tableNotifications, notification.toMap());
+    final data = Map<String, dynamic>.from(notification.toMap())..remove('id');
+    return await db.insert(DatabaseConstants.tableNotifications, data);
+  }
+
+  Future<List<NotificationModel>> getAllNotifications() async {
+    final db = await _dbHelper.database;
+    final maps = await db.query(
+      DatabaseConstants.tableNotifications,
+      orderBy: '${DatabaseConstants.colCreatedAt} DESC',
+    );
+    return List.generate(maps.length, (i) => NotificationModel.fromMap(maps[i]));
   }
 
   Future<List<NotificationModel>> getNotificationsByUser(int userId) async {
@@ -16,6 +26,7 @@ class NotificationRepository {
     final List<Map<String, dynamic>> maps = await db.query(
       DatabaseConstants.tableNotifications,
       where: '${DatabaseConstants.colNotificationUserId} = ?',
+      whereArgs: [userId],
       orderBy: '${DatabaseConstants.colCreatedAt} DESC',
     );
     return List.generate(maps.length, (i) => NotificationModel.fromMap(maps[i]));

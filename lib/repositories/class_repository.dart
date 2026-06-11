@@ -8,7 +8,8 @@ class ClassRepository {
 
   Future<int> insertClass(ClassModel classModel) async {
     final db = await _dbHelper.database;
-    return await db.insert(DatabaseConstants.tableClasses, classModel.toMap());
+    final data = Map<String, dynamic>.from(classModel.toMap())..remove('id');
+    return await db.insert(DatabaseConstants.tableClasses, data);
   }
 
   Future<List<ClassModel>> getAllClasses() async {
@@ -32,12 +33,22 @@ class ClassRepository {
 
   Future<int> updateClass(ClassModel classModel) async {
     final db = await _dbHelper.database;
+    final data = Map<String, dynamic>.from(classModel.toMap())..remove('id');
     return await db.update(
       DatabaseConstants.tableClasses,
-      classModel.toMap(),
+      data,
       where: '${DatabaseConstants.colId} = ?',
       whereArgs: [classModel.id],
     );
+  }
+
+  Future<int> getStudentCountByClass(int classId) async {
+    final db = await _dbHelper.database;
+    final result = await db.rawQuery(
+      'SELECT COUNT(*) as count FROM ${DatabaseConstants.tableStudents} WHERE ${DatabaseConstants.colStudentClassId} = ?',
+      [classId],
+    );
+    return Sqflite.firstIntValue(result) ?? 0;
   }
 
   Future<int> deleteClass(int id) async {

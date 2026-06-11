@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
+import '../../models/student_model.dart';
+import '../../providers/student_provider.dart';
 import '../../themes/app_theme.dart';
 import '../../utils/utils.dart';
 import '../../widgets/widgets.dart';
@@ -12,43 +16,15 @@ class StudentListScreen extends StatefulWidget {
 
 class _StudentListScreenState extends State<StudentListScreen> {
   final TextEditingController _searchController = TextEditingController();
-  final List<Map<String, String>> _allStudents = [
-    {
-      'id': 'STD001',
-      'name': 'John Doe',
-      'class': '10th',
-      'section': 'A',
-      'parent': 'Michael Doe',
-      'phone': '1234567890',
-      'status': 'Active',
-    },
-    {
-      'id': 'STD002',
-      'name': 'Jane Smith',
-      'class': '9th',
-      'section': 'B',
-      'parent': 'Robert Smith',
-      'phone': '0987654321',
-      'status': 'Active',
-    },
-    {
-      'id': 'STD003',
-      'name': 'Alice Johnson',
-      'class': '10th',
-      'section': 'A',
-      'parent': 'William Johnson',
-      'phone': '1122334455',
-      'status': 'Inactive',
-    },
-  ];
-
-  List<Map<String, String>> _filteredStudents = [];
+  String _searchQuery = '';
 
   @override
   void initState() {
     super.initState();
-    _filteredStudents = _allStudents;
     _searchController.addListener(_onSearchChanged);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<StudentProvider>().fetchStudents();
+    });
   }
 
   @override
@@ -59,43 +35,35 @@ class _StudentListScreenState extends State<StudentListScreen> {
   }
 
   void _onSearchChanged() {
-    final query = _searchController.text.toLowerCase();
-    setState(() {
-      _filteredStudents = _allStudents.where((student) {
-        return student['name']!.toLowerCase().contains(query) ||
-            student['id']!.toLowerCase().contains(query);
-      }).toList();
-    });
+    setState(() => _searchQuery = _searchController.text);
   }
 
-  void _handleEdit(Map<String, String> student) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text('Edit ${student['name']}')));
+  String _fullName(StudentModel student) {
+    final lastName = student.lastName?.trim();
+    return lastName == null || lastName.isEmpty
+        ? student.firstName
+        : '${student.firstName} $lastName';
   }
 
-  void _handleDelete(Map<String, String> student) {
-    showDialog(
+  void _handleEdit(StudentModel student) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Edit ${_fullName(student)}')),
+    );
+  }
+
+  Future<void> _handleDelete(StudentModel student) async {
+    final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Delete Student'),
-        content: Text('Are you sure you want to delete ${student['name']}?'),
+        content: Text('Are you sure you want to delete ${_fullName(student)}?'),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.pop(context, false),
             child: const Text('Cancel'),
           ),
           TextButton(
-            onPressed: () {
-              setState(() {
-                _allStudents.removeWhere((s) => s['id'] == student['id']);
-                _onSearchChanged();
-              });
-              Navigator.pop(context);
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Student deleted successfully')),
-              );
-            },
+            onPressed: () => Navigator.pop(context, true),
             child: const Text(
               'Delete',
               style: TextStyle(color: AppTheme.errorRed),
@@ -104,23 +72,112 @@ class _StudentListScreenState extends State<StudentListScreen> {
         ],
       ),
     );
+
+    if (confirmed != true || !mounted) return;
+
+    final provider = context.read<StudentProvider>();
+    final success = await provider.deleteStudent(student.id!);
+
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          success
+              ? 'Student deleted successfully'
+              : provider.errorMessage ?? 'Failed to delete student',
+        ),
+      ),
+    );
+  }
+
+  void _showStudentDetails(StudentModel student, StudentProvider provider) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(_fullName(student)),
+        content: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _detailRow('Student ID', student.studentId),
+              _detailRow('Admission No', student.admissionNo),
+              _detailRow('Roll No', student.rollNo),
+              _detailRow('Class', provider.classLabel(student)),
+              _detailRow('Father', student.fatherName),
+              _detailRow('Gender', student.gender),
+              _detailRow('Phone', student.phone),
+              _detailRow('Email', student.email),
+              _detailRow('Fee Status', student.feeStatus),
+              _detailRow('Status', provider.statusLabel(student)),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _detailRow(String label, String? value) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: RichText(
+        text: TextSpan(
+          style: DefaultTextStyle.of(context).style,
+          children: [
+            TextSpan(
+              text: '$label: ',
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+            TextSpan(text: value?.isNotEmpty == true ? value : '-'),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
+    final provider = context.watch<StudentProvider>();
+    final students = provider.filterStudents(_searchQuery);
+
     return SingleChildScrollView(
       padding: const EdgeInsets.all(AppSpacing.lg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const ModuleHeader(
+          ModuleHeader(
             title: 'Student Directory',
-            subtitle: 'Manage and view all registered students',
+            subtitle: provider.isLoading
+                ? 'Loading students...'
+                : '${provider.students.length} registered students',
           ),
           const SizedBox(height: AppSpacing.xl),
           _buildFilters(),
           const SizedBox(height: AppSpacing.lg),
-          _buildStudentTable(),
+          if (provider.errorMessage != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.md),
+              child: Text(
+                provider.errorMessage!,
+                style: const TextStyle(color: AppTheme.errorRed),
+              ),
+            ),
+          if (provider.isLoading)
+            const Center(
+              child: Padding(
+                padding: EdgeInsets.all(AppSpacing.xl),
+                child: CircularProgressIndicator(),
+              ),
+            )
+          else
+            _buildStudentTable(provider, students),
         ],
       ),
     );
@@ -139,15 +196,20 @@ class _StudentListScreenState extends State<StudentListScreen> {
               width: ResponsiveSize.isMobile(context) ? double.infinity : 300,
               child: CustomTextField(
                 controller: _searchController,
-                hint: 'Search by name or ID...',
+                hint: 'Search by name, ID, or admission no...',
                 prefixIcon: Icons.search,
               ),
             ),
             PrimaryButton(
               label: 'Add Student',
-              onPressed: () {},
+              onPressed: () => context.go('/administrator/add-student'),
               icon: Icons.add_rounded,
               width: ResponsiveSize.isMobile(context) ? double.infinity : null,
+            ),
+            OutlinedButton.icon(
+              onPressed: () => context.read<StudentProvider>().fetchStudents(),
+              icon: const Icon(Icons.refresh_rounded),
+              label: const Text('Refresh'),
             ),
           ],
         ),
@@ -155,7 +217,10 @@ class _StudentListScreenState extends State<StudentListScreen> {
     );
   }
 
-  Widget _buildStudentTable() {
+  Widget _buildStudentTable(
+    StudentProvider provider,
+    List<StudentModel> students,
+  ) {
     return Container(
       decoration: BoxDecoration(
         color: AppTheme.white,
@@ -165,12 +230,12 @@ class _StudentListScreenState extends State<StudentListScreen> {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final isMobile = ResponsiveSize.isMobile(context);
-          final List<String> columns = isMobile
+          final columns = isMobile
               ? ['ID', 'Name', 'Class']
               : ['ID', 'Name', 'Class', 'Parent', 'Status'];
-          final List<double> widths = isMobile
-              ? [80, 200, 100]
-              : [100, 250, 150, 200, 120];
+          final widths = isMobile
+              ? [100.0, 220.0, 140.0]
+              : [110.0, 220.0, 160.0, 180.0, 100.0];
 
           return SingleChildScrollView(
             scrollDirection: Axis.horizontal,
@@ -185,34 +250,35 @@ class _StudentListScreenState extends State<StudentListScreen> {
                     columnWidths: widths,
                     showActions: true,
                   ),
-                  if (_filteredStudents.isEmpty)
+                  if (students.isEmpty)
                     const EmptyState(
                       icon: Icons.person_search_rounded,
                       title: 'No students found',
                       message: 'Try adjusting your search query',
                     )
                   else
-                    ...List.generate(_filteredStudents.length, (index) {
-                      final student = _filteredStudents[index];
-                      final List<String> values = isMobile
+                    ...List.generate(students.length, (index) {
+                      final student = students[index];
+                      final values = isMobile
                           ? [
-                              student['id']!.toString(),
-                              student['name']!.toString(),
-                              student['class']!.toString(),
+                              student.studentId ?? student.admissionNo ?? '-',
+                              _fullName(student),
+                              provider.classLabel(student),
                             ]
                           : [
-                              student['id']!.toString(),
-                              student['name']!.toString(),
-                              '${student['class']} (${student['section']})',
-                              student['parent']!.toString(),
-                              student['status']!.toString(),
+                              student.studentId ?? student.admissionNo ?? '-',
+                              _fullName(student),
+                              provider.classLabel(student),
+                              student.fatherName ?? '-',
+                              provider.statusLabel(student),
                             ];
 
                       return DataTableRow(
-                        isEven: index % 2 != 0,
+                        isEven: index.isOdd,
                         values: values,
                         columnWidths: widths,
-                        onTap: () {},
+                        showActions: true,
+                        onTap: () => _showStudentDetails(student, provider),
                         onEdit: () => _handleEdit(student),
                         onDelete: () => _handleDelete(student),
                       );

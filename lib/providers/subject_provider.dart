@@ -13,6 +13,20 @@ class SubjectProvider with ChangeNotifier {
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
 
+  Future<void> fetchAllSubjects() async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+    try {
+      _subjects = await _repository.getAllSubjects();
+    } catch (e) {
+      _errorMessage = 'Failed to fetch subjects: $e';
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
   Future<void> fetchSubjectsByClass(int classId) async {
     _isLoading = true;
     _errorMessage = null;
@@ -20,7 +34,7 @@ class SubjectProvider with ChangeNotifier {
     try {
       _subjects = await _repository.getSubjectsByClass(classId);
     } catch (e) {
-      _errorMessage = "Failed to fetch subjects: \$e";
+      _errorMessage = 'Failed to fetch subjects: $e';
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -34,7 +48,7 @@ class SubjectProvider with ChangeNotifier {
       await _repository.insertSubject(subject);
       return true;
     } catch (e) {
-      _errorMessage = "Failed to add subject: \$e";
+      _errorMessage = 'Failed to add subject: $e';
       return false;
     } finally {
       _isLoading = false;

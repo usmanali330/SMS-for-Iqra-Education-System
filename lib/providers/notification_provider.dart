@@ -13,6 +13,32 @@ class NotificationProvider with ChangeNotifier {
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
 
+  Future<void> fetchAllNotifications() async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+    try {
+      _notifications = await _repository.getAllNotifications();
+    } catch (e) {
+      _errorMessage = 'Failed to fetch notifications: $e';
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<bool> addNotification(NotificationModel notification) async {
+    try {
+      await _repository.insertNotification(notification);
+      await fetchAllNotifications();
+      return true;
+    } catch (e) {
+      _errorMessage = 'Failed to add notification: $e';
+      notifyListeners();
+      return false;
+    }
+  }
+
   Future<void> fetchNotifications(int userId) async {
     _isLoading = true;
     _errorMessage = null;
@@ -20,7 +46,7 @@ class NotificationProvider with ChangeNotifier {
     try {
       _notifications = await _repository.getNotificationsByUser(userId);
     } catch (e) {
-      _errorMessage = "Failed to fetch notifications: \$e";
+      _errorMessage = 'Failed to fetch notifications: $e';
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -36,7 +62,7 @@ class NotificationProvider with ChangeNotifier {
         notifyListeners();
       }
     } catch (e) {
-      _errorMessage = "Failed to mark as read: \$e";
+      _errorMessage = 'Failed to mark as read: $e';
     }
   }
 }

@@ -1,4 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../providers/class_provider.dart';
+import '../../providers/exam_provider.dart';
+import '../../providers/student_provider.dart';
+import '../../providers/subject_provider.dart';
 import '../../utils/utils.dart';
 import '../../widgets/widgets.dart';
 
@@ -6,13 +11,40 @@ class ExamAttendanceSheetScreen extends StatefulWidget {
   const ExamAttendanceSheetScreen({super.key});
 
   @override
-  State<ExamAttendanceSheetScreen> createState() =>
-      _ExamAttendanceSheetScreenState();
+  State<ExamAttendanceSheetScreen> createState() => _ExamAttendanceSheetScreenState();
 }
 
 class _ExamAttendanceSheetScreenState extends State<ExamAttendanceSheetScreen> {
+  int? _examId;
+  int? _subjectId;
+  int? _classId;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<ExamProvider>().fetchExams();
+      context.read<SubjectProvider>().fetchAllSubjects();
+      context.read<StudentProvider>().fetchStudents();
+    });
+  }
+
+  List get _students {
+    if (_classId == null) return [];
+    return context.read<StudentProvider>().students.where((s) => s.classId == _classId).toList();
+  }
+
   @override
   Widget build(BuildContext context) {
+    final exams = context.watch<ExamProvider>().exams;
+    final subjects = context.watch<SubjectProvider>().subjects;
+    final classes = context.watch<ClassProvider>().classes;
+    final studentProvider = context.watch<StudentProvider>();
+    final students = _students;
+    final subjectName = _subjectId == null
+        ? 'Subject'
+        : subjects.where((s) => s.id == _subjectId).map((s) => s.subjectName).firstOrNull ?? 'Subject';
+
     return SingleChildScrollView(
       padding: const EdgeInsets.all(AppSpacing.lg),
       child: Column(
@@ -23,158 +55,95 @@ class _ExamAttendanceSheetScreenState extends State<ExamAttendanceSheetScreen> {
             subtitle: 'Generate and mark student presence during exams',
           ),
           const SizedBox(height: AppSpacing.xl),
-          _buildSelectionBar(),
-          const SizedBox(height: AppSpacing.lg),
-          _buildAttendanceTable(),
-          const SizedBox(height: AppSpacing.xl),
-          Center(
-            child: PrimaryButton(
-              label: 'Download Sheet (PDF)',
-              onPressed: () {},
-              icon: Icons.download,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSelectionBar() {
-    final bool isMobile = ResponsiveSize.isMobile(context);
-
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: Wrap(
-          spacing: AppSpacing.md,
-          runSpacing: AppSpacing.md,
-          crossAxisAlignment: WrapCrossAlignment.end,
-          children: [
-            _buildDropdown('Exam', [
-              'Final Term 2024',
-            ], isMobile ? double.infinity : 160),
-            _buildDropdown(
-              'Subject',
-              ['Mathematics'],
-              isMobile
-                  ? (MediaQuery.of(context).size.width - 48 - AppSpacing.md) / 2
-                  : 160,
-            ),
-            _buildDropdown(
-              'Date',
-              ['2024-05-15'],
-              isMobile
-                  ? (MediaQuery.of(context).size.width - 48 - AppSpacing.md) / 2
-                  : 160,
-            ),
-            _buildDropdown('Class', ['10th'], isMobile ? double.infinity : 160),
-            PrimaryButton(
-              label: 'Fetch List',
-              onPressed: () {},
-              width: isMobile ? double.infinity : null,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildDropdown(String label, List<String> items, double width) {
-    return SizedBox(
-      width: width,
-      child: DropdownButtonFormField<String>(
-        decoration: InputDecoration(
-          labelText: label,
-          border: const OutlineInputBorder(),
-        ),
-        items: items
-            .map((e) => DropdownMenuItem(value: e, child: Text(e)))
-            .toList(),
-        onChanged: (v) {},
-        initialValue: items.first,
-      ),
-    );
-  }
-
-  Widget _buildAttendanceTable() {
-    return Card(
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            child: Row(
-              children: [
-                const Expanded(
-                  child: Text(
-                    'Attendance Sheet - Mathematics',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                    overflow: TextOverflow.ellipsis,
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: AdaptiveFormGrid(
+                children: [
+                  CustomDropdown<int?>(
+                    label: 'Exam',
+                    value: _examId,
+                    items: exams.map((e) => e.id).toList(),
+                    itemLabelBuilder: (id) {
+                      if (id == null) return 'Select';
+                      final m = exams.where((e) => e.id == id);
+                      return m.isEmpty ? '-' : m.first.examName;
+                    },
+                    onChanged: (v) => setState(() => _examId = v),
                   ),
-                ),
-                const SizedBox(width: AppSpacing.md),
-                const Text(
-                  'Date: 2024-05-15',
-                  style: TextStyle(color: Colors.grey),
-                ),
-              ],
+                  CustomDropdown<int?>(
+                    label: 'Subject',
+                    value: _subjectId,
+                    items: subjects.map((s) => s.id).toList(),
+                    itemLabelBuilder: (id) {
+                      if (id == null) return 'Select';
+                      final m = subjects.where((s) => s.id == id);
+                      return m.isEmpty ? '-' : m.first.subjectName;
+                    },
+                    onChanged: (v) => setState(() => _subjectId = v),
+                  ),
+                  CustomDropdown<int?>(
+                    label: 'Class',
+                    value: _classId,
+                    items: classes.where((c) => c.id != null).map((c) => c.id!).toList(),
+                    itemLabelBuilder: (id) {
+                      if (id == null) return 'Select';
+                      final m = classes.where((c) => c.id == id);
+                      return m.isEmpty ? '-' : context.read<ClassProvider>().classLabel(m.first);
+                    },
+                    onChanged: (v) => setState(() => _classId = v),
+                  ),
+                ],
+              ),
             ),
           ),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: DataTable(
-              columns: const [
-                DataColumn(label: Text('Roll No')),
-                DataColumn(label: Text('Student Name')),
-                DataColumn(label: Text('Status')),
-                DataColumn(label: Text('Answer Sheet No')),
-                DataColumn(label: Text('Signature')),
-              ],
-              rows: [
-                _buildRow('1001', 'John Doe'),
-                _buildRow('1002', 'Jane Smith'),
-                _buildRow('1003', 'Bob Wilson'),
-              ],
+          const SizedBox(height: AppSpacing.lg),
+          if (students.isEmpty)
+            const EmptyState(
+              icon: Icons.fact_check_outlined,
+              title: 'No students',
+              message: 'Select exam, subject, and class to load the attendance sheet',
+            )
+          else
+            Card(
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.all(AppSpacing.md),
+                    child: Text(
+                      'Attendance Sheet - $subjectName',
+                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                    ),
+                  ),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: DataTable(
+                      columns: const [
+                        DataColumn(label: Text('Roll No')),
+                        DataColumn(label: Text('Student Name')),
+                        DataColumn(label: Text('Status')),
+                      ],
+                      rows: students.map((s) {
+                        return DataRow(cells: [
+                          DataCell(Text(s.rollNo ?? '-')),
+                          DataCell(Text(studentProvider.fullName(s))),
+                          const DataCell(Text('Present')),
+                        ]);
+                      }).toList(),
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
         ],
       ),
     );
   }
+}
 
-  DataRow _buildRow(String roll, String name) {
-    return DataRow(
-      cells: [
-        DataCell(Text(roll)),
-        DataCell(Text(name)),
-        DataCell(
-          SegmentedButton<int>(
-            segments: const [
-              ButtonSegment(value: 1, label: Text('P')),
-              ButtonSegment(value: 0, label: Text('A')),
-            ],
-            selected: const {1},
-            showSelectedIcon: false,
-            onSelectionChanged: (_) {},
-          ),
-        ),
-        DataCell(
-          SizedBox(
-            width: 100,
-            child: TextFormField(
-              decoration: const InputDecoration(hintText: 'e.g. 54321'),
-            ),
-          ),
-        ),
-        DataCell(
-          Container(
-            width: 80,
-            height: 30,
-            decoration: BoxDecoration(
-              border: Border.all(color: Colors.grey.shade300),
-            ),
-          ),
-        ),
-      ],
-    );
+extension _FirstOrNull<E> on Iterable<E> {
+  E? get firstOrNull {
+    final it = iterator;
+    return it.moveNext() ? it.current : null;
   }
 }

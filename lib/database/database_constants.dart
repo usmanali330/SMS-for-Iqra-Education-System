@@ -51,7 +51,7 @@ class DatabaseConstants {
   static const String colStudentFeeStatus = 'fee_status';
   static const String colStudentPhone = 'student_phone';
   static const String colStudentEmail = 'student_email';
-  static const String colStudentAddress = 'student_address';
+  static const String colStudentAddress = 'address';
 
   // Parents Columns
   static const String colParentParentId = 'parent_id';

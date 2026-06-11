@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../utils/utils.dart';
-import '../../widgets/widgets.dart';
-import '../../providers/providers.dart';
-import '../../models/models.dart';
-import '../../themes/app_theme.dart';
+import '../utils/utils.dart';
+import '../widgets/widgets.dart';
+import '../providers/providers.dart' hide TimetableProvider;
+import '../providers/class_provider.dart';
+import '../providers/subject_provider.dart';
+import '../providers/teacher_provider.dart';
+import '../providers/timetable_provider.dart';
+import '../models/timetable_model.dart';
+import '../themes/app_theme.dart';
 
 class TimetableScreen extends StatefulWidget {
   const TimetableScreen({super.key});
@@ -14,76 +18,61 @@ class TimetableScreen extends StatefulWidget {
 }
 
 class _TimetableScreenState extends State<TimetableScreen> {
-  String _selectedClass = 'All Classes';
-  bool _isGenerating = false;
+  int? _selectedClassId;
 
-  void _generateTimetable() {
-    setState(() {
-      _isGenerating = true;
-    });
-
-    // Simulate API call
-    Future.delayed(const Duration(seconds: 2), () {
-      // Generate dummy timetable data
-      final entries = _generateDummyTimetable();
-      if (!mounted) return;
-      context.read<TimetableProvider>().setEntries(entries);
-
-      setState(() {
-        _isGenerating = false;
-      });
-
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Timetable generated successfully!')),
-        );
-      }
-    });
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadTimetable());
   }
 
-  List<TimetableEntry> _generateDummyTimetable() {
-    final days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
-    final periods = ['Period 1', 'Period 2', 'Period 3', 'Period 4'];
-    final subjects = [
-      'English',
-      'Mathematics',
-      'Science',
-      'History',
-      'Geography',
-    ];
-    final teachers = [
-      'Mr. Smith',
-      'Mrs. Johnson',
-      'Mr. Williams',
-      'Miss Brown',
-    ];
+  Future<void> _loadTimetable() async {
+    final classProvider = context.read<ClassProvider>();
+    if (classProvider.classes.isEmpty) {
+      await classProvider.fetchClasses();
+    }
+    if (!mounted) return;
 
-    List<TimetableEntry> entries = [];
-    int id = 1;
-
-    for (var day in days) {
-      for (var period in periods) {
-        entries.add(
-          TimetableEntry(
-            id: id.toString(),
-            className: _selectedClass,
-            day: day,
-            period: period,
-            subject: subjects[id % subjects.length],
-            teacher: teachers[id % teachers.length],
-          ),
-        );
-        id++;
-      }
+    final classes = classProvider.classes;
+    if (classes.isNotEmpty && _selectedClassId == null) {
+      setState(() => _selectedClassId = classes.first.id);
     }
 
-    return entries;
+    final timetableProvider = context.read<TimetableProvider>();
+    if (_selectedClassId != null) {
+      await timetableProvider.fetchTimetableByClass(_selectedClassId!);
+    } else {
+      await timetableProvider.fetchAllTimetable();
+    }
   }
 
   void _printTimetable() {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('Timetable printing...')));
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Timetable printing...')),
+    );
+  }
+
+  String _subjectName(int subjectId) {
+    final subjects = context.read<SubjectProvider>().subjects.where((s) => s.id == subjectId);
+    if (subjects.isEmpty) return 'Subject $subjectId';
+    return subjects.first.subjectName;
+  }
+
+  String _teacherName(int? teacherId) {
+    if (teacherId == null) return '-';
+    final teachers = context.read<TeacherProvider>().teachers.where((t) => t.id == teacherId);
+    if (teachers.isEmpty) return '-';
+    return teachers.first.name;
+  }
+
+  String _className(int classId) {
+    final matches = context.read<ClassProvider>().classes.where((c) => c.id == classId);
+    if (matches.isEmpty) return 'Class $classId';
+    final match = matches.first;
+    final section = match.section;
+    return section != null && section.isNotEmpty
+        ? '${match.className} ($section)'
+        : match.className;
   }
 
   @override
@@ -91,6 +80,19 @@ class _TimetableScreenState extends State<TimetableScreen> {
     final isMobile = ResponsiveSize.isMobile(context);
     final user = context.watch<UserProvider>().currentUser;
     final isAdmin = user?.role == 'Admin';
+    final classes = context.watch<ClassProvider>().classes;
+    final timetableProvider = context.watch<TimetableProvider>();
+
+    var entries = timetableProvider.timetable;
+    if (user?.role == 'Teacher' && user?.name != null) {
+      final teacherMatches = context.watch<TeacherProvider>().teachers
+          .where((t) => t.name == user!.name || t.teacherId == user.username);
+      final teacher = teacherMatches.isEmpty ? null : teacherMatches.first;
+      if (teacher?.id != null) {
+        final filtered = entries.where((e) => e.teacherId == teacher!.id).toList();
+        if (filtered.isNotEmpty) entries = filtered;
+      }
+    }
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(AppSpacing.lg),
@@ -110,96 +112,53 @@ class _TimetableScreenState extends State<TimetableScreen> {
               child: AdaptiveFormGrid(
                 crossAxisCount: isAdmin ? 2 : 1,
                 children: [
-                  Consumer<TimetableProvider>(
-                    builder: (context, provider, _) {
-                      return CustomDropdown<String>(
-                        label: isAdmin ? 'Class' : 'Filter by Class',
-                        value: _selectedClass,
-                        items: ['All Classes', ...provider.classes],
-                        itemLabelBuilder: (item) => item,
-                        onChanged: (value) {
-                          setState(() {
-                            _selectedClass = value ?? 'All Classes';
-                          });
-                        },
-                      );
+                  CustomDropdown<int?>(
+                    label: isAdmin ? 'Class' : 'Filter by Class',
+                    value: _selectedClassId,
+                    items: classes
+                        .where((c) => c.id != null)
+                        .map((c) => c.id!)
+                        .toList(),
+                    itemLabelBuilder: (id) => id == null ? 'All Classes' : _className(id),
+                    onChanged: (value) async {
+                      setState(() => _selectedClassId = value);
+                      if (!mounted) return;
+                      if (value != null) {
+                        await context.read<TimetableProvider>().fetchTimetableByClass(value);
+                      } else {
+                        await context.read<TimetableProvider>().fetchAllTimetable();
+                      }
                     },
                   ),
-                  if (isAdmin)
-                    Row(
-                      children: [
-                        Expanded(
-                          child: PrimaryButton(
-                            label: 'Auto Generate',
-                            onPressed: _generateTimetable,
-                            isLoading: _isGenerating,
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.md),
-                        PrimaryButton(
-                          label: 'Print',
-                          onPressed: _printTimetable,
-                          color: Colors.transparent,
-                          width: 100,
-                          icon: Icons.print,
-                        ),
-                      ],
-                    )
-                  else
-                    PrimaryButton(
-                      label: 'Print Timetable',
-                      onPressed: _printTimetable,
-                      width: 200,
-                      icon: Icons.print,
-                    ),
+                  PrimaryButton(
+                    label: 'Print Timetable',
+                    onPressed: _printTimetable,
+                    width: isMobile ? double.infinity : 200,
+                    icon: Icons.print,
+                  ),
                 ],
               ),
             ),
           ),
           const SizedBox(height: AppSpacing.xl),
-          Consumer<TimetableProvider>(
-            builder: (context, provider, _) {
-              if (provider.isLoading) {
-                return const LoadingWidget();
-              }
-
-              var filteredEntries = provider.entries;
-              if (user?.role == 'Teacher') {
-                // For teachers, filter the timetable to show their schedule primarily or highlight it
-                // We'll filter to show only their assigned periods if possible
-                final teacherName = user?.name ?? '';
-                filteredEntries = provider.entries.where((e) => e.teacher.contains(teacherName)).toList();
-                
-                if (filteredEntries.isEmpty && provider.entries.isNotEmpty) {
-                   return Column(
-                     children: [
-                       const WarningBox(message: 'Showing all class schedules as no specific assignment was found for you.'),
-                       const SizedBox(height: AppSpacing.lg),
-                       _buildTable(context, provider.entries, user?.name, isMobile),
-                     ],
-                   );
-                }
-              }
-
-              if (filteredEntries.isEmpty) {
-                return EmptyState(
-                  icon: Icons.schedule,
-                  title: 'No Timetable',
-                  message: isAdmin
-                      ? 'Click Auto Generate to create a timetable'
-                      : 'No schedule assigned for the selected class',
-                );
-              }
-
-              return _buildTable(context, filteredEntries, user?.name, isMobile);
-            },
-          ),
+          if (timetableProvider.isLoading)
+            const LoadingWidget()
+          else if (entries.isEmpty)
+            EmptyState(
+              icon: Icons.schedule,
+              title: 'No Timetable',
+              message: isAdmin
+                  ? 'No schedule found for the selected class'
+                  : 'No schedule assigned for the selected class',
+            )
+          else
+            _buildTable(context, entries, isMobile),
         ],
       ),
     );
   }
 
-  Widget _buildTable(BuildContext context, List<TimetableEntry> entries, String? teacherName, bool isMobile) {
+  Widget _buildTable(BuildContext context, List<TimetableModel> entries, bool isMobile) {
     return OverflowFix.scrollableTable(
       context: context,
       child: Container(
@@ -211,57 +170,24 @@ class _TimetableScreenState extends State<TimetableScreen> {
         child: Column(
           children: [
             const DataTableHeader(
-              columns: [
-                'Class',
-                'Day',
-                'Period',
-                'Subject',
-                'Teacher',
-                'Override',
-              ],
+              columns: ['Class', 'Day', 'Time', 'Subject', 'Teacher', 'Room'],
             ),
-            ...entries.asMap().entries.map((entry) => DataTableRow(
-              isEven: entry.key % 2 != 0,
-              values: [
-                entry.value.className,
-                entry.value.day,
-                entry.value.period,
-                entry.value.subject,
-                entry.value.teacher,
-                entry.value.override ?? '-',
-              ],
-            )),
+            ...entries.asMap().entries.map((entry) {
+              final row = entry.value;
+              return DataTableRow(
+                isEven: entry.key.isOdd,
+                values: [
+                  _className(row.classId),
+                  row.day,
+                  '${row.startTime} - ${row.endTime}',
+                  _subjectName(row.subjectId),
+                  _teacherName(row.teacherId),
+                  row.roomNo ?? '-',
+                ],
+              );
+            }),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class WarningBox extends StatelessWidget {
-  final String message;
-  const WarningBox({super.key, required this.message});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: Colors.amber.shade50,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Colors.amber.shade200),
-      ),
-      child: Row(
-        children: [
-          Icon(Icons.warning_amber_rounded, color: Colors.amber.shade900),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Text(
-              message,
-              style: TextStyle(color: Colors.amber.shade900, fontSize: 13),
-            ),
-          ),
-        ],
       ),
     );
   }
