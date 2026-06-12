@@ -1,4 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../providers/accounting_provider.dart';
+import '../../providers/fee_provider.dart';
+import '../../providers/student_provider.dart';
+import '../../themes/app_theme.dart';
 import '../../utils/utils.dart';
 import '../../widgets/widgets.dart';
 
@@ -16,15 +22,6 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
   final _referenceController = TextEditingController();
   final _remarksController = TextEditingController();
 
-  @override
-  void dispose() {
-    _studentIdController.dispose();
-    _amountController.dispose();
-    _referenceController.dispose();
-    _remarksController.dispose();
-    super.dispose();
-  }
-
   String? _selectedPaymentMethod = 'Cash';
   final List<String> _paymentMethods = [
     'Cash',
@@ -34,7 +31,77 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
   ];
 
   @override
+  void dispose() {
+    _studentIdController.dispose();
+    _amountController.dispose();
+    _referenceController.dispose();
+    _remarksController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _lookupStudent() async {
+    final id = _studentIdController.text.trim();
+    if (id.isEmpty) return;
+    final student = await context.read<AccountingProvider>().lookupStudent(id);
+    if (!mounted) return;
+    if (student == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Student not found')),
+      );
+      return;
+    }
+    final finance = context.read<AccountingProvider>().selectedStudentFinance;
+    if (finance != null && finance.totalDue > 0) {
+      _amountController.text = finance.totalDue.toStringAsFixed(0);
+    }
+  }
+
+  Future<void> _submitPayment() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    final accounting = context.read<AccountingProvider>();
+    final amount = double.parse(_amountController.text);
+    final result = await accounting.recordPaymentByIdentifier(
+      identifier: _studentIdController.text.trim(),
+      amount: amount,
+      paymentMethod: _selectedPaymentMethod,
+      reference: _referenceController.text.trim().isEmpty
+          ? null
+          : _referenceController.text.trim(),
+      remarks: _remarksController.text.trim().isEmpty
+          ? null
+          : _remarksController.text.trim(),
+    );
+
+    if (!mounted) return;
+
+    if (result.success) {
+      await context.read<SchoolFeeProvider>().fetchSummary();
+      await context.read<SchoolFeeProvider>().fetchAllFees(refresh: true);
+      await context.read<StudentProvider>().fetchStudents(refresh: true);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(result.message ?? 'Payment recorded successfully')),
+      );
+      _amountController.clear();
+      _referenceController.clear();
+      _remarksController.clear();
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(result.message ?? accounting.errorMessage ?? 'Failed'),
+          backgroundColor: AppTheme.errorRed,
+        ),
+      );
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final accounting = context.watch<AccountingProvider>();
+    final finance = accounting.selectedStudentFinance;
+    final student = accounting.lookedUpStudent;
+    final studentProvider = context.watch<StudentProvider>();
+
     return SingleChildScrollView(
       padding: const EdgeInsets.all(AppSpacing.lg),
       child: Form(
@@ -70,6 +137,21 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
                                 return null;
                               },
                             ),
+                            PrimaryButton(
+                              label: 'Look Up',
+                              icon: Icons.search,
+                              isLoading: accounting.isLoading,
+                              onPressed: _lookupStudent,
+                            ),
+                          ],
+                        ),
+                        if (student != null) ...[
+                          const SizedBox(height: AppSpacing.md),
+                          _buildStudentSummary(studentProvider, student, finance),
+                        ],
+                        const SizedBox(height: AppSpacing.md),
+                        AdaptiveFormGrid(
+                          children: [
                             CustomTextField(
                               controller: _amountController,
                               label: 'Amount Received',
@@ -87,10 +169,6 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
                                 return null;
                               },
                             ),
-                          ],
-                        ),
-                        AdaptiveFormGrid(
-                          children: [
                             CustomDropdown<String>(
                               label: 'Payment Method',
                               value: _selectedPaymentMethod,
@@ -99,6 +177,10 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
                               onChanged: (val) =>
                                   setState(() => _selectedPaymentMethod = val),
                             ),
+                          ],
+                        ),
+                        AdaptiveFormGrid(
+                          children: [
                             CustomTextField(
                               controller: _referenceController,
                               label: 'Transaction ID / Reference',
@@ -114,7 +196,7 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
                           maxLines: 3,
                         ),
                         const SizedBox(height: AppSpacing.xl),
-                        _buildFormActions(),
+                        _buildFormActions(accounting.isLoading),
                       ],
                     ),
                   ),
@@ -127,21 +209,49 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
     );
   }
 
-  Widget _buildFormActions() {
+  Widget _buildStudentSummary(
+    StudentProvider studentProvider,
+    student,
+    finance,
+  ) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: AppTheme.primaryBlue.withValues(alpha: 0.05),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: AppTheme.primaryBlue.withValues(alpha: 0.2)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            studentProvider.fullName(student),
+            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+          ),
+          Text('Class: ${studentProvider.classLabel(student)}'),
+          if (finance != null) ...[
+            const SizedBox(height: 8),
+            Text('Outstanding balance: ₹${finance.totalDue.toStringAsFixed(0)}'),
+            if (finance.pendingFees.isNotEmpty)
+              Text(
+                'Oldest due: ${finance.pendingFees.first.dueDate ?? '-'}',
+                style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFormActions(bool isLoading) {
     if (ResponsiveSize.isMobile(context)) {
       return Column(
         children: [
           PrimaryButton(
             label: 'Record Payment',
-            onPressed: () {
-              if (_formKey.currentState!.validate()) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Payment recorded successfully'),
-                  ),
-                );
-              }
-            },
+            isLoading: isLoading,
+            onPressed: _submitPayment,
             width: double.infinity,
           ),
           const SizedBox(height: AppSpacing.md),
@@ -166,13 +276,8 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
         const SizedBox(width: AppSpacing.md),
         PrimaryButton(
           label: 'Record Payment',
-          onPressed: () {
-            if (_formKey.currentState!.validate()) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Payment recorded successfully')),
-              );
-            }
-          },
+          isLoading: isLoading,
+          onPressed: _submitPayment,
           width: 200,
         ),
       ],

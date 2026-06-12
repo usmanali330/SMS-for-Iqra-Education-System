@@ -1,6 +1,6 @@
 class DatabaseConstants {
   static const String dbName = 'school_erp.db';
-  static const int dbVersion = 1;
+  static const int dbVersion = 2;
 
   // Table Names
   static const String tableUsers = 'users';
@@ -15,6 +15,9 @@ class DatabaseConstants {
   static const String tableResults = 'results';
   static const String tableTimetable = 'timetable';
   static const String tableFees = 'fees';
+  static const String tablePayments = 'payments';
+  static const String tableSalaryPayouts = 'salary_payouts';
+  static const String tableWarningLetters = 'warning_letters';
   static const String tableNotices = 'notices';
   static const String tableNotifications = 'notifications';
   static const String tablePromotions = 'promotions';
@@ -140,6 +143,33 @@ class DatabaseConstants {
   static const String colFeeDueDate = 'due_date';
   static const String colFeePaymentDate = 'payment_date';
   static const String colFeePaymentStatus = 'payment_status';
+
+  // Payments Columns
+  static const String colPaymentFeeId = 'fee_id';
+  static const String colPaymentStudentId = 'student_id';
+  static const String colPaymentAmount = 'amount';
+  static const String colPaymentMethod = 'payment_method';
+  static const String colPaymentReference = 'reference';
+  static const String colPaymentRemarks = 'remarks';
+  static const String colPaymentReceivedBy = 'received_by';
+  static const String colPaymentDate = 'payment_date';
+
+  // Salary Payouts Columns
+  static const String colSalaryPayoutTeacherId = 'teacher_id';
+  static const String colSalaryPayoutAmount = 'amount';
+  static const String colSalaryPayoutMonth = 'month';
+  static const String colSalaryPayoutPaymentDate = 'payment_date';
+  static const String colSalaryPayoutStatus = 'status';
+  static const String colSalaryPayoutMethod = 'payment_method';
+  static const String colSalaryPayoutReference = 'reference';
+  static const String colSalaryPayoutRemarks = 'remarks';
+
+  // Warning Letters Columns
+  static const String colWarningStudentId = 'student_id';
+  static const String colWarningSubject = 'subject';
+  static const String colWarningContent = 'content';
+  static const String colWarningOverdueAmount = 'overdue_amount';
+  static const String colWarningGeneratedDate = 'generated_date';
 
   // Notices Columns
   static const String colNoticeTitle = 'title';

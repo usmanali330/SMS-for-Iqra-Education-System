@@ -17,7 +17,9 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   bool _isSidebarOpen = true;
+  bool _showProfileMenu = false;
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+  final LayerLink _profileMenuLink = LayerLink();
 
   List<({String title, IconData icon, String route})> _getFilteredNavItems(String? role) {
     final List<({String title, IconData icon, String route})> allItems = [
@@ -161,46 +163,67 @@ class _HomeScreenState extends State<HomeScreen> {
             if (!isMobile)
               _buildSidebar(context, navItems, selectedIndex, !_isSidebarOpen),
             Expanded(
-              child: Column(
+              child: Stack(
+                clipBehavior: Clip.none,
                 children: [
-                  _buildHeader(context, navItems),
-                  Expanded(
-                    child: Container(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [
-                            Theme.of(context).scaffoldBackgroundColor,
-                            AppTheme.primaryBlueLight.withValues(alpha: 0.45),
-                          ],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                      ),
-                      child: ClipRRect(
-                        child: AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 400),
-                          switchInCurve: Curves.easeIn,
-                          switchOutCurve: Curves.easeOut,
-                          transitionBuilder: (child, animation) {
-                            return FadeTransition(
-                              opacity: animation,
-                              child: SlideTransition(
-                                position: Tween<Offset>(
-                                  begin: const Offset(0.02, 0),
-                                  end: Offset.zero,
-                                ).animate(animation),
-                                child: child,
+                  Column(
+                    children: [
+                      _buildHeader(context, navItems),
+                      Expanded(
+                        child: Container(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: [
+                                Theme.of(context).scaffoldBackgroundColor,
+                                AppTheme.primaryBlueLight.withValues(alpha: 0.45),
+                              ],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                            ),
+                          ),
+                          child: ClipRRect(
+                            child: AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 400),
+                              switchInCurve: Curves.easeIn,
+                              switchOutCurve: Curves.easeOut,
+                              transitionBuilder: (child, animation) {
+                                return FadeTransition(
+                                  opacity: animation,
+                                  child: SlideTransition(
+                                    position: Tween<Offset>(
+                                      begin: const Offset(0.02, 0),
+                                      end: Offset.zero,
+                                    ).animate(animation),
+                                    child: child,
+                                  ),
+                                );
+                              },
+                              child: Container(
+                                key: ValueKey(GoRouterState.of(context).uri.toString()),
+                                child: widget.child,
                               ),
-                            );
-                          },
-                          child: Container(
-                            key: ValueKey(GoRouterState.of(context).uri.toString()),
-                            child: widget.child,
+                            ),
                           ),
                         ),
                       ),
-                    ),
+                    ],
                   ),
+                  if (_showProfileMenu) ...[
+                    Positioned.fill(
+                      child: GestureDetector(
+                        onTap: () => setState(() => _showProfileMenu = false),
+                        behavior: HitTestBehavior.translucent,
+                      ),
+                    ),
+                    CompositedTransformFollower(
+                      link: _profileMenuLink,
+                      showWhenUnlinked: false,
+                      targetAnchor: Alignment.bottomRight,
+                      followerAnchor: Alignment.topRight,
+                      offset: const Offset(0, 8),
+                      child: _buildProfileDropdown(context),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -585,6 +608,51 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Widget _buildProfileDropdown(BuildContext context) {
+    final theme = Theme.of(context);
+    return Material(
+      elevation: 12,
+      shadowColor: Colors.black26,
+      borderRadius: BorderRadius.circular(12),
+      color: theme.cardColor,
+      child: Container(
+        width: 210,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: theme.dividerColor.withValues(alpha: 0.6)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              dense: true,
+              leading: const Icon(Icons.settings_rounded, size: 22),
+              title: const Text('Settings', style: TextStyle(fontWeight: FontWeight.w600)),
+              onTap: () {
+                setState(() => _showProfileMenu = false);
+                context.go('/settings');
+              },
+            ),
+            Divider(height: 1, color: theme.dividerColor.withValues(alpha: 0.5)),
+            ListTile(
+              dense: true,
+              leading: const Icon(Icons.logout_rounded, color: AppTheme.danger, size: 22),
+              title: const Text(
+                'Logout',
+                style: TextStyle(color: AppTheme.danger, fontWeight: FontWeight.w600),
+              ),
+              onTap: () {
+                setState(() => _showProfileMenu = false);
+                context.read<UserProvider>().logout();
+                context.go('/role-selection');
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildProfileSection(
     BuildContext context,
     bool isMobile,
@@ -594,58 +662,12 @@ class _HomeScreenState extends State<HomeScreen> {
     final user = context.watch<UserProvider>().currentUser;
     final isTablet = ResponsiveSize.isTablet(context);
 
-    return InkWell(
-      onTap: () {
-        final RenderBox button = context.findRenderObject()! as RenderBox;
-        final RenderBox overlay =
-            Overlay.of(context).context.findRenderObject()! as RenderBox;
-        final Offset offset = button.localToGlobal(Offset.zero, ancestor: overlay);
-        final Size size = button.size;
-
-        const menuWidth = 220.0;
-        const menuHeight = 116.0;
-        final left = (offset.dx + size.width - menuWidth)
-            .clamp(12.0, overlay.size.width - menuWidth - 12);
-        final top = (offset.dy - menuHeight - 8).clamp(8.0, offset.dy);
-
-        showMenu(
-          context: context,
-          position: RelativeRect.fromLTRB(
-            left,
-            top,
-            overlay.size.width - left - menuWidth,
-            overlay.size.height - top - menuHeight,
-          ),
-          items: [
-            const PopupMenuItem(
-              value: 'settings',
-              child: ListTile(
-                leading: Icon(Icons.settings_rounded),
-                title: Text('Settings'),
-              ),
-            ),
-            const PopupMenuItem(
-              value: 'logout',
-              child: ListTile(
-                leading: Icon(Icons.logout_rounded, color: AppTheme.danger),
-                title: Text('Logout', style: TextStyle(color: AppTheme.danger)),
-              ),
-            ),
-          ],
-        ).then((value) {
-          if (!context.mounted) return;
-          if (value == 'settings') {
-            context.go('/settings');
-          } else if (value == 'logout') {
-            context.read<UserProvider>().logout();
-            if (context.mounted) {
-              context.go('/role-selection');
-            }
-          }
-        });
-      },
-      borderRadius: BorderRadius.circular(12),
-      child: Row(
+    return CompositedTransformTarget(
+      link: _profileMenuLink,
+      child: InkWell(
+        onTap: () => setState(() => _showProfileMenu = !_showProfileMenu),
+        borderRadius: BorderRadius.circular(12),
+        child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (!isMobile && !isTablet)
@@ -695,12 +717,13 @@ class _HomeScreenState extends State<HomeScreen> {
           if (!isMobile) ...[
             const SizedBox(width: 4),
             Icon(
-              Icons.keyboard_arrow_up_rounded,
+              Icons.keyboard_arrow_down_rounded,
               size: 18,
               color: mutedColor,
             ),
           ],
         ],
+      ),
       ),
     );
   }

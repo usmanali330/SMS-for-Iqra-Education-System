@@ -67,6 +67,23 @@ class StudentRepository {
     return List.generate(maps.length, (i) => StudentModel.fromMap(maps[i]));
   }
 
+  Future<StudentModel?> findByIdentifier(String identifier) async {
+    final trimmed = identifier.trim();
+    if (trimmed.isEmpty) return null;
+    final db = await _dbHelper.database;
+    final maps = await db.query(
+      DatabaseConstants.tableStudents,
+      where:
+          '${DatabaseConstants.colStudentStudentId} = ? OR '
+          '${DatabaseConstants.colStudentAdmissionNo} = ? OR '
+          '${DatabaseConstants.colStudentRollNo} = ?',
+      whereArgs: [trimmed, trimmed, trimmed],
+      limit: 1,
+    );
+    if (maps.isEmpty) return null;
+    return StudentModel.fromMap(maps.first);
+  }
+
   Future<StudentModel?> getStudentById(int id) async {
     final db = await _dbHelper.database;
     final List<Map<String, dynamic>> maps = await db.query(

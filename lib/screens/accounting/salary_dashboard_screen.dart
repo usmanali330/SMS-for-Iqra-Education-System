@@ -1,13 +1,36 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../providers/accounting_provider.dart';
 import '../../themes/app_theme.dart';
 import '../../utils/utils.dart';
 import '../../widgets/widgets.dart';
 
-class SalaryDashboardScreen extends StatelessWidget {
+class SalaryDashboardScreen extends StatefulWidget {
   const SalaryDashboardScreen({super.key});
 
   @override
+  State<SalaryDashboardScreen> createState() => _SalaryDashboardScreenState();
+}
+
+class _SalaryDashboardScreenState extends State<SalaryDashboardScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        context.read<AccountingProvider>().fetchSalaryDashboard();
+      }
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final accounting = context.watch<AccountingProvider>();
+    final stats = accounting.salaryStats;
+    final payouts = accounting.recentPayouts;
+    final isInitialLoad = stats == null && accounting.isLoading;
+
     return SingleChildScrollView(
       padding: const EdgeInsets.all(AppSpacing.lg),
       child: Column(
@@ -18,45 +41,63 @@ class SalaryDashboardScreen extends StatelessWidget {
             subtitle: 'Overview of staff salaries and payouts',
           ),
           const SizedBox(height: AppSpacing.xl),
-          _buildStatsGrid(context),
-          const SizedBox(height: AppSpacing.xl),
-          const SectionTitle(title: 'Recent Payouts', padding: EdgeInsets.zero),
-          const SizedBox(height: AppSpacing.md),
-          _buildRecentPayouts(),
+          if (isInitialLoad)
+            const Center(
+              child: Padding(
+                padding: EdgeInsets.all(32),
+                child: CircularProgressIndicator(),
+              ),
+            )
+          else ...[
+            if (accounting.errorMessage != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                child: Text(
+                  accounting.errorMessage!,
+                  style: const TextStyle(color: AppTheme.errorRed),
+                ),
+              ),
+            _buildStatsGrid(context, accounting, stats),
+            const SizedBox(height: AppSpacing.xl),
+            const SectionTitle(title: 'Recent Payouts', padding: EdgeInsets.zero),
+            const SizedBox(height: AppSpacing.md),
+            _buildRecentPayouts(accounting, payouts),
+          ],
         ],
       ),
     );
   }
 
-  Widget _buildStatsGrid(BuildContext context) {
-    final bool isMobile = ResponsiveSize.isMobile(context);
-    final bool isTablet = ResponsiveSize.isTablet(context);
-
-    return AdaptiveFormGrid(
-      crossAxisCount: isMobile ? 1 : (isTablet ? 2 : 4),
-      spacing: AppSpacing.md,
-      children: const [
+  Widget _buildStatsGrid(
+    BuildContext context,
+    AccountingProvider accounting,
+    stats,
+  ) {
+    return OverflowFix.responsiveGrid(
+      context: context,
+      childAspectRatio: 2.4,
+      children: [
         InfoCard(
           label: 'Total Paid',
-          value: '₹4.5L',
+          value: accounting.formatRupee(stats?.totalPaid ?? 0),
           icon: Icons.payments,
           color: AppTheme.success,
         ),
         InfoCard(
           label: 'Pending',
-          value: '₹85K',
+          value: accounting.formatRupee(stats?.pendingTotal ?? 0),
           icon: Icons.pending,
           color: AppTheme.warning,
         ),
         InfoCard(
           label: 'Staff Count',
-          value: '42',
+          value: '${stats?.staffCount ?? 0}',
           icon: Icons.people,
           color: AppTheme.primaryBlue,
         ),
         InfoCard(
           label: 'Avg Salary',
-          value: '₹22K',
+          value: accounting.formatRupee(stats?.averageSalary ?? 0),
           icon: Icons.analytics,
           color: AppTheme.info,
         ),
@@ -64,75 +105,43 @@ class SalaryDashboardScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildRecentPayouts() {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final isMobile = ResponsiveSize.isMobile(context);
-        
-        if (isMobile) {
-          return ListView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: 5,
-            itemBuilder: (context, index) {
-              return Card(
-                margin: const EdgeInsets.only(bottom: 12),
-                child: ListTile(
-                  contentPadding: const EdgeInsets.all(16),
-                  title: const Text('Usman Ali', style: TextStyle(fontWeight: FontWeight.bold)),
-                  subtitle: const Text('Sept 2023 • ₹35,000'),
-                  trailing: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: AppTheme.success.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: const Text(
-                      'Paid',
-                      style: TextStyle(color: AppTheme.success, fontWeight: FontWeight.bold, fontSize: 12),
-                    ),
-                  ),
-                ),
-              );
-            },
-          );
-        }
-
-        return OverflowFix.scrollableTable(
-          context: context,
-          child: Card(
-            clipBehavior: Clip.antiAlias,
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  minWidth: constraints.maxWidth,
-                ),
-                child: Column(
-                  children: [
-                    const DataTableHeader(
-                      columns: ['Staff Name', 'Month', 'Amount', 'Status'],
-                      columnWidths: [200, 150, 150, 150],
-                    ),
-                    ListView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemCount: 5,
-                      itemBuilder: (context, index) {
-                        return DataTableRow(
-                          values: ['Usman Ali', 'Sept 2023', '₹35,000', 'Paid'],
-                          columnWidths: const [200, 150, 150, 150],
-                          isEven: index % 2 != 0,
-                        );
-                      },
-                    ),
-                  ],
-                ),
-              ),
-            ),
+  Widget _buildRecentPayouts(AccountingProvider accounting, payouts) {
+    if (payouts.isEmpty) {
+      return const Card(
+        child: Padding(
+          padding: EdgeInsets.all(32),
+          child: EmptyState(
+            icon: Icons.payments_outlined,
+            title: 'No payouts yet',
+            message: 'Record salary payouts from Manage Salary Records',
           ),
-        );
-      },
+        ),
+      );
+    }
+
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          const DataTableHeader(
+            columns: ['Staff Name', 'Month', 'Amount', 'Status'],
+            columnWidths: [200, 150, 150, 150],
+          ),
+          ...List.generate(payouts.length, (index) {
+            final payout = payouts[index];
+            return DataTableRow(
+              values: [
+                accounting.teacherName(payout.teacherId),
+                payout.month,
+                '₹${payout.amount.toStringAsFixed(0)}',
+                payout.status,
+              ],
+              columnWidths: const [200, 150, 150, 150],
+              isEven: index.isOdd,
+            );
+          }),
+        ],
+      ),
     );
   }
 }

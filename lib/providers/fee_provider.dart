@@ -3,11 +3,13 @@ import '../models/fee_model.dart';
 import '../models/student_model.dart';
 import '../repositories/fee_repository.dart';
 import '../repositories/student_repository.dart';
+import '../services/accounting_service.dart';
 import '../utils/pagination.dart';
 
 class SchoolFeeProvider with ChangeNotifier {
   final FeeRepository _repository = FeeRepository();
   final StudentRepository _studentRepository = StudentRepository();
+  final AccountingService _accountingService = AccountingService();
   final PaginationState _pagination = PaginationState();
 
   List<FeeModel> _fees = [];
@@ -191,9 +193,12 @@ class SchoolFeeProvider with ChangeNotifier {
     try {
       if (isEdit) {
         await _repository.updateFee(fee);
+        await _accountingService.syncStudentFeeStatusForId(fee.studentId);
       } else {
         await _repository.insertFee(fee);
+        await _accountingService.syncStudentFeeStatusForId(fee.studentId);
       }
+      await fetchSummary();
       await fetchAllFees(refresh: true, query: _query, statusFilter: _statusFilter);
       return true;
     } catch (e) {
@@ -205,12 +210,47 @@ class SchoolFeeProvider with ChangeNotifier {
     }
   }
 
-  Future<bool> recordPayment(FeeModel fee, {String? paymentDate}) async {
-    final updated = fee.copyWith(
-      paymentStatus: 'Paid',
-      paymentDate: paymentDate ?? DateTime.now().toIso8601String().split('T').first,
-    );
-    return saveFee(updated, isEdit: true);
+  Future<bool> recordPayment(
+    FeeModel fee, {
+    String? paymentDate,
+    double? amount,
+    String? paymentMethod,
+    String? reference,
+    String? remarks,
+    String? receivedBy,
+  }) async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+    try {
+      final paid = amount ?? fee.amount;
+      final result = await _accountingService.recordFeePayment(
+        fee: fee,
+        amount: paid,
+        paymentMethod: paymentMethod,
+        reference: reference,
+        remarks: remarks,
+        receivedBy: receivedBy,
+        paymentDate: paymentDate,
+      );
+      if (!result.success) {
+        _errorMessage = result.message;
+        return false;
+      }
+      await fetchSummary();
+      if (_pendingOnly) {
+        await fetchPendingFees(refresh: true);
+      } else {
+        await fetchAllFees(refresh: true, query: _query, statusFilter: _statusFilter);
+      }
+      return true;
+    } catch (e) {
+      _errorMessage = 'Failed to record payment: $e';
+      return false;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
   }
 
   Future<bool> deleteFee(int id) async {
@@ -230,5 +270,15 @@ class SchoolFeeProvider with ChangeNotifier {
     }
   }
 
-  List<FeeModel> filterFees(String query, {String? statusFilter}) => _fees;
+  List<FeeModel> filterFees(String query, {String? statusFilter}) {
+    final q = query.trim().toLowerCase();
+    return _fees.where((fee) {
+      if (statusFilter != null && fee.paymentStatus != statusFilter) return false;
+      if (q.isEmpty) return true;
+      final name = studentName(fee.studentId).toLowerCase();
+      return name.contains(q) ||
+          (fee.feeType ?? '').toLowerCase().contains(q) ||
+          fee.studentId.toString().contains(q);
+    }).toList();
+  }
 }

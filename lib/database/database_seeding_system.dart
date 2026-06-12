@@ -158,6 +158,24 @@ class DatabaseSeedingSystem {
             '${DatabaseConstants.colFeeStudentId} NOT IN (SELECT ${DatabaseConstants.colId} FROM ${DatabaseConstants.tableStudents})',
       );
 
+      await txn.delete(
+        DatabaseConstants.tablePayments,
+        where:
+            '${DatabaseConstants.colPaymentStudentId} NOT IN (SELECT ${DatabaseConstants.colId} FROM ${DatabaseConstants.tableStudents})',
+      );
+
+      await txn.delete(
+        DatabaseConstants.tableSalaryPayouts,
+        where:
+            '${DatabaseConstants.colSalaryPayoutTeacherId} NOT IN (SELECT ${DatabaseConstants.colId} FROM ${DatabaseConstants.tableTeachers})',
+      );
+
+      await txn.delete(
+        DatabaseConstants.tableWarningLetters,
+        where:
+            '${DatabaseConstants.colWarningStudentId} NOT IN (SELECT ${DatabaseConstants.colId} FROM ${DatabaseConstants.tableStudents})',
+      );
+
       // Notifications
       // No FK exists in current schema; keep as-is.
     });
@@ -202,6 +220,9 @@ class DatabaseSeedingSystem {
         DatabaseConstants.tableMarks,
         DatabaseConstants.tableAttendance,
         DatabaseConstants.tableTimetable,
+        DatabaseConstants.tableWarningLetters,
+        DatabaseConstants.tablePayments,
+        DatabaseConstants.tableSalaryPayouts,
         DatabaseConstants.tableFees,
         DatabaseConstants.tableNotifications,
         DatabaseConstants.tableExams,

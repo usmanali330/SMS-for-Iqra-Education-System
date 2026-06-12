@@ -77,7 +77,26 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
     );
   }
 
-  Future<void> _markPaid(FeeModel fee) async {
+  Future<void> _confirmMarkPaid(FeeModel fee) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Mark as Paid'),
+        content: Text(
+          'Record payment of ₹${fee.amount.toStringAsFixed(0)} for '
+          '${context.read<SchoolFeeProvider>().studentName(fee.studentId)}?',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Confirm'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+
     final provider = context.read<SchoolFeeProvider>();
     final success = await provider.recordPayment(fee);
     if (!mounted) return;
@@ -195,7 +214,7 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
                   showActions: true,
                   onEdit: () => context.go('/fees/edit/${f.id}'),
                   onDelete: () => _delete(f),
-                  onTap: f.paymentStatus != 'Paid' ? () => _markPaid(f) : null,
+                  onMarkPaid: f.paymentStatus != 'Paid' ? () => _confirmMarkPaid(f) : null,
                 );
               }),
           ],

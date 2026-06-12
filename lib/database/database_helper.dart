@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:path_provider/path_provider.dart';
+import 'accounting_schema.dart';
 import 'database_constants.dart';
 import 'migrations.dart';
 import 'database_seeder_enhanced.dart';
@@ -246,6 +247,8 @@ class DatabaseHelper {
       )
     ''');
 
+    await AccountingSchema.createTables(db);
+
     // Notices Table
     await db.execute('''
       CREATE TABLE ${DatabaseConstants.tableNotices} (
@@ -378,6 +381,9 @@ class DatabaseHelper {
       DatabaseConstants.tableResults,
       DatabaseConstants.tableTimetable,
       DatabaseConstants.tableFees,
+      DatabaseConstants.tablePayments,
+      DatabaseConstants.tableSalaryPayouts,
+      DatabaseConstants.tableWarningLetters,
       DatabaseConstants.tableNotices,
       DatabaseConstants.tableNotifications,
       DatabaseConstants.tableEvents,

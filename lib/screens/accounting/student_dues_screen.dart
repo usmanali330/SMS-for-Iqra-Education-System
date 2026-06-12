@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+
 import '../../models/fee_model.dart';
+import '../../providers/accounting_provider.dart';
 import '../../providers/fee_provider.dart';
 import '../../providers/student_provider.dart';
 import '../../themes/app_theme.dart';
@@ -26,6 +28,7 @@ class _StudentDuesScreenState extends State<StudentDuesScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await context.read<StudentProvider>().fetchStudents();
       await context.read<SchoolFeeProvider>().fetchPendingFees();
+      await context.read<AccountingProvider>().fetchStudentDues();
     });
   }
 
@@ -35,12 +38,39 @@ class _StudentDuesScreenState extends State<StudentDuesScreen> {
     super.dispose();
   }
 
-  Future<void> _markPaid(FeeModel fee) async {
-    final provider = context.read<SchoolFeeProvider>();
-    final success = await provider.recordPayment(fee);
+  Future<void> _refresh() async {
+    await context.read<SchoolFeeProvider>().fetchPendingFees(refresh: true);
+    await context.read<AccountingProvider>().fetchStudentDues(query: _search);
+  }
+
+  Future<void> _confirmMarkPaid(FeeModel fee) async {
+    final feeProvider = context.read<SchoolFeeProvider>();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Mark as Paid'),
+        content: Text(
+          'Record payment of ₹${fee.amount.toStringAsFixed(0)} for '
+          '${feeProvider.studentName(fee.studentId)}?',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Confirm'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+
+    final success = await feeProvider.recordPayment(fee);
     if (!mounted) return;
+    if (success) {
+      await context.read<AccountingProvider>().fetchStudentDues(query: _search);
+    }
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(success ? 'Payment recorded' : provider.errorMessage ?? 'Failed')),
+      SnackBar(content: Text(success ? 'Payment recorded' : feeProvider.errorMessage ?? 'Failed')),
     );
   }
 
@@ -48,6 +78,7 @@ class _StudentDuesScreenState extends State<StudentDuesScreen> {
   Widget build(BuildContext context) {
     final feeProvider = context.watch<SchoolFeeProvider>();
     final studentProvider = context.watch<StudentProvider>();
+    final accounting = context.watch<AccountingProvider>();
     final dues = feeProvider.filterFees(_search, statusFilter: null)
         .where((f) => f.paymentStatus != 'Paid')
         .toList();
@@ -65,19 +96,31 @@ class _StudentDuesScreenState extends State<StudentDuesScreen> {
         children: [
           ModuleHeader(
             title: 'Pending Dues',
-            subtitle: '${dues.length} outstanding fee records',
-          ),
-          const SizedBox(height: AppSpacing.xl),
-          SizedBox(
-            width: ResponsiveSize.isMobile(context) ? double.infinity : 350,
-            child: CustomTextField(
-              controller: _searchController,
-              hint: 'Search by student or fee type...',
-              prefixIcon: Icons.search,
-            ),
+            subtitle: '${dues.length} outstanding fee records · '
+                '${accounting.studentDues.length} students with balances',
           ),
           const SizedBox(height: AppSpacing.lg),
-          if (feeProvider.isLoading)
+          Wrap(
+            spacing: AppSpacing.md,
+            runSpacing: AppSpacing.md,
+            children: [
+              SizedBox(
+                width: ResponsiveSize.isMobile(context) ? double.infinity : 350,
+                child: CustomTextField(
+                  controller: _searchController,
+                  hint: 'Search by student or fee type...',
+                  prefixIcon: Icons.search,
+                ),
+              ),
+              OutlinedButton.icon(
+                onPressed: _refresh,
+                icon: const Icon(Icons.refresh),
+                label: const Text('Refresh'),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          if (feeProvider.isLoading || accounting.isLoading)
             const Center(child: Padding(padding: EdgeInsets.all(32), child: CircularProgressIndicator()))
           else if (dues.isEmpty)
             const EmptyState(
@@ -107,14 +150,14 @@ class _StudentDuesScreenState extends State<StudentDuesScreen> {
                         feeProvider.studentName(fee.studentId),
                         classFor(fee),
                         fee.feeType ?? '-',
-                        '${fee.amount}',
+                        '₹${fee.amount.toStringAsFixed(0)}',
                         fee.dueDate ?? '-',
                         fee.paymentStatus ?? '-',
                       ],
                       columnWidths: const [180, 120, 140, 100, 110, 90],
                       showActions: true,
                       onEdit: () => context.go('/fees/edit/${fee.id}'),
-                      onTap: () => _markPaid(fee),
+                      onMarkPaid: () => _confirmMarkPaid(fee),
                     );
                   }),
                 ],

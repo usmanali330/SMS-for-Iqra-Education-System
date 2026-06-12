@@ -512,17 +512,13 @@ class AdaptiveFormGrid extends StatelessWidget {
         List<Widget> rows = [];
         for (var i = 0; i < children.length; i += crossAxisCount) {
           List<Widget> rowChildren = [];
-          for (var j = 0; j < crossAxisCount; j++) {
-            if (i + j < children.length) {
-              rowChildren.add(
-                SizedBox(
-                  width: itemWidth,
-                  child: children[i + j],
-                ),
-              );
-            } else {
-              rowChildren.add(SizedBox(width: itemWidth));
-            }
+          for (var j = 0; j < crossAxisCount && i + j < children.length; j++) {
+            rowChildren.add(
+              SizedBox(
+                width: itemWidth,
+                child: children[i + j],
+              ),
+            );
           }
           rows.add(
             Padding(
@@ -915,6 +911,7 @@ class DataTableRow extends StatelessWidget {
   final VoidCallback? onTap;
   final VoidCallback? onDelete;
   final VoidCallback? onEdit;
+  final VoidCallback? onMarkPaid;
   final List<double>? columnWidths;
   final Color? backgroundColor;
   final bool showActions;
@@ -925,11 +922,50 @@ class DataTableRow extends StatelessWidget {
     this.onTap,
     this.onDelete,
     this.onEdit,
+    this.onMarkPaid,
     this.columnWidths,
     this.backgroundColor,
     this.showActions = false,
     super.key,
   });
+
+  List<Widget> _actionButtons() {
+    final buttons = <Widget>[];
+    if (onMarkPaid != null) {
+      buttons.add(
+        IconButton(
+          icon: const Icon(Icons.check_circle_outline, size: 18, color: AppTheme.success),
+          tooltip: 'Mark as paid',
+          onPressed: onMarkPaid,
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints(),
+        ),
+      );
+    }
+    if (onEdit != null) {
+      buttons.add(
+        IconButton(
+          icon: const Icon(Icons.edit_outlined, size: 18, color: AppTheme.primaryBlue),
+          tooltip: 'Edit',
+          onPressed: onEdit,
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints(),
+        ),
+      );
+    }
+    if (onDelete != null) {
+      buttons.add(
+        IconButton(
+          icon: const Icon(Icons.delete_outline, size: 18, color: AppTheme.danger),
+          tooltip: 'Delete',
+          onPressed: onDelete,
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints(),
+        ),
+      );
+    }
+    return buttons;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -972,28 +1008,8 @@ class DataTableRow extends StatelessWidget {
                   maxLines: 2,
                 );
                 
-                if ((onDelete != null || onEdit != null) && index == values.length - 1) {
-                  List<Widget> actionButtons = [];
-                  if (onEdit != null) {
-                    actionButtons.add(
-                      IconButton(
-                        icon: const Icon(Icons.edit_outlined, size: 18, color: AppTheme.primaryBlue),
-                        onPressed: onEdit,
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(),
-                      ),
-                    );
-                  }
-                  if (onDelete != null) {
-                    actionButtons.add(
-                      IconButton(
-                        icon: const Icon(Icons.delete_outline, size: 18, color: AppTheme.danger),
-                        onPressed: onDelete,
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(),
-                      ),
-                    );
-                  }
+                if (_actionButtons().isNotEmpty && index == values.length - 1) {
+                  final actionButtons = _actionButtons();
                   child = Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -1026,33 +1042,12 @@ class DataTableRow extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 );
                 
-                if ((onDelete != null || onEdit != null) && index == values.length - 1) {
-                  List<Widget> actionButtons = [];
-                  if (onEdit != null) {
-                    actionButtons.add(
-                      IconButton(
-                        icon: const Icon(Icons.edit_outlined, size: 18, color: AppTheme.primaryBlue),
-                        onPressed: onEdit,
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(),
-                      ),
-                    );
-                  }
-                  if (onDelete != null) {
-                    actionButtons.add(
-                      IconButton(
-                        icon: const Icon(Icons.delete_outline, size: 18, color: AppTheme.danger),
-                        onPressed: onDelete,
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(),
-                      ),
-                    );
-                  }
+                if (_actionButtons().isNotEmpty && index == values.length - 1) {
                   child = Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Flexible(child: child),
-                      ...actionButtons,
+                      ..._actionButtons(),
                     ],
                   );
                 }

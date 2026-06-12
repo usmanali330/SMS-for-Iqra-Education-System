@@ -80,6 +80,97 @@ class FeeRepository {
     return List.generate(maps.length, (i) => FeeModel.fromMap(maps[i]));
   }
 
+  Future<List<FeeModel>> getPendingFeesByStudent(int studentId) async {
+    final db = await _dbHelper.database;
+    final maps = await db.query(
+      DatabaseConstants.tableFees,
+      where:
+          '${DatabaseConstants.colFeeStudentId} = ? AND '
+          "${DatabaseConstants.colFeePaymentStatus} IN ('Pending', 'Unpaid', 'Partial')",
+      whereArgs: [studentId],
+      orderBy: '${DatabaseConstants.colFeeDueDate} ASC',
+    );
+    return maps.map(FeeModel.fromMap).toList();
+  }
+
+  Future<List<Map<String, dynamic>>> getStudentDueAggregates({String? query}) async {
+    final db = await _dbHelper.database;
+    final args = <Object?>[];
+    var studentFilter = '';
+
+    final trimmed = query?.trim();
+    if (trimmed != null && trimmed.isNotEmpty) {
+      studentFilter = '''
+        AND f.${DatabaseConstants.colFeeStudentId} IN (
+          SELECT ${DatabaseConstants.colId} FROM ${DatabaseConstants.tableStudents}
+          WHERE ${DatabaseConstants.colStudentFirstName} LIKE ? OR
+                ${DatabaseConstants.colStudentLastName} LIKE ? OR
+                ${DatabaseConstants.colStudentAdmissionNo} LIKE ? OR
+                ${DatabaseConstants.colStudentStudentId} LIKE ?
+        )
+      ''';
+      final q = '%$trimmed%';
+      args.addAll([q, q, q, q]);
+    }
+
+    return db.rawQuery('''
+      SELECT
+        f.${DatabaseConstants.colFeeStudentId} as student_id,
+        SUM(
+          f.${DatabaseConstants.colFeeAmount} - COALESCE((
+            SELECT SUM(p.${DatabaseConstants.colPaymentAmount})
+            FROM ${DatabaseConstants.tablePayments} p
+            WHERE p.${DatabaseConstants.colPaymentFeeId} = f.${DatabaseConstants.colId}
+          ), 0)
+        ) as total_due,
+        COUNT(*) as overdue_count,
+        MIN(f.${DatabaseConstants.colFeeDueDate}) as oldest_due_date
+      FROM ${DatabaseConstants.tableFees} f
+      WHERE f.${DatabaseConstants.colFeePaymentStatus} IN ('Pending', 'Unpaid', 'Partial')
+        AND (
+          f.${DatabaseConstants.colFeeAmount} - COALESCE((
+            SELECT SUM(p.${DatabaseConstants.colPaymentAmount})
+            FROM ${DatabaseConstants.tablePayments} p
+            WHERE p.${DatabaseConstants.colPaymentFeeId} = f.${DatabaseConstants.colId}
+          ), 0)
+        ) > 0
+        $studentFilter
+      GROUP BY f.${DatabaseConstants.colFeeStudentId}
+      ORDER BY oldest_due_date ASC
+    ''', args);
+  }
+
+  Future<List<Map<String, dynamic>>> getCriticallyOverdueStudents({
+    required String cutoffDate,
+  }) async {
+    final db = await _dbHelper.database;
+    return db.rawQuery('''
+      SELECT
+        f.${DatabaseConstants.colFeeStudentId} as student_id,
+        SUM(
+          f.${DatabaseConstants.colFeeAmount} - COALESCE((
+            SELECT SUM(p.${DatabaseConstants.colPaymentAmount})
+            FROM ${DatabaseConstants.tablePayments} p
+            WHERE p.${DatabaseConstants.colPaymentFeeId} = f.${DatabaseConstants.colId}
+          ), 0)
+        ) as total_due,
+        COUNT(*) as overdue_count,
+        MIN(f.${DatabaseConstants.colFeeDueDate}) as oldest_due_date
+      FROM ${DatabaseConstants.tableFees} f
+      WHERE f.${DatabaseConstants.colFeePaymentStatus} IN ('Pending', 'Unpaid', 'Partial')
+        AND f.${DatabaseConstants.colFeeDueDate} < ?
+        AND (
+          f.${DatabaseConstants.colFeeAmount} - COALESCE((
+            SELECT SUM(p.${DatabaseConstants.colPaymentAmount})
+            FROM ${DatabaseConstants.tablePayments} p
+            WHERE p.${DatabaseConstants.colPaymentFeeId} = f.${DatabaseConstants.colId}
+          ), 0)
+        ) > 0
+      GROUP BY f.${DatabaseConstants.colFeeStudentId}
+      ORDER BY oldest_due_date ASC
+    ''', [cutoffDate]);
+  }
+
   Future<List<FeeModel>> getPendingFees({int limit = kPageSize, int offset = 0}) async {
     final db = await _dbHelper.database;
     final List<Map<String, dynamic>> maps = await db.query(

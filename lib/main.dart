@@ -7,6 +7,7 @@ import 'providers/student_provider.dart';
 import 'providers/teacher_provider.dart';
 import 'providers/class_provider.dart';
 import 'providers/attendance_provider.dart';
+import 'providers/accounting_provider.dart';
 import 'providers/fee_provider.dart';
 import 'providers/exam_provider.dart';
 import 'providers/subject_provider.dart';
@@ -41,6 +42,7 @@ Future<void> main() async {
         ChangeNotifierProvider(create: (_) => ClassProvider()),
         ChangeNotifierProvider(create: (_) => AttendanceProvider()),
         ChangeNotifierProvider(create: (_) => SchoolFeeProvider()),
+        ChangeNotifierProvider(create: (_) => AccountingProvider()),
         ChangeNotifierProvider(create: (_) => ExamProvider()),
         ChangeNotifierProvider(create: (_) => SubjectProvider()),
         ChangeNotifierProvider(create: (_) => NoticeProvider()),
