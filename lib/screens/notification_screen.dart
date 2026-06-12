@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../utils/utils.dart';
+import '../widgets/pagination_footer.dart';
 import '../widgets/widgets.dart';
 import '../providers/providers.dart' hide NotificationProvider;
 import '../providers/notification_provider.dart';
@@ -239,6 +240,21 @@ class _NotificationScreenState extends State<NotificationScreen> {
                 },
               );
             },
+          ),
+          Consumer<NotificationProvider>(
+            builder: (context, provider, _) => PaginationFooter(
+              loadedCount: provider.notifications.length,
+              totalCount: provider.totalNotifications,
+              hasMore: provider.hasMore,
+              isLoadingMore: provider.isLoadingMore,
+              onLoadMore: provider.loadMoreNotifications,
+              onRefresh: () => isAdmin
+                  ? provider.fetchAllNotifications(refresh: true)
+                  : provider.fetchNotifications(
+                      int.tryParse(user?.id ?? '') ?? 1,
+                      refresh: true,
+                    ),
+            ),
           ),
         ],
       ),

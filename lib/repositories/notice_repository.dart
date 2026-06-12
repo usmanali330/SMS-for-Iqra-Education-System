@@ -11,14 +11,26 @@ class NoticeRepository {
     return await db.insert(DatabaseConstants.tableNotices, notice.toMap());
   }
 
-  Future<List<NoticeModel>> getAllNotices() async {
+  Future<int> getNoticeCount() async {
+    final db = await _dbHelper.database;
+    final result = await db.rawQuery(
+      'SELECT COUNT(*) as count FROM ${DatabaseConstants.tableNotices}',
+    );
+    return Sqflite.firstIntValue(result) ?? 0;
+  }
+
+  Future<List<NoticeModel>> getNoticesPage({int limit = 25, int offset = 0}) async {
     final db = await _dbHelper.database;
     final List<Map<String, dynamic>> maps = await db.query(
       DatabaseConstants.tableNotices,
       orderBy: '${DatabaseConstants.colId} DESC',
+      limit: limit,
+      offset: offset,
     );
     return List.generate(maps.length, (i) => NoticeModel.fromMap(maps[i]));
   }
+
+  Future<List<NoticeModel>> getAllNotices() => getNoticesPage(limit: 500, offset: 0);
 
   Future<int> updateNotice(NoticeModel notice) async {
     final db = await _dbHelper.database;

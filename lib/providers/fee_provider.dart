@@ -3,19 +3,33 @@ import '../models/fee_model.dart';
 import '../models/student_model.dart';
 import '../repositories/fee_repository.dart';
 import '../repositories/student_repository.dart';
+import '../utils/pagination.dart';
 
 class SchoolFeeProvider with ChangeNotifier {
   final FeeRepository _repository = FeeRepository();
   final StudentRepository _studentRepository = StudentRepository();
+  final PaginationState _pagination = PaginationState();
 
   List<FeeModel> _fees = [];
   Map<int, StudentModel> _studentsById = {};
   bool _isLoading = false;
   String? _errorMessage;
 
+  String _query = '';
+  String? _statusFilter;
+  bool _pendingOnly = false;
+
   List<FeeModel> get fees => _fees;
   bool get isLoading => _isLoading;
+  bool get isLoadingMore => _pagination.isLoadingMore;
+  bool get hasMore => _pagination.hasMore;
   String? get errorMessage => _errorMessage;
+  int get totalFees => _pagination.totalCount;
+  int get loadedFees => _pagination.loadedCount;
+  double _paidRevenue = 0;
+  int _pendingFeeCount = 0;
+  double get paidRevenue => _paidRevenue;
+  int get pendingFeeCount => _pendingFeeCount;
 
   String studentName(int studentId) {
     final student = _studentsById[studentId];
@@ -26,33 +40,65 @@ class SchoolFeeProvider with ChangeNotifier {
         : '${student.firstName} $last';
   }
 
-  Future<void> _loadStudents() async {
-    final students = await _studentRepository.getAllStudents();
-    _studentsById = {for (final s in students) if (s.id != null) s.id!: s};
+  Future<void> _ensureStudentsForFees(List<FeeModel> fees) async {
+    final missing = fees
+        .map((f) => f.studentId)
+        .where((id) => !_studentsById.containsKey(id))
+        .toSet()
+        .toList();
+    if (missing.isEmpty) return;
+    final students = await _studentRepository.getStudentsByIds(missing);
+    for (final s in students) {
+      if (s.id != null) _studentsById[s.id!] = s;
+    }
   }
 
-  Future<void> fetchAllFees() async {
-    _isLoading = true;
-    _errorMessage = null;
-    notifyListeners();
+  Future<void> fetchSummary() async {
     try {
-      await _loadStudents();
-      _fees = await _repository.getAllFees();
+      _pagination.setTotal(await _repository.getFeeCount());
+      _paidRevenue = await _repository.getPaidFeesTotal();
+      _pendingFeeCount = await _repository.getPendingFeeCount();
+      notifyListeners();
     } catch (e) {
-      _errorMessage = 'Failed to fetch fees: $e';
-    } finally {
-      _isLoading = false;
+      _errorMessage = 'Failed to load fee summary: $e';
       notifyListeners();
     }
   }
 
-  Future<void> fetchPendingFees() async {
-    _isLoading = true;
+  Future<void> fetchAllFees({
+    bool refresh = true,
+    String? query,
+    String? statusFilter,
+    bool applyFilters = false,
+  }) async {
+    _pendingOnly = false;
+    if (applyFilters || refresh) {
+      if (query != null) _query = query;
+      _statusFilter = statusFilter;
+    }
+    await _fetchPage(refresh: refresh);
+  }
+
+  Future<void> fetchPendingFees({bool refresh = true}) async {
+    _pendingOnly = true;
+    if (refresh) {
+      _isLoading = true;
+      _pagination.reset();
+      _fees = [];
+    }
     _errorMessage = null;
     notifyListeners();
     try {
-      await _loadStudents();
-      _fees = await _repository.getPendingFees();
+      final page = await _repository.getPendingFees(
+        limit: kPageSize,
+        offset: _pagination.loadedCount,
+      );
+      _fees = refresh ? page : [..._fees, ...page];
+      _pagination.appendPage(page.length);
+      _pagination.setTotal(
+        await _repository.getFeeCount(status: 'Pending'),
+      );
+      await _ensureStudentsForFees(page);
     } catch (e) {
       _errorMessage = 'Failed to fetch pending fees: $e';
     } finally {
@@ -61,12 +107,75 @@ class SchoolFeeProvider with ChangeNotifier {
     }
   }
 
-  Future<void> fetchFeesByStudent(int studentId) async {
-    _isLoading = true;
+  Future<void> _fetchPage({bool refresh = true}) async {
+    if (refresh) {
+      _isLoading = true;
+      _pagination.reset();
+      _fees = [];
+    }
+    _errorMessage = null;
     notifyListeners();
     try {
-      await _loadStudents();
-      _fees = await _repository.getFeesByStudent(studentId);
+      final page = await _repository.getFeesPage(
+        limit: kPageSize,
+        offset: _pagination.loadedCount,
+        status: _statusFilter,
+        query: _query.isEmpty ? null : _query,
+      );
+      _fees = refresh ? page : [..._fees, ...page];
+      _pagination.appendPage(page.length);
+      _pagination.setTotal(
+        await _repository.getFeeCount(
+          status: _statusFilter,
+          query: _query.isEmpty ? null : _query,
+        ),
+      );
+      await _ensureStudentsForFees(page);
+    } catch (e) {
+      _errorMessage = 'Failed to fetch fees: $e';
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> loadMoreFees() async {
+    if (_isLoading || _pagination.isLoadingMore || !_pagination.hasMore) return;
+    _pagination.isLoadingMore = true;
+    notifyListeners();
+    try {
+      final page = _pendingOnly
+          ? await _repository.getPendingFees(
+              limit: kPageSize,
+              offset: _pagination.loadedCount,
+            )
+          : await _repository.getFeesPage(
+              limit: kPageSize,
+              offset: _pagination.loadedCount,
+              status: _statusFilter,
+              query: _query.isEmpty ? null : _query,
+            );
+      _fees = [..._fees, ...page];
+      _pagination.appendPage(page.length);
+      await _ensureStudentsForFees(page);
+    } catch (e) {
+      _errorMessage = 'Failed to load more fees: $e';
+    } finally {
+      _pagination.isLoadingMore = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> fetchFeesByStudent(int studentId) async {
+    _isLoading = true;
+    _pendingOnly = false;
+    _pagination.reset();
+    notifyListeners();
+    try {
+      _fees = await _repository.getFeesByStudent(studentId, limit: kPageSize);
+      _pagination.appendPage(_fees.length);
+      _pagination.setTotal(_fees.length);
+      await _ensureStudentsForFees(_fees);
     } catch (e) {
       _errorMessage = 'Failed to fetch student fees: $e';
     } finally {
@@ -85,7 +194,7 @@ class SchoolFeeProvider with ChangeNotifier {
       } else {
         await _repository.insertFee(fee);
       }
-      await fetchAllFees();
+      await fetchAllFees(refresh: true, query: _query, statusFilter: _statusFilter);
       return true;
     } catch (e) {
       _errorMessage = 'Failed to save fee: $e';
@@ -110,7 +219,7 @@ class SchoolFeeProvider with ChangeNotifier {
     notifyListeners();
     try {
       await _repository.deleteFee(id);
-      await fetchAllFees();
+      await fetchAllFees(refresh: true, query: _query, statusFilter: _statusFilter);
       return true;
     } catch (e) {
       _errorMessage = 'Failed to delete fee: $e';
@@ -121,21 +230,5 @@ class SchoolFeeProvider with ChangeNotifier {
     }
   }
 
-  List<FeeModel> filterFees(String query, {String? statusFilter}) {
-    Iterable<FeeModel> results = _fees;
-    if (statusFilter != null && statusFilter.isNotEmpty) {
-      results = results.where(
-        (f) => (f.paymentStatus ?? '').toLowerCase() == statusFilter.toLowerCase(),
-      );
-    }
-    final trimmed = query.trim().toLowerCase();
-    if (trimmed.isEmpty) return results.toList();
-    return results
-        .where(
-          (f) =>
-              studentName(f.studentId).toLowerCase().contains(trimmed) ||
-              (f.feeType?.toLowerCase().contains(trimmed) ?? false),
-        )
-        .toList();
-  }
+  List<FeeModel> filterFees(String query, {String? statusFilter}) => _fees;
 }

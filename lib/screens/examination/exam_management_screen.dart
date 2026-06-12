@@ -4,6 +4,7 @@ import '../../models/exam_model.dart';
 import '../../providers/class_provider.dart';
 import '../../providers/exam_provider.dart';
 import '../../utils/utils.dart';
+import '../../widgets/pagination_footer.dart';
 import '../../widgets/widgets.dart';
 import '../../themes/app_theme.dart';
 
@@ -88,8 +89,17 @@ class _ExamManagementScreenState extends State<ExamManagementScreen> {
               title: 'No exams',
               message: 'Add an exam to get started',
             )
-          else
+          else ...[
             _buildExamTable(exams),
+            PaginationFooter(
+              loadedCount: examProvider.exams.length,
+              totalCount: examProvider.totalExams,
+              hasMore: examProvider.hasMore,
+              isLoadingMore: examProvider.isLoadingMore,
+              onLoadMore: examProvider.loadMoreExams,
+              onRefresh: () => examProvider.fetchExams(refresh: true),
+            ),
+          ],
         ],
       ),
     );

@@ -1,28 +1,72 @@
 import 'package:flutter/material.dart';
 import '../models/subject_model.dart';
 import '../repositories/subject_repository.dart';
+import '../utils/pagination.dart';
 
 class SubjectProvider with ChangeNotifier {
   final SubjectRepository _repository = SubjectRepository();
-  
+  final PaginationState _pagination = PaginationState();
+
   List<SubjectModel> _subjects = [];
   bool _isLoading = false;
   String? _errorMessage;
 
   List<SubjectModel> get subjects => _subjects;
   bool get isLoading => _isLoading;
+  bool get isLoadingMore => _pagination.isLoadingMore;
+  bool get hasMore => _pagination.hasMore;
   String? get errorMessage => _errorMessage;
+  int get totalSubjects => _pagination.totalCount;
 
-  Future<void> fetchAllSubjects() async {
-    _isLoading = true;
+  Future<void> fetchSummary() async {
+    try {
+      _pagination.setTotal(await _repository.getSubjectCount());
+      notifyListeners();
+    } catch (e) {
+      _errorMessage = 'Failed to load subject summary: $e';
+      notifyListeners();
+    }
+  }
+
+  Future<void> fetchAllSubjects({bool refresh = true}) async {
+    if (refresh) {
+      _isLoading = true;
+      _pagination.reset();
+      _subjects = [];
+    }
     _errorMessage = null;
     notifyListeners();
     try {
-      _subjects = await _repository.getAllSubjects();
+      final page = await _repository.getSubjectsPage(
+        limit: kPageSize,
+        offset: _pagination.loadedCount,
+      );
+      _subjects = refresh ? page : [..._subjects, ...page];
+      _pagination.appendPage(page.length);
+      _pagination.setTotal(await _repository.getSubjectCount());
     } catch (e) {
       _errorMessage = 'Failed to fetch subjects: $e';
     } finally {
       _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> loadMoreSubjects() async {
+    if (_isLoading || _pagination.isLoadingMore || !_pagination.hasMore) return;
+    _pagination.isLoadingMore = true;
+    notifyListeners();
+    try {
+      final page = await _repository.getSubjectsPage(
+        limit: kPageSize,
+        offset: _pagination.loadedCount,
+      );
+      _subjects = [..._subjects, ...page];
+      _pagination.appendPage(page.length);
+    } catch (e) {
+      _errorMessage = 'Failed to load more subjects: $e';
+    } finally {
+      _pagination.isLoadingMore = false;
       notifyListeners();
     }
   }
@@ -33,6 +77,9 @@ class SubjectProvider with ChangeNotifier {
     notifyListeners();
     try {
       _subjects = await _repository.getSubjectsByClass(classId);
+      _pagination.reset();
+      _pagination.appendPage(_subjects.length);
+      _pagination.setTotal(_subjects.length);
     } catch (e) {
       _errorMessage = 'Failed to fetch subjects: $e';
     } finally {
@@ -46,6 +93,7 @@ class SubjectProvider with ChangeNotifier {
     notifyListeners();
     try {
       await _repository.insertSubject(subject);
+      await fetchAllSubjects(refresh: true);
       return true;
     } catch (e) {
       _errorMessage = 'Failed to add subject: $e';

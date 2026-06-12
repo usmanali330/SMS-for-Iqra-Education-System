@@ -596,17 +596,25 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return InkWell(
       onTap: () {
-        final RenderBox? renderBox = context.findRenderObject() as RenderBox?;
-        final Offset offset = renderBox?.localToGlobal(Offset.zero) ?? Offset.zero;
-        final Size size = renderBox?.size ?? Size.zero;
-        
+        final RenderBox button = context.findRenderObject()! as RenderBox;
+        final RenderBox overlay =
+            Overlay.of(context).context.findRenderObject()! as RenderBox;
+        final Offset offset = button.localToGlobal(Offset.zero, ancestor: overlay);
+        final Size size = button.size;
+
+        const menuWidth = 220.0;
+        const menuHeight = 116.0;
+        final left = (offset.dx + size.width - menuWidth)
+            .clamp(12.0, overlay.size.width - menuWidth - 12);
+        final top = (offset.dy - menuHeight - 8).clamp(8.0, offset.dy);
+
         showMenu(
           context: context,
           position: RelativeRect.fromLTRB(
-            MediaQuery.of(context).size.width - 24,
-            offset.dy + size.height,
-            24,
-            0,
+            left,
+            top,
+            overlay.size.width - left - menuWidth,
+            overlay.size.height - top - menuHeight,
           ),
           items: [
             const PopupMenuItem(
@@ -687,7 +695,7 @@ class _HomeScreenState extends State<HomeScreen> {
           if (!isMobile) ...[
             const SizedBox(width: 4),
             Icon(
-              Icons.keyboard_arrow_down_rounded,
+              Icons.keyboard_arrow_up_rounded,
               size: 18,
               color: mutedColor,
             ),

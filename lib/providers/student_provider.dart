@@ -5,18 +5,29 @@ import '../models/student_model.dart';
 import '../repositories/class_repository.dart';
 import '../repositories/parent_repository.dart';
 import '../repositories/student_repository.dart';
+import '../utils/pagination.dart';
 
 class StudentProvider with ChangeNotifier {
   final StudentRepository _repository = StudentRepository();
   final ClassRepository _classRepository = ClassRepository();
   final ParentRepository _parentRepository = ParentRepository();
 
+  final PaginationState _pagination = PaginationState();
+
   List<StudentModel> _students = [];
+  List<StudentModel> _pickerStudents = [];
   Map<int, ClassModel> _classesById = {};
   bool _isLoading = false;
   String? _errorMessage;
+  int _activeCount = 0;
+
+  String _query = '';
+  int? _classIdFilter;
+  int? _statusFilter;
 
   List<StudentModel> get students => _students;
+  List<StudentModel> get pickerStudents =>
+      _pickerStudents.isNotEmpty ? _pickerStudents : _students;
   List<ClassModel> get classes {
     final list = _classesById.values.toList();
     list.sort((a, b) => a.className.compareTo(b.className));
@@ -24,9 +35,12 @@ class StudentProvider with ChangeNotifier {
   }
 
   bool get isLoading => _isLoading;
+  bool get isLoadingMore => _pagination.isLoadingMore;
+  bool get hasMore => _pagination.hasMore;
   String? get errorMessage => _errorMessage;
-  int get totalStudents => _students.length;
-  int get activeStudents => _students.where((s) => s.status == 1).length;
+  int get totalStudents => _pagination.totalCount;
+  int get loadedStudents => _pagination.loadedCount;
+  int get activeStudents => _activeCount;
 
   String classLabel(StudentModel student) {
     if (student.classId == null) return '-';
@@ -48,19 +62,105 @@ class StudentProvider with ChangeNotifier {
         : '${student.firstName} $lastName';
   }
 
-  Future<void> fetchStudents() async {
-    _isLoading = true;
+  Future<void> _loadClasses() async {
+    final classList = await _classRepository.getAllClasses();
+    _classesById = {for (final c in classList) if (c.id != null) c.id!: c};
+  }
+
+  Future<void> fetchSummary() async {
+    try {
+      await _loadClasses();
+      _pagination.setTotal(await _repository.getStudentCount());
+      _activeCount = await _repository.getActiveStudentCount();
+      notifyListeners();
+    } catch (e) {
+      _errorMessage = 'Failed to load student summary: $e';
+      notifyListeners();
+    }
+  }
+
+  Future<void> fetchStudents({
+    bool refresh = true,
+    String? query,
+    int? classId,
+    int? statusFilter,
+    bool applyFilters = false,
+  }) async {
+    if (applyFilters || refresh) {
+      if (query != null) _query = query;
+      _classIdFilter = classId;
+      _statusFilter = statusFilter;
+    }
+
+    if (refresh) {
+      _isLoading = true;
+      _pagination.reset();
+      _students = [];
+    }
     _errorMessage = null;
     notifyListeners();
 
     try {
-      final classList = await _classRepository.getAllClasses();
-      _classesById = {for (final c in classList) if (c.id != null) c.id!: c};
-      _students = await _repository.getAllStudents();
+      await _loadClasses();
+      final page = await _repository.getStudentsPage(
+        limit: kPageSize,
+        offset: _pagination.loadedCount,
+        classId: _classIdFilter,
+        status: _statusFilter,
+        query: _query.isEmpty ? null : _query,
+      );
+      if (refresh) {
+        _students = page;
+      } else {
+        _students = [..._students, ...page];
+      }
+      _pagination.appendPage(page.length);
+      _pagination.setTotal(
+        await _repository.getStudentCount(
+          classId: _classIdFilter,
+          status: _statusFilter,
+          query: _query.isEmpty ? null : _query,
+        ),
+      );
+      _activeCount = await _repository.getActiveStudentCount();
     } catch (e) {
       _errorMessage = 'Failed to fetch students: $e';
     } finally {
       _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  /// Loads up to 100 students for dropdowns (forms).
+  Future<void> loadStudentsForPicker() async {
+    try {
+      await _loadClasses();
+      _pickerStudents = await _repository.getStudentsPage(limit: 100, offset: 0);
+      notifyListeners();
+    } catch (e) {
+      _errorMessage = 'Failed to load students: $e';
+      notifyListeners();
+    }
+  }
+
+  Future<void> loadMoreStudents() async {
+    if (_isLoading || _pagination.isLoadingMore || !_pagination.hasMore) return;
+    _pagination.isLoadingMore = true;
+    notifyListeners();
+    try {
+      final page = await _repository.getStudentsPage(
+        limit: kPageSize,
+        offset: _pagination.loadedCount,
+        classId: _classIdFilter,
+        status: _statusFilter,
+        query: _query.isEmpty ? null : _query,
+      );
+      _students = [..._students, ...page];
+      _pagination.appendPage(page.length);
+    } catch (e) {
+      _errorMessage = 'Failed to load more students: $e';
+    } finally {
+      _pagination.isLoadingMore = false;
       notifyListeners();
     }
   }
@@ -114,7 +214,12 @@ class StudentProvider with ChangeNotifier {
         await _repository.updateStudent(student);
       }
 
-      await fetchStudents();
+      await fetchStudents(
+        refresh: true,
+        query: _query,
+        classId: _classIdFilter,
+        statusFilter: _statusFilter,
+      );
       return true;
     } catch (e) {
       _errorMessage = 'Failed to save student: $e';
@@ -148,7 +253,12 @@ class StudentProvider with ChangeNotifier {
     notifyListeners();
     try {
       await _repository.deleteStudent(id);
-      await fetchStudents();
+      await fetchStudents(
+        refresh: true,
+        query: _query,
+        classId: _classIdFilter,
+        statusFilter: _statusFilter,
+      );
       return true;
     } catch (e) {
       _errorMessage = 'Failed to delete student: $e';
@@ -164,32 +274,10 @@ class StudentProvider with ChangeNotifier {
     return saveStudent(student: updated, isEdit: true);
   }
 
+  /// Client-side filter on the currently loaded page(s).
   List<StudentModel> filterStudents(
     String query, {
     int? classId,
     int? statusFilter,
-  }) {
-    Iterable<StudentModel> results = _students;
-
-    if (classId != null) {
-      results = results.where((student) => student.classId == classId);
-    }
-
-    if (statusFilter != null) {
-      results = results.where((student) => student.status == statusFilter);
-    }
-
-    final trimmed = query.trim().toLowerCase();
-    if (trimmed.isEmpty) return results.toList();
-
-    return results.where((student) {
-      final name = fullName(student).toLowerCase();
-      return name.contains(trimmed) ||
-          (student.studentId?.toLowerCase().contains(trimmed) ?? false) ||
-          (student.admissionNo?.toLowerCase().contains(trimmed) ?? false) ||
-          (student.rollNo?.toLowerCase().contains(trimmed) ?? false) ||
-          (student.fatherName?.toLowerCase().contains(trimmed) ?? false) ||
-          (student.phone?.toLowerCase().contains(trimmed) ?? false);
-    }).toList();
-  }
+  }) => _students;
 }

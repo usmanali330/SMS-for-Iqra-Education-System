@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -5,6 +7,7 @@ import '../../models/class_model.dart';
 import '../../providers/class_provider.dart';
 import '../../themes/app_theme.dart';
 import '../../utils/utils.dart';
+import '../../widgets/pagination_footer.dart';
 import '../../widgets/widgets.dart';
 
 class ClassManagementScreen extends StatefulWidget {
@@ -17,18 +20,33 @@ class ClassManagementScreen extends StatefulWidget {
 class _ClassManagementScreenState extends State<ClassManagementScreen> {
   final _searchController = TextEditingController();
   String _search = '';
+  Timer? _searchDebounce;
 
   @override
   void initState() {
     super.initState();
-    _searchController.addListener(() => setState(() => _search = _searchController.text));
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<ClassProvider>().fetchClasses();
-    });
+    _searchController.addListener(_onSearchChanged);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _fetchClasses());
+  }
+
+  void _onSearchChanged() {
+    setState(() => _search = _searchController.text);
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 400), _fetchClasses);
+  }
+
+  void _fetchClasses() {
+    context.read<ClassProvider>().fetchClasses(
+      refresh: true,
+      query: _search,
+      applyFilters: true,
+    );
   }
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
+    _searchController.removeListener(_onSearchChanged);
     _searchController.dispose();
     super.dispose();
   }
@@ -60,7 +78,7 @@ class _ClassManagementScreenState extends State<ClassManagementScreen> {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<ClassProvider>();
-    final classes = provider.filterClasses(_search);
+    final classes = provider.classes;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(AppSpacing.lg),
@@ -69,7 +87,7 @@ class _ClassManagementScreenState extends State<ClassManagementScreen> {
         children: [
           ModuleHeader(
             title: 'Classes',
-            subtitle: '${provider.totalClasses} classes configured',
+            subtitle: '${provider.loadedClasses} of ${provider.totalClasses} classes configured',
           ),
           const SizedBox(height: AppSpacing.lg),
           Card(
@@ -93,7 +111,7 @@ class _ClassManagementScreenState extends State<ClassManagementScreen> {
                     onPressed: () => context.go('/classes/add'),
                   ),
                   OutlinedButton.icon(
-                    onPressed: provider.fetchClasses,
+                    onPressed: _fetchClasses,
                     icon: const Icon(Icons.refresh),
                     label: const Text('Refresh'),
                   ),
@@ -104,8 +122,17 @@ class _ClassManagementScreenState extends State<ClassManagementScreen> {
           const SizedBox(height: AppSpacing.lg),
           if (provider.isLoading)
             const Center(child: Padding(padding: EdgeInsets.all(32), child: CircularProgressIndicator()))
-          else
+          else ...[
             _table(provider, classes),
+            PaginationFooter(
+              loadedCount: provider.loadedClasses,
+              totalCount: provider.totalClasses,
+              hasMore: provider.hasMore,
+              isLoadingMore: provider.isLoadingMore,
+              onLoadMore: provider.loadMoreClasses,
+              onRefresh: _fetchClasses,
+            ),
+          ],
         ],
       ),
     );

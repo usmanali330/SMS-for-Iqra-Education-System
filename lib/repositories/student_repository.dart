@@ -2,6 +2,7 @@ import 'package:sqflite/sqflite.dart';
 import '../database/database_helper.dart';
 import '../database/database_constants.dart';
 import '../models/student_model.dart';
+import '../utils/pagination.dart';
 
 class StudentRepository {
   final DatabaseHelper _dbHelper = DatabaseHelper();
@@ -12,21 +13,56 @@ class StudentRepository {
     return await db.insert(DatabaseConstants.tableStudents, data);
   }
 
-  Future<int> getStudentCount() async {
+  Future<int> getStudentCount({int? classId, int? status, String? query}) async {
     final db = await _dbHelper.database;
+    final parts = <String>[];
+    final args = <Object?>[];
+    _applyFilters(parts, args, classId: classId, status: status, query: query);
+    final where = parts.isEmpty ? null : parts.join(' AND ');
     final result = await db.rawQuery(
-      'SELECT COUNT(*) as count FROM ${DatabaseConstants.tableStudents}',
+      'SELECT COUNT(*) as count FROM ${DatabaseConstants.tableStudents}${where != null ? ' WHERE $where' : ''}',
+      args,
     );
     return Sqflite.firstIntValue(result) ?? 0;
   }
 
-  Future<List<StudentModel>> getAllStudents({int? limit, int? offset}) async {
+  Future<int> getActiveStudentCount() async {
+    return getStudentCount(status: 1);
+  }
+
+  Future<List<StudentModel>> getStudentsPage({
+    int limit = kPageSize,
+    int offset = 0,
+    int? classId,
+    int? status,
+    String? query,
+  }) async {
     final db = await _dbHelper.database;
+    final parts = <String>[];
+    final args = <Object?>[];
+    _applyFilters(parts, args, classId: classId, status: status, query: query);
     final List<Map<String, dynamic>> maps = await db.query(
       DatabaseConstants.tableStudents,
+      where: parts.isEmpty ? null : parts.join(' AND '),
+      whereArgs: args.isEmpty ? null : args,
+      orderBy: '${DatabaseConstants.colId} DESC',
       limit: limit,
       offset: offset,
-      orderBy: '${DatabaseConstants.colId} DESC',
+    );
+    return List.generate(maps.length, (i) => StudentModel.fromMap(maps[i]));
+  }
+
+  Future<List<StudentModel>> getAllStudents({int? limit, int? offset}) =>
+      getStudentsPage(limit: limit ?? kPageSize, offset: offset ?? 0);
+
+  Future<List<StudentModel>> getStudentsByIds(List<int> ids) async {
+    if (ids.isEmpty) return [];
+    final db = await _dbHelper.database;
+    final placeholders = List.filled(ids.length, '?').join(',');
+    final maps = await db.query(
+      DatabaseConstants.tableStudents,
+      where: '${DatabaseConstants.colId} IN ($placeholders)',
+      whereArgs: ids,
     );
     return List.generate(maps.length, (i) => StudentModel.fromMap(maps[i]));
   }
@@ -44,15 +80,8 @@ class StudentRepository {
     return null;
   }
 
-  Future<List<StudentModel>> getStudentsByClass(int classId) async {
-    final db = await _dbHelper.database;
-    final List<Map<String, dynamic>> maps = await db.query(
-      DatabaseConstants.tableStudents,
-      where: '${DatabaseConstants.colStudentClassId} = ?',
-      whereArgs: [classId],
-    );
-    return List.generate(maps.length, (i) => StudentModel.fromMap(maps[i]));
-  }
+  Future<List<StudentModel>> getStudentsByClass(int classId, {int? limit, int? offset}) =>
+      getStudentsPage(classId: classId, limit: limit ?? kPageSize, offset: offset ?? 0);
 
   Future<int> updateStudent(StudentModel student) async {
     final db = await _dbHelper.database;
@@ -74,13 +103,36 @@ class StudentRepository {
     );
   }
 
-  Future<List<StudentModel>> searchStudents(String query) async {
-    final db = await _dbHelper.database;
-    final List<Map<String, dynamic>> maps = await db.query(
-      DatabaseConstants.tableStudents,
-      where: '${DatabaseConstants.colStudentFirstName} LIKE ? OR ${DatabaseConstants.colStudentAdmissionNo} LIKE ?',
-      whereArgs: ['%$query%', '%$query%'],
-    );
-    return List.generate(maps.length, (i) => StudentModel.fromMap(maps[i]));
+  Future<List<StudentModel>> searchStudents(String query, {int limit = kPageSize, int offset = 0}) =>
+      getStudentsPage(query: query, limit: limit, offset: offset);
+
+  void _applyFilters(
+    List<String> parts,
+    List<Object?> args, {
+    int? classId,
+    int? status,
+    String? query,
+  }) {
+    if (classId != null) {
+      parts.add('${DatabaseConstants.colStudentClassId} = ?');
+      args.add(classId);
+    }
+    if (status != null) {
+      parts.add('${DatabaseConstants.colStatus} = ?');
+      args.add(status);
+    }
+    final trimmed = query?.trim();
+    if (trimmed != null && trimmed.isNotEmpty) {
+      parts.add(
+        '(${DatabaseConstants.colStudentFirstName} LIKE ? OR '
+        '${DatabaseConstants.colStudentLastName} LIKE ? OR '
+        '${DatabaseConstants.colStudentAdmissionNo} LIKE ? OR '
+        '${DatabaseConstants.colStudentRollNo} LIKE ? OR '
+        '${DatabaseConstants.colStudentFatherName} LIKE ? OR '
+        '${DatabaseConstants.colStudentPhone} LIKE ?)',
+      );
+      final q = '%$trimmed%';
+      args.addAll([q, q, q, q, q, q]);
+    }
   }
 }

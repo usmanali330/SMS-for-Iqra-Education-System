@@ -69,12 +69,7 @@ class DashboardScreen extends StatelessWidget {
     final students = context.watch<StudentProvider>().totalStudents;
     final teachers = context.watch<TeacherProvider>().totalTeachers;
     final classes = context.watch<ClassProvider>().totalClasses;
-    final paidFees = context
-        .watch<SchoolFeeProvider>()
-        .fees
-        .where((f) => f.paymentStatus == 'Paid')
-        .fold<double>(0, (sum, f) => sum + f.amount);
-    final revenueM = paidFees / 1000000;
+    final revenueM = context.watch<SchoolFeeProvider>().paidRevenue / 1000000;
 
     return AdaptiveFormGrid(
       crossAxisCount: ResponsiveSize.getGridCrossAxisCount(context),
@@ -95,7 +90,7 @@ class DashboardScreen extends StatelessWidget {
       children: [
         _buildStatCard(context, classes.toDouble(), 'Classes', Icons.book_rounded, AppTheme.primaryBlue),
         _buildStatCard(context, students.toDouble(), 'Total Students', Icons.people_alt_rounded, AppTheme.secondaryIndigo),
-        _buildStatCard(context, context.watch<SchoolFeeProvider>().fees.where((f) => f.paymentStatus != 'Paid').length.toDouble(), 'Pending Fees', Icons.payments_rounded, AppTheme.warning),
+        _buildStatCard(context, context.watch<SchoolFeeProvider>().pendingFeeCount.toDouble(), 'Pending Fees', Icons.payments_rounded, AppTheme.warning),
         _buildStatCard(context, context.watch<NoticeProvider>().notices.length.toDouble(), 'Notices', Icons.announcement_rounded, AppTheme.success),
       ],
     );
@@ -483,9 +478,7 @@ class DashboardScreen extends StatelessWidget {
   }
 
   Widget _buildRemindersCard(BuildContext context) {
-    final pendingFees = context.watch<SchoolFeeProvider>().fees
-        .where((f) => f.paymentStatus != 'Paid')
-        .length;
+    final pendingFees = context.watch<SchoolFeeProvider>().pendingFeeCount;
     final upcomingExams = context.watch<ExamProvider>().exams.take(3).toList();
     final notices = context.watch<NoticeProvider>().notices.take(2).toList();
 

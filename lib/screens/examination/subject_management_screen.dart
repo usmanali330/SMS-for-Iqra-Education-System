@@ -5,6 +5,7 @@ import '../../providers/class_provider.dart';
 import '../../providers/subject_provider.dart';
 import '../../providers/teacher_provider.dart';
 import '../../utils/utils.dart';
+import '../../widgets/pagination_footer.dart';
 import '../../widgets/widgets.dart';
 import '../../themes/app_theme.dart';
 
@@ -69,8 +70,17 @@ class _SubjectManagementScreenState extends State<SubjectManagementScreen> {
               title: 'No subjects',
               message: 'Add subjects to assign them to classes',
             )
-          else
+          else ...[
             _buildSubjectsTable(subjects),
+            PaginationFooter(
+              loadedCount: subjectProvider.subjects.length,
+              totalCount: subjectProvider.totalSubjects,
+              hasMore: subjectProvider.hasMore,
+              isLoadingMore: subjectProvider.isLoadingMore,
+              onLoadMore: subjectProvider.loadMoreSubjects,
+              onRefresh: () => subjectProvider.fetchAllSubjects(refresh: true),
+            ),
+          ],
         ],
       ),
     );

@@ -21,11 +21,26 @@ class SubjectRepository {
     return List.generate(maps.length, (i) => SubjectModel.fromMap(maps[i]));
   }
 
-  Future<List<SubjectModel>> getAllSubjects() async {
+  Future<int> getSubjectCount() async {
     final db = await _dbHelper.database;
-    final List<Map<String, dynamic>> maps = await db.query(DatabaseConstants.tableSubjects);
+    final result = await db.rawQuery(
+      'SELECT COUNT(*) as count FROM ${DatabaseConstants.tableSubjects}',
+    );
+    return Sqflite.firstIntValue(result) ?? 0;
+  }
+
+  Future<List<SubjectModel>> getSubjectsPage({int limit = 25, int offset = 0}) async {
+    final db = await _dbHelper.database;
+    final List<Map<String, dynamic>> maps = await db.query(
+      DatabaseConstants.tableSubjects,
+      orderBy: '${DatabaseConstants.colSubjectName} ASC',
+      limit: limit,
+      offset: offset,
+    );
     return List.generate(maps.length, (i) => SubjectModel.fromMap(maps[i]));
   }
+
+  Future<List<SubjectModel>> getAllSubjects() => getSubjectsPage(limit: 500, offset: 0);
 
   Future<int> updateSubject(SubjectModel subject) async {
     final db = await _dbHelper.database;

@@ -12,10 +12,72 @@ class ClassRepository {
     return await db.insert(DatabaseConstants.tableClasses, data);
   }
 
-  Future<List<ClassModel>> getAllClasses() async {
+  Future<int> getClassCount({String? query}) async {
     final db = await _dbHelper.database;
-    final List<Map<String, dynamic>> maps = await db.query(DatabaseConstants.tableClasses);
+    final trimmed = query?.trim();
+    if (trimmed == null || trimmed.isEmpty) {
+      final result = await db.rawQuery(
+        'SELECT COUNT(*) as count FROM ${DatabaseConstants.tableClasses}',
+      );
+      return Sqflite.firstIntValue(result) ?? 0;
+    }
+    final q = '%$trimmed%';
+    final result = await db.rawQuery(
+      'SELECT COUNT(*) as count FROM ${DatabaseConstants.tableClasses} '
+      'WHERE ${DatabaseConstants.colClassName} LIKE ? OR '
+      '${DatabaseConstants.colClassSection} LIKE ? OR '
+      '${DatabaseConstants.colClassTeacher} LIKE ?',
+      [q, q, q],
+    );
+    return Sqflite.firstIntValue(result) ?? 0;
+  }
+
+  Future<List<ClassModel>> getClassesPage({
+    int limit = 25,
+    int offset = 0,
+    String? query,
+  }) async {
+    final db = await _dbHelper.database;
+    final trimmed = query?.trim();
+    final List<Map<String, dynamic>> maps;
+    if (trimmed == null || trimmed.isEmpty) {
+      maps = await db.query(
+        DatabaseConstants.tableClasses,
+        orderBy: '${DatabaseConstants.colClassName} ASC',
+        limit: limit,
+        offset: offset,
+      );
+    } else {
+      final q = '%$trimmed%';
+      maps = await db.query(
+        DatabaseConstants.tableClasses,
+        where:
+            '${DatabaseConstants.colClassName} LIKE ? OR '
+            '${DatabaseConstants.colClassSection} LIKE ? OR '
+            '${DatabaseConstants.colClassTeacher} LIKE ?',
+        whereArgs: [q, q, q],
+        orderBy: '${DatabaseConstants.colClassName} ASC',
+        limit: limit,
+        offset: offset,
+      );
+    }
     return List.generate(maps.length, (i) => ClassModel.fromMap(maps[i]));
+  }
+
+  Future<List<ClassModel>> getAllClasses() => getClassesPage(limit: 500, offset: 0);
+
+  Future<Map<int, int>> getStudentCountsGrouped() async {
+    final db = await _dbHelper.database;
+    final rows = await db.rawQuery(
+      'SELECT ${DatabaseConstants.colStudentClassId} as class_id, COUNT(*) as count '
+      'FROM ${DatabaseConstants.tableStudents} '
+      'WHERE ${DatabaseConstants.colStudentClassId} IS NOT NULL '
+      'GROUP BY ${DatabaseConstants.colStudentClassId}',
+    );
+    return {
+      for (final row in rows)
+        if (row['class_id'] != null) row['class_id'] as int: row['count'] as int,
+    };
   }
 
   Future<ClassModel?> getClassById(int id) async {

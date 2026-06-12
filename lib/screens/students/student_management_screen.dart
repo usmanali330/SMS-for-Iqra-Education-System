@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -5,6 +7,7 @@ import '../../models/student_model.dart';
 import '../../providers/student_provider.dart';
 import '../../themes/app_theme.dart';
 import '../../utils/utils.dart';
+import '../../widgets/pagination_footer.dart';
 import '../../widgets/widgets.dart';
 
 class StudentManagementScreen extends StatefulWidget {
@@ -20,20 +23,35 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
   String _searchQuery = '';
   int? _selectedClassId;
   int? _statusFilter;
+  Timer? _searchDebounce;
 
   @override
   void initState() {
     super.initState();
-    _searchController.addListener(() {
-      setState(() => _searchQuery = _searchController.text);
-    });
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<StudentProvider>().fetchStudents();
-    });
+    _searchController.addListener(_onSearchChanged);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _fetchStudents());
+  }
+
+  void _onSearchChanged() {
+    setState(() => _searchQuery = _searchController.text);
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 400), _fetchStudents);
+  }
+
+  void _fetchStudents() {
+    context.read<StudentProvider>().fetchStudents(
+      refresh: true,
+      query: _searchQuery,
+      classId: _selectedClassId,
+      statusFilter: _statusFilter,
+      applyFilters: true,
+    );
   }
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
+    _searchController.removeListener(_onSearchChanged);
     _searchController.dispose();
     super.dispose();
   }
@@ -144,11 +162,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<StudentProvider>();
-    final students = provider.filterStudents(
-      _searchQuery,
-      classId: _selectedClassId,
-      statusFilter: _statusFilter,
-    );
+    final students = provider.students;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(AppSpacing.lg),
@@ -159,7 +173,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
             title: 'Students',
             subtitle: provider.isLoading
                 ? 'Loading...'
-                : '${provider.totalStudents} students · ${provider.activeStudents} active',
+                : '${provider.loadedStudents} of ${provider.totalStudents} students · ${provider.activeStudents} active',
           ),
           const SizedBox(height: AppSpacing.lg),
           _buildStats(provider),
@@ -181,8 +195,17 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                 child: CircularProgressIndicator(),
               ),
             )
-          else
+          else ...[
             _buildTable(provider, students),
+            PaginationFooter(
+              loadedCount: provider.loadedStudents,
+              totalCount: provider.totalStudents,
+              hasMore: provider.hasMore,
+              isLoadingMore: provider.isLoadingMore,
+              onLoadMore: provider.loadMoreStudents,
+              onRefresh: _fetchStudents,
+            ),
+          ],
         ],
       ),
     );
@@ -267,7 +290,10 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                       ? '${cls.className} ($section)'
                       : cls.className;
                 },
-                onChanged: (value) => setState(() => _selectedClassId = value),
+                onChanged: (value) {
+                  setState(() => _selectedClassId = value);
+                  _fetchStudents();
+                },
               ),
             ),
             SizedBox(
@@ -280,7 +306,10 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                   if (v == null) return 'All Status';
                   return v == 1 ? 'Active' : 'Inactive';
                 },
-                onChanged: (value) => setState(() => _statusFilter = value),
+                onChanged: (value) {
+                  setState(() => _statusFilter = value);
+                  _fetchStudents();
+                },
               ),
             ),
             PrimaryButton(
@@ -290,7 +319,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
               width: ResponsiveSize.isMobile(context) ? double.infinity : null,
             ),
             OutlinedButton.icon(
-              onPressed: provider.fetchStudents,
+              onPressed: _fetchStudents,
               icon: const Icon(Icons.refresh_rounded),
               label: const Text('Refresh'),
             ),

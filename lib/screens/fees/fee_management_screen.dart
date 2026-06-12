@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -5,6 +7,7 @@ import '../../models/fee_model.dart';
 import '../../providers/fee_provider.dart';
 import '../../themes/app_theme.dart';
 import '../../utils/utils.dart';
+import '../../widgets/pagination_footer.dart';
 import '../../widgets/widgets.dart';
 
 class FeeManagementScreen extends StatefulWidget {
@@ -18,18 +21,34 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
   final _searchController = TextEditingController();
   String _search = '';
   String? _statusFilter;
+  Timer? _searchDebounce;
 
   @override
   void initState() {
     super.initState();
-    _searchController.addListener(() => setState(() => _search = _searchController.text));
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<SchoolFeeProvider>().fetchAllFees();
-    });
+    _searchController.addListener(_onSearchChanged);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _fetchFees());
+  }
+
+  void _onSearchChanged() {
+    setState(() => _search = _searchController.text);
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 400), _fetchFees);
+  }
+
+  void _fetchFees() {
+    context.read<SchoolFeeProvider>().fetchAllFees(
+      refresh: true,
+      query: _search,
+      statusFilter: _statusFilter,
+      applyFilters: true,
+    );
   }
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
+    _searchController.removeListener(_onSearchChanged);
     _searchController.dispose();
     super.dispose();
   }
@@ -70,7 +89,7 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<SchoolFeeProvider>();
-    final fees = provider.filterFees(_search, statusFilter: _statusFilter);
+    final fees = provider.fees;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(AppSpacing.lg),
@@ -79,7 +98,7 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
         children: [
           ModuleHeader(
             title: 'Fees',
-            subtitle: '${provider.fees.length} fee records',
+            subtitle: '${provider.loadedFees} of ${provider.totalFees} fee records',
           ),
           const SizedBox(height: AppSpacing.lg),
           Card(
@@ -104,7 +123,10 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
                       value: _statusFilter,
                       items: const [null, 'Paid', 'Pending', 'Unpaid'],
                       itemLabelBuilder: (v) => v ?? 'All',
-                      onChanged: (v) => setState(() => _statusFilter = v),
+                      onChanged: (v) {
+                        setState(() => _statusFilter = v);
+                        _fetchFees();
+                      },
                     ),
                   ),
                   PrimaryButton(
@@ -113,7 +135,7 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
                     onPressed: () => context.go('/fees/add'),
                   ),
                   OutlinedButton.icon(
-                    onPressed: provider.fetchAllFees,
+                    onPressed: _fetchFees,
                     icon: const Icon(Icons.refresh),
                     label: const Text('Refresh'),
                   ),
@@ -124,8 +146,17 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
           const SizedBox(height: AppSpacing.lg),
           if (provider.isLoading)
             const Center(child: Padding(padding: EdgeInsets.all(32), child: CircularProgressIndicator()))
-          else
+          else ...[
             _table(provider, fees),
+            PaginationFooter(
+              loadedCount: provider.loadedFees,
+              totalCount: provider.totalFees,
+              hasMore: provider.hasMore,
+              isLoadingMore: provider.isLoadingMore,
+              onLoadMore: provider.loadMoreFees,
+              onRefresh: _fetchFees,
+            ),
+          ],
         ],
       ),
     );

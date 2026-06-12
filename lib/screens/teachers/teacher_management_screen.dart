@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -5,6 +7,7 @@ import '../../models/teacher_model.dart';
 import '../../providers/teacher_provider.dart';
 import '../../themes/app_theme.dart';
 import '../../utils/utils.dart';
+import '../../widgets/pagination_footer.dart';
 import '../../widgets/widgets.dart';
 
 class TeacherManagementScreen extends StatefulWidget {
@@ -18,18 +21,34 @@ class _TeacherManagementScreenState extends State<TeacherManagementScreen> {
   final _searchController = TextEditingController();
   String _search = '';
   int? _statusFilter;
+  Timer? _searchDebounce;
 
   @override
   void initState() {
     super.initState();
-    _searchController.addListener(() => setState(() => _search = _searchController.text));
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<TeacherProvider>().fetchTeachers();
-    });
+    _searchController.addListener(_onSearchChanged);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _fetchTeachers());
+  }
+
+  void _onSearchChanged() {
+    setState(() => _search = _searchController.text);
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 400), _fetchTeachers);
+  }
+
+  void _fetchTeachers() {
+    context.read<TeacherProvider>().fetchTeachers(
+      refresh: true,
+      query: _search,
+      statusFilter: _statusFilter,
+      applyFilters: true,
+    );
   }
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
+    _searchController.removeListener(_onSearchChanged);
     _searchController.dispose();
     super.dispose();
   }
@@ -61,7 +80,7 @@ class _TeacherManagementScreenState extends State<TeacherManagementScreen> {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<TeacherProvider>();
-    final teachers = provider.filterTeachers(_search, statusFilter: _statusFilter);
+    final teachers = provider.teachers;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(AppSpacing.lg),
@@ -70,7 +89,8 @@ class _TeacherManagementScreenState extends State<TeacherManagementScreen> {
         children: [
           ModuleHeader(
             title: 'Teachers',
-            subtitle: '${provider.totalTeachers} faculty · ${provider.activeTeachers} active',
+            subtitle:
+                '${provider.loadedTeachers} of ${provider.totalTeachers} faculty · ${provider.activeTeachers} active',
           ),
           const SizedBox(height: AppSpacing.lg),
           Card(
@@ -95,7 +115,10 @@ class _TeacherManagementScreenState extends State<TeacherManagementScreen> {
                       value: _statusFilter,
                       items: const [null, 1, 0],
                       itemLabelBuilder: (v) => v == null ? 'All' : (v == 1 ? 'Active' : 'Inactive'),
-                      onChanged: (v) => setState(() => _statusFilter = v),
+                      onChanged: (v) {
+                        setState(() => _statusFilter = v);
+                        _fetchTeachers();
+                      },
                     ),
                   ),
                   PrimaryButton(
@@ -104,7 +127,7 @@ class _TeacherManagementScreenState extends State<TeacherManagementScreen> {
                     onPressed: () => context.go('/teachers/add'),
                   ),
                   OutlinedButton.icon(
-                    onPressed: provider.fetchTeachers,
+                    onPressed: _fetchTeachers,
                     icon: const Icon(Icons.refresh),
                     label: const Text('Refresh'),
                   ),
@@ -117,8 +140,17 @@ class _TeacherManagementScreenState extends State<TeacherManagementScreen> {
             const Center(child: Padding(padding: EdgeInsets.all(32), child: CircularProgressIndicator()))
           else if (provider.errorMessage != null)
             Text(provider.errorMessage!, style: const TextStyle(color: AppTheme.errorRed))
-          else
+          else ...[
             _table(provider, teachers),
+            PaginationFooter(
+              loadedCount: provider.loadedTeachers,
+              totalCount: provider.totalTeachers,
+              hasMore: provider.hasMore,
+              isLoadingMore: provider.isLoadingMore,
+              onLoadMore: provider.loadMoreTeachers,
+              onRefresh: _fetchTeachers,
+            ),
+          ],
         ],
       ),
     );

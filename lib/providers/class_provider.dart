@@ -1,19 +1,25 @@
 import 'package:flutter/material.dart';
 import '../models/class_model.dart';
 import '../repositories/class_repository.dart';
+import '../utils/pagination.dart';
 
 class ClassProvider with ChangeNotifier {
   final ClassRepository _repository = ClassRepository();
+  final PaginationState _pagination = PaginationState();
 
   List<ClassModel> _classes = [];
   Map<int, int> _studentCounts = {};
   bool _isLoading = false;
   String? _errorMessage;
+  String _query = '';
 
   List<ClassModel> get classes => _classes;
   bool get isLoading => _isLoading;
+  bool get isLoadingMore => _pagination.isLoadingMore;
+  bool get hasMore => _pagination.hasMore;
   String? get errorMessage => _errorMessage;
-  int get totalClasses => _classes.length;
+  int get totalClasses => _pagination.totalCount;
+  int get loadedClasses => _pagination.loadedCount;
 
   int studentCountFor(int? classId) =>
       classId == null ? 0 : (_studentCounts[classId] ?? 0);
@@ -25,23 +31,67 @@ class ClassProvider with ChangeNotifier {
         : classModel.className;
   }
 
-  Future<void> fetchClasses() async {
-    _isLoading = true;
+  Future<void> fetchSummary() async {
+    try {
+      _pagination.setTotal(await _repository.getClassCount());
+      notifyListeners();
+    } catch (e) {
+      _errorMessage = 'Failed to load class summary: $e';
+      notifyListeners();
+    }
+  }
+
+  Future<void> fetchClasses({
+    bool refresh = true,
+    String? query,
+    bool applyFilters = false,
+  }) async {
+    if (applyFilters || refresh) {
+      if (query != null) _query = query;
+    }
+    if (refresh) {
+      _isLoading = true;
+      _pagination.reset();
+      _classes = [];
+    }
     _errorMessage = null;
     notifyListeners();
     try {
-      _classes = await _repository.getAllClasses();
-      _studentCounts = {};
-      for (final cls in _classes) {
-        if (cls.id != null) {
-          _studentCounts[cls.id!] =
-              await _repository.getStudentCountByClass(cls.id!);
-        }
-      }
+      final page = await _repository.getClassesPage(
+        limit: kPageSize,
+        offset: _pagination.loadedCount,
+        query: _query.isEmpty ? null : _query,
+      );
+      _classes = refresh ? page : [..._classes, ...page];
+      _pagination.appendPage(page.length);
+      _pagination.setTotal(
+        await _repository.getClassCount(query: _query.isEmpty ? null : _query),
+      );
+      _studentCounts = await _repository.getStudentCountsGrouped();
     } catch (e) {
       _errorMessage = 'Failed to fetch classes: $e';
     } finally {
       _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> loadMoreClasses() async {
+    if (_isLoading || _pagination.isLoadingMore || !_pagination.hasMore) return;
+    _pagination.isLoadingMore = true;
+    notifyListeners();
+    try {
+      final page = await _repository.getClassesPage(
+        limit: kPageSize,
+        offset: _pagination.loadedCount,
+        query: _query.isEmpty ? null : _query,
+      );
+      _classes = [..._classes, ...page];
+      _pagination.appendPage(page.length);
+    } catch (e) {
+      _errorMessage = 'Failed to load more classes: $e';
+    } finally {
+      _pagination.isLoadingMore = false;
       notifyListeners();
     }
   }
@@ -66,7 +116,7 @@ class ClassProvider with ChangeNotifier {
       } else {
         await _repository.insertClass(classModel);
       }
-      await fetchClasses();
+      await fetchClasses(refresh: true, query: _query);
       return true;
     } catch (e) {
       _errorMessage = 'Failed to save class: $e';
@@ -83,7 +133,7 @@ class ClassProvider with ChangeNotifier {
     notifyListeners();
     try {
       await _repository.deleteClass(id);
-      await fetchClasses();
+      await fetchClasses(refresh: true, query: _query);
       return true;
     } catch (e) {
       _errorMessage = 'Failed to delete class: $e';
@@ -94,17 +144,5 @@ class ClassProvider with ChangeNotifier {
     }
   }
 
-  List<ClassModel> filterClasses(String query) {
-    final trimmed = query.trim().toLowerCase();
-    if (trimmed.isEmpty) return _classes;
-    return _classes
-        .where(
-          (c) =>
-              c.className.toLowerCase().contains(trimmed) ||
-              (c.section?.toLowerCase().contains(trimmed) ?? false) ||
-              (c.classTeacher?.toLowerCase().contains(trimmed) ?? false) ||
-              (c.roomNo?.toLowerCase().contains(trimmed) ?? false),
-        )
-        .toList();
-  }
+  List<ClassModel> filterClasses(String query) => _classes;
 }

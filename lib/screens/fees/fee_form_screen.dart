@@ -37,9 +37,7 @@ class _FeeFormScreenState extends State<FeeFormScreen> {
 
   Future<void> _load() async {
     final studentProvider = context.read<StudentProvider>();
-    if (studentProvider.students.isEmpty) {
-      await studentProvider.fetchStudents();
-    }
+    await studentProvider.loadStudentsForPicker();
     if (widget.isEdit) {
       final fee = await FeeRepository().getFeeById(widget.feeId!);
       if (fee != null && mounted) {
@@ -94,7 +92,7 @@ class _FeeFormScreenState extends State<FeeFormScreen> {
   @override
   Widget build(BuildContext context) {
     if (_init || _loading) return const LoadingWidget();
-    final students = context.watch<StudentProvider>().students;
+    final students = context.watch<StudentProvider>().pickerStudents;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(AppSpacing.lg),

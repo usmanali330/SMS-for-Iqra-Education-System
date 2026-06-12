@@ -1,33 +1,103 @@
 import 'package:flutter/material.dart';
 import '../models/teacher_model.dart';
 import '../repositories/teacher_repository.dart';
+import '../utils/pagination.dart';
 
 class TeacherProvider with ChangeNotifier {
   final TeacherRepository _repository = TeacherRepository();
+  final PaginationState _pagination = PaginationState();
 
   List<TeacherModel> _teachers = [];
   bool _isLoading = false;
   String? _errorMessage;
+  int _activeCount = 0;
+
+  String _query = '';
+  int? _statusFilter;
 
   List<TeacherModel> get teachers => _teachers;
   bool get isLoading => _isLoading;
+  bool get isLoadingMore => _pagination.isLoadingMore;
+  bool get hasMore => _pagination.hasMore;
   String? get errorMessage => _errorMessage;
-  int get totalTeachers => _teachers.length;
-  int get activeTeachers => _teachers.where((t) => t.status == 1).length;
+  int get totalTeachers => _pagination.totalCount;
+  int get loadedTeachers => _pagination.loadedCount;
+  int get activeTeachers => _activeCount;
 
   String statusLabel(TeacherModel teacher) =>
       teacher.status == 1 ? 'Active' : 'Inactive';
 
-  Future<void> fetchTeachers() async {
-    _isLoading = true;
+  Future<void> fetchSummary() async {
+    try {
+      _pagination.setTotal(await _repository.getTeacherCount());
+      _activeCount = await _repository.getActiveTeacherCount();
+      notifyListeners();
+    } catch (e) {
+      _errorMessage = 'Failed to load teacher summary: $e';
+      notifyListeners();
+    }
+  }
+
+  Future<void> fetchTeachers({
+    bool refresh = true,
+    String? query,
+    int? statusFilter,
+    bool applyFilters = false,
+  }) async {
+    if (applyFilters || refresh) {
+      if (query != null) _query = query;
+      _statusFilter = statusFilter;
+    }
+
+    if (refresh) {
+      _isLoading = true;
+      _pagination.reset();
+      _teachers = [];
+    }
     _errorMessage = null;
     notifyListeners();
+
     try {
-      _teachers = await _repository.getAllTeachers();
+      final page = await _repository.getTeachersPage(
+        limit: kPageSize,
+        offset: _pagination.loadedCount,
+        status: _statusFilter,
+        query: _query.isEmpty ? null : _query,
+      );
+      _teachers = refresh ? page : [..._teachers, ...page];
+      _pagination.appendPage(page.length);
+      _pagination.setTotal(
+        await _repository.getTeacherCount(
+          status: _statusFilter,
+          query: _query.isEmpty ? null : _query,
+        ),
+      );
+      _activeCount = await _repository.getActiveTeacherCount();
     } catch (e) {
       _errorMessage = 'Failed to fetch teachers: $e';
     } finally {
       _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> loadMoreTeachers() async {
+    if (_isLoading || _pagination.isLoadingMore || !_pagination.hasMore) return;
+    _pagination.isLoadingMore = true;
+    notifyListeners();
+    try {
+      final page = await _repository.getTeachersPage(
+        limit: kPageSize,
+        offset: _pagination.loadedCount,
+        status: _statusFilter,
+        query: _query.isEmpty ? null : _query,
+      );
+      _teachers = [..._teachers, ...page];
+      _pagination.appendPage(page.length);
+    } catch (e) {
+      _errorMessage = 'Failed to load more teachers: $e';
+    } finally {
+      _pagination.isLoadingMore = false;
       notifyListeners();
     }
   }
@@ -52,7 +122,7 @@ class TeacherProvider with ChangeNotifier {
       } else {
         await _repository.insertTeacher(teacher);
       }
-      await fetchTeachers();
+      await fetchTeachers(refresh: true, query: _query, statusFilter: _statusFilter);
       return true;
     } catch (e) {
       _errorMessage = 'Failed to save teacher: $e';
@@ -69,7 +139,7 @@ class TeacherProvider with ChangeNotifier {
     notifyListeners();
     try {
       await _repository.deleteTeacher(id);
-      await fetchTeachers();
+      await fetchTeachers(refresh: true, query: _query, statusFilter: _statusFilter);
       return true;
     } catch (e) {
       _errorMessage = 'Failed to delete teacher: $e';
@@ -80,22 +150,5 @@ class TeacherProvider with ChangeNotifier {
     }
   }
 
-  List<TeacherModel> filterTeachers(String query, {int? statusFilter}) {
-    Iterable<TeacherModel> results = _teachers;
-    if (statusFilter != null) {
-      results = results.where((t) => t.status == statusFilter);
-    }
-    final trimmed = query.trim().toLowerCase();
-    if (trimmed.isEmpty) return results.toList();
-    return results
-        .where(
-          (t) =>
-              t.name.toLowerCase().contains(trimmed) ||
-              (t.teacherId?.toLowerCase().contains(trimmed) ?? false) ||
-              (t.employeeId?.toLowerCase().contains(trimmed) ?? false) ||
-              (t.email?.toLowerCase().contains(trimmed) ?? false) ||
-              (t.designation?.toLowerCase().contains(trimmed) ?? false),
-        )
-        .toList();
-  }
+  List<TeacherModel> filterTeachers(String query, {int? statusFilter}) => _teachers;
 }

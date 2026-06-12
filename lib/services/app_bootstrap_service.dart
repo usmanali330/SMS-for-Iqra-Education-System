@@ -13,21 +13,22 @@ import '../providers/subject_provider.dart';
 import '../providers/teacher_provider.dart';
 import '../providers/timetable_provider.dart';
 import '../repositories/settings_repository.dart';
+import '../repositories/student_repository.dart';
 import 'model_mappers.dart';
 
-/// Loads all SQLite-backed data into registered providers.
+/// Loads summary counts and lightweight data on startup (no full table scans).
 class AppBootstrapService {
   static Future<void> loadCoreData(BuildContext context) async {
     await Future.wait([
-      context.read<StudentProvider>().fetchStudents(),
-      context.read<TeacherProvider>().fetchTeachers(),
+      context.read<StudentProvider>().fetchSummary(),
+      context.read<TeacherProvider>().fetchSummary(),
       context.read<ClassProvider>().fetchClasses(),
-      context.read<SchoolFeeProvider>().fetchAllFees(),
-      context.read<ExamProvider>().fetchExams(),
-      context.read<NoticeProvider>().fetchNotices(),
-      context.read<SubjectProvider>().fetchAllSubjects(),
-      context.read<TimetableProvider>().fetchAllTimetable(),
-      context.read<NotificationProvider>().fetchAllNotifications(),
+      context.read<SchoolFeeProvider>().fetchSummary(),
+      context.read<ExamProvider>().fetchSummary(),
+      context.read<NoticeProvider>().fetchNotices(refresh: true),
+      context.read<SubjectProvider>().fetchSummary(),
+      context.read<NotificationProvider>().fetchSummary(),
+      context.read<StudentProvider>().fetchStudents(refresh: true),
       _loadSettings(context),
     ]);
   }
@@ -50,13 +51,10 @@ class AppBootstrapService {
     switch (user.role) {
       case 'Student':
         await _hydrateStudentPortal(context, user);
-        break;
       case 'Parent':
-        _hydrateParentPortal(context);
-        break;
+        await _hydrateParentPortal(context);
       case 'Teacher':
-        _hydrateTeacherPortal(context);
-        break;
+        await _hydrateTeacherPortal(context);
       default:
         _hydrateAdminPortal(context);
     }
@@ -65,10 +63,9 @@ class AppBootstrapService {
   static void _hydrateAdminPortal(BuildContext context) {
     final classProvider = context.read<ClassProvider>();
     final studentProvider = context.read<StudentProvider>();
-    final students = studentProvider.students;
     context.read<AdminProvider>()
       ..setStudents(
-        students
+        studentProvider.students
             .map((s) => s.toPortalStudent(classLabel: studentProvider.classLabel(s)))
             .toList(),
       )
@@ -88,13 +85,18 @@ class AppBootstrapService {
   static Future<void> _hydrateStudentPortal(BuildContext context, User user) async {
     final studentProvider = context.read<StudentProvider>();
     final portal = context.read<StudentPortalProvider>();
-    final students = studentProvider.students;
-    if (students.isEmpty) return;
+    final repo = StudentRepository();
 
-    final student = students.firstWhere(
-      (s) => s.id.toString() == user.id || s.studentId == user.username,
-      orElse: () => students.first,
-    );
+    final bySearch = await repo.searchStudents(user.username ?? '', limit: 5);
+    final student = bySearch.isNotEmpty
+        ? bySearch.firstWhere(
+            (s) => s.id.toString() == user.id || s.studentId == user.username,
+            orElse: () => bySearch.first,
+          )
+        : (studentProvider.students.isNotEmpty ? studentProvider.students.first : null);
+
+    if (student == null) return;
+
     portal.setCurrentStudent(
       student.toPortalStudent(classLabel: studentProvider.classLabel(student)),
     );
@@ -108,25 +110,23 @@ class AppBootstrapService {
     }
   }
 
-  static void _hydrateParentPortal(BuildContext context) {
+  static Future<void> _hydrateParentPortal(BuildContext context) async {
     final studentProvider = context.read<StudentProvider>();
-    final students = studentProvider.students;
-    if (students.isNotEmpty) {
+    final children = await StudentRepository().getStudentsPage(limit: 3, offset: 0);
+    if (children.isNotEmpty) {
       context.read<ParentPortalProvider>().setChildren(
-        students
-            .take(3)
+        children
             .map((s) => s.toPortalStudent(classLabel: studentProvider.classLabel(s)))
             .toList(),
       );
     }
   }
 
-  static void _hydrateTeacherPortal(BuildContext context) {
+  static Future<void> _hydrateTeacherPortal(BuildContext context) async {
     final studentProvider = context.read<StudentProvider>();
-    final students = studentProvider.students;
+    final students = await StudentRepository().getStudentsPage(limit: 30, offset: 0);
     context.read<TeacherPortalProvider>().setMyStudents(
       students
-          .take(30)
           .map((s) => s.toPortalStudent(classLabel: studentProvider.classLabel(s)))
           .toList(),
     );
