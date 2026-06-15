@@ -6,9 +6,13 @@ import 'database_seeder.dart';
 
 /// Enhanced seeder with idempotent seeding and FK-safe table clearing.
 class DatabaseSeederEnhanced {
-  static Future<void> seed(Database db, {bool skipIfPopulated = true}) async {
-    if (skipIfPopulated && await _isPopulated(db)) {
+  static Future<void> seed(Database db, {bool force = false}) async {
+    if (!force && await _isPopulated(db)) {
       return;
+    }
+
+    if (force) {
+      await clearDatabase(db);
     }
 
     await DatabaseSeeder.seed(db);
@@ -34,6 +38,9 @@ class DatabaseSeederEnhanced {
         DatabaseConstants.tableMarks,
         DatabaseConstants.tableAttendance,
         DatabaseConstants.tableTimetable,
+        DatabaseConstants.tableDateSheets,
+        DatabaseConstants.tableGrades,
+        DatabaseConstants.tableExamEligibility,
         DatabaseConstants.tableWarningLetters,
         DatabaseConstants.tablePayments,
         DatabaseConstants.tableSalaryPayouts,

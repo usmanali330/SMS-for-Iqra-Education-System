@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 class SettingsModel {
   final int? id;
@@ -6,8 +7,14 @@ class SettingsModel {
   final String? schoolAddress;
   final String? schoolPhone;
   final String? schoolEmail;
+  final String? schoolWebsite;
   final String? principalName;
+  final String? schoolMotto;
+  final String? registrationNo;
+  final String? academicSession;
   final String? logoPath;
+  final String? stampPath;
+  final int? examPassPercentage;
 
   SettingsModel({
     this.id,
@@ -15,8 +22,14 @@ class SettingsModel {
     this.schoolAddress,
     this.schoolPhone,
     this.schoolEmail,
+    this.schoolWebsite,
     this.principalName,
+    this.schoolMotto,
+    this.registrationNo,
+    this.academicSession,
     this.logoPath,
+    this.stampPath,
+    this.examPassPercentage,
   });
 
   SettingsModel copyWith({
@@ -25,8 +38,14 @@ class SettingsModel {
     String? schoolAddress,
     String? schoolPhone,
     String? schoolEmail,
+    String? schoolWebsite,
     String? principalName,
+    String? schoolMotto,
+    String? registrationNo,
+    String? academicSession,
     String? logoPath,
+    String? stampPath,
+    int? examPassPercentage,
   }) {
     return SettingsModel(
       id: id ?? this.id,
@@ -34,8 +53,14 @@ class SettingsModel {
       schoolAddress: schoolAddress ?? this.schoolAddress,
       schoolPhone: schoolPhone ?? this.schoolPhone,
       schoolEmail: schoolEmail ?? this.schoolEmail,
+      schoolWebsite: schoolWebsite ?? this.schoolWebsite,
       principalName: principalName ?? this.principalName,
+      schoolMotto: schoolMotto ?? this.schoolMotto,
+      registrationNo: registrationNo ?? this.registrationNo,
+      academicSession: academicSession ?? this.academicSession,
       logoPath: logoPath ?? this.logoPath,
+      stampPath: stampPath ?? this.stampPath,
+      examPassPercentage: examPassPercentage ?? this.examPassPercentage,
     );
   }
 
@@ -46,8 +71,14 @@ class SettingsModel {
       'school_address': schoolAddress,
       'school_phone': schoolPhone,
       'school_email': schoolEmail,
+      'school_website': schoolWebsite,
       'principal_name': principalName,
+      'school_motto': schoolMotto,
+      'registration_no': registrationNo,
+      'academic_session': academicSession,
       'logo_path': logoPath,
+      'stamp_path': stampPath,
+      'exam_pass_percentage': examPassPercentage,
     };
   }
 
@@ -58,8 +89,14 @@ class SettingsModel {
       schoolAddress: map['school_address'],
       schoolPhone: map['school_phone'],
       schoolEmail: map['school_email'],
+      schoolWebsite: map['school_website'],
       principalName: map['principal_name'],
+      schoolMotto: map['school_motto'],
+      registrationNo: map['registration_no'],
+      academicSession: map['academic_session'],
       logoPath: map['logo_path'],
+      stampPath: map['stamp_path'],
+      examPassPercentage: map['exam_pass_percentage'],
     );
   }
 

@@ -7,8 +7,7 @@ import '../providers/class_provider.dart';
 import '../providers/exam_provider.dart';
 import '../providers/fee_provider.dart';
 import '../providers/notice_provider.dart';
-import '../providers/notification_provider.dart';
-import '../providers/providers.dart' hide FeeProvider, NotificationProvider, NoticeProvider, TimetableProvider;
+import '../providers/providers.dart' hide FeeProvider, NoticeProvider, TimetableProvider;
 import '../providers/student_provider.dart';
 import '../providers/subject_provider.dart';
 import '../providers/teacher_provider.dart';
@@ -16,11 +15,13 @@ import '../providers/timetable_provider.dart';
 import '../repositories/settings_repository.dart';
 import '../repositories/student_repository.dart';
 import 'model_mappers.dart';
+import '../services/model_mappers.dart';
+
 
 /// Loads summary counts and lightweight data on startup (no full table scans).
 class AppBootstrapService {
   static Future<void> loadCoreData(BuildContext context) async {
-    await Future.wait([
+    final futures = <Future>[
       context.read<StudentProvider>().fetchSummary(),
       context.read<TeacherProvider>().fetchSummary(),
       context.read<ClassProvider>().fetchClasses(),
@@ -32,13 +33,14 @@ class AppBootstrapService {
       context.read<NotificationProvider>().fetchSummary(),
       context.read<StudentProvider>().fetchStudents(refresh: true),
       _loadSettings(context),
-    ]);
+    ];
+    await Future.wait(futures);
   }
 
   static Future<void> _loadSettings(BuildContext context) async {
     final settings = await SettingsRepository().getSettings();
     if (settings != null && context.mounted) {
-      context.read<SchoolSettingsProvider>().setSettings(settings.toPortalSettings());
+      context.read<SchoolSettingsProvider>().setSettings(settings);
     }
   }
 

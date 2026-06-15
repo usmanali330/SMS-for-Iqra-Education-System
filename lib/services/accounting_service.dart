@@ -75,7 +75,10 @@ class AccountingService {
     final updatedFeeIds = <int>[];
 
     try {
-      await (await _dbHelper.database).transaction((txn) async {
+      final db = await _dbHelper.database;
+      if (db == null) return PaymentRecordResult(success: false, message: 'Database not available on Web');
+
+      await db.transaction((txn) async {
         final paidSoFar = await _paymentRepository.getPaidAmountForFee(fee.id!, executor: txn);
         final balance = fee.amount - paidSoFar;
         if (balance <= 0) {
@@ -289,7 +292,8 @@ class AccountingService {
     required double overdueAmount,
   }) async {
     final db = await _dbHelper.database;
-    return db.insert(DatabaseConstants.tableWarningLetters, {
+    if (db == null) return 0;
+    return db!.insert(DatabaseConstants.tableWarningLetters, {
       DatabaseConstants.colWarningStudentId: studentId,
       DatabaseConstants.colWarningSubject: subject,
       DatabaseConstants.colWarningContent: content,
@@ -358,7 +362,8 @@ class AccountingService {
 
   Future<void> syncStudentFeeStatusForId(int studentId) async {
     final db = await _dbHelper.database;
-    await db.transaction((txn) => _syncStudentFeeStatus(txn, studentId));
+    if (db == null) return;
+    await db!.transaction((txn) => _syncStudentFeeStatus(txn, studentId));
   }
 
   Future<List<FeeModel>> _getPendingFeesForStudent(Transaction txn, int studentId) async {

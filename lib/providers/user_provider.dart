@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../models/user_model.dart';
 import '../repositories/user_repository.dart';
+import 'providers.dart';
+import 'student_provider.dart';
 
 class UserProvider with ChangeNotifier {
   final UserRepository _repository = UserRepository();
@@ -33,8 +36,25 @@ class UserProvider with ChangeNotifier {
     }
   }
 
-  void logout() {
+  void logout(BuildContext context) {
     _currentUser = null;
+    
+    // Clear all providers to prevent data leakage
+    context.read<ExaminationProvider>().clear();
+    context.read<ReminderProvider>().clear();
+    context.read<TransportProvider>().clear();
+    context.read<LibraryProvider>().clear();
+    context.read<SchoolSettingsProvider>().clear();
+    context.read<AdminProvider>().clear();
+    context.read<TeacherPortalProvider>().clear();
+    context.read<StudentPortalProvider>().clear();
+    context.read<ParentPortalProvider>().clear();
+    context.read<NotificationProvider>().clear();
+    context.read<StudentProvider>().clear();
+    
+    // Core providers (if they have clear methods)
+    // Note: Some might need additional auditing if they handle sensitive data
+
     notifyListeners();
   }
 

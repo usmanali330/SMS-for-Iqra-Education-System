@@ -1,8 +1,21 @@
 import 'dart:typed_data';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../models/models.dart';
 import '../repositories/user_repository.dart';
+import '../repositories/settings_repository.dart';
+import '../repositories/reminder_repository.dart';
+import '../services/model_mappers.dart';
+import 'notification_provider.dart';
+import 'notice_provider.dart';
+import 'timetable_provider.dart';
+
+export 'notification_provider.dart';
+export 'notice_provider.dart';
+export 'timetable_provider.dart';
+
 
 // Theme Provider
 class ThemeProvider extends ChangeNotifier {
@@ -38,9 +51,30 @@ class UserProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  void logout() {
+  void logout(BuildContext context) {
     _currentUser = null;
     _error = null;
+    
+    // Clear all providers to prevent data leakage
+    context.read<ExaminationProvider>().clear();
+    context.read<ReminderProvider>().clear();
+    context.read<TransportProvider>().clear();
+    context.read<LibraryProvider>().clear();
+    context.read<SchoolSettingsProvider>().clear();
+    context.read<AdminProvider>().clear();
+    context.read<TeacherPortalProvider>().clear();
+    context.read<StudentPortalProvider>().clear();
+    context.read<ParentPortalProvider>().clear();
+    context.read<NotificationProvider>().clear();
+    
+    // Additional specialized providers
+    try {
+      context.read<TimetableProvider>().clear();
+      context.read<NoticeProvider>().clear();
+    } catch (e) {
+      debugPrint('Error clearing specialized providers: $e');
+    }
+
     notifyListeners();
   }
 
@@ -131,72 +165,104 @@ class ExaminationProvider extends ChangeNotifier {
     _error = error;
     notifyListeners();
   }
-}
 
-// Notification Provider
-class NotificationProvider extends ChangeNotifier {
-  List<AppNotification> _notifications = [];
-  bool _isLoading = false;
-  String? _error;
-
-  List<AppNotification> get notifications => _notifications;
-  bool get isLoading => _isLoading;
-  String? get error => _error;
-
-  void setNotifications(List<AppNotification> notifications) {
-    _notifications = notifications;
+  void clear() {
+    _examinations = [];
+    _isLoading = false;
     _error = null;
     notifyListeners();
   }
-
-  void addNotification(AppNotification notification) {
-    _notifications.insert(0, notification);
-    notifyListeners();
-  }
-
-  void setLoading(bool loading) {
-    _isLoading = loading;
-    notifyListeners();
-  }
-
-  void setError(String? error) {
-    _error = error;
-    notifyListeners();
-  }
 }
+
+
 
 // Reminder Provider
 class ReminderProvider extends ChangeNotifier {
+  final ReminderRepository _repository = ReminderRepository();
   List<Reminder> _reminders = [];
   bool _isLoading = false;
   String? _error;
 
   List<Reminder> get reminders => _reminders;
+  List<Reminder> get pendingReminders => _reminders.where((r) => !r.isCompleted).toList();
   bool get isLoading => _isLoading;
   String? get error => _error;
 
-  void setReminders(List<Reminder> reminders) {
-    _reminders = reminders;
+  Future<void> loadReminders({String? userId, bool? isCompleted}) async {
+    _isLoading = true;
     _error = null;
     notifyListeners();
-  }
 
-  void addReminder(Reminder reminder) {
-    _reminders.insert(0, reminder);
-    notifyListeners();
-  }
-
-  void updateReminder(Reminder reminder) {
-    final index = _reminders.indexWhere((r) => r.id == reminder.id);
-    if (index != -1) {
-      _reminders[index] = reminder;
+    try {
+      _reminders = await _repository.getReminders(userId: userId, isCompleted: isCompleted);
+    } catch (e) {
+      _error = e.toString();
+    } finally {
+      _isLoading = false;
       notifyListeners();
     }
   }
 
-  void deleteReminder(String id) {
-    _reminders.removeWhere((r) => r.id == id);
-    notifyListeners();
+  Future<void> addReminder(Reminder reminder) async {
+    try {
+      await _repository.insertReminder(reminder);
+      _reminders.insert(0, reminder);
+      notifyListeners();
+    } catch (e) {
+      _error = e.toString();
+      notifyListeners();
+    }
+  }
+
+  Future<void> updateReminder(Reminder reminder) async {
+    try {
+      await _repository.updateReminder(reminder);
+      final index = _reminders.indexWhere((r) => r.id == reminder.id);
+      if (index != -1) {
+        _reminders[index] = reminder;
+        notifyListeners();
+      }
+    } catch (e) {
+      _error = e.toString();
+      notifyListeners();
+    }
+  }
+
+  Future<void> markAsCompleted(String id) async {
+    try {
+      await _repository.markAsCompleted(id);
+      final index = _reminders.indexWhere((r) => r.id == id);
+      if (index != -1) {
+        final r = _reminders[index];
+        _reminders[index] = Reminder(
+          id: r.id,
+          title: r.title,
+          description: r.description,
+          reminderDate: r.reminderDate,
+          reminderTime: r.reminderTime,
+          reminderType: r.reminderType,
+          priority: r.priority,
+          assignedUser: r.assignedUser,
+          isCompleted: true,
+          createdAt: r.createdAt,
+        );
+        notifyListeners();
+      }
+    } catch (e) {
+      _error = e.toString();
+      notifyListeners();
+    }
+  }
+
+  Future<void> deleteReminder(String id) async {
+    try {
+      await _repository.deleteReminder(id);
+      _reminders.removeWhere((r) => r.id == id);
+      notifyListeners();
+    } catch (e) {
+      _error = e.toString();
+      notifyListeners();
+    }
   }
 
   void setLoading(bool loading) {
@@ -206,6 +272,13 @@ class ReminderProvider extends ChangeNotifier {
 
   void setError(String? error) {
     _error = error;
+    notifyListeners();
+  }
+
+  void clear() {
+    _reminders = [];
+    _isLoading = false;
+    _error = null;
     notifyListeners();
   }
 }
@@ -251,6 +324,13 @@ class TransportProvider extends ChangeNotifier {
 
   void setError(String? error) {
     _error = error;
+    notifyListeners();
+  }
+
+  void clear() {
+    _routes = [];
+    _isLoading = false;
+    _error = null;
     notifyListeners();
   }
 }
@@ -310,70 +390,107 @@ class LibraryProvider extends ChangeNotifier {
     _error = error;
     notifyListeners();
   }
-}
 
-// Timetable Provider
-class TimetableProvider extends ChangeNotifier {
-  List<TimetableEntry> _entries = [];
-  List<String> _classes = ['Class A', 'Class B', 'Class C', 'Class D'];
-  bool _isLoading = false;
-  String? _error;
-
-  List<TimetableEntry> get entries => _entries;
-  List<String> get classes => _classes;
-  bool get isLoading => _isLoading;
-  String? get error => _error;
-
-  void setEntries(List<TimetableEntry> entries) {
-    _entries = entries;
+  void clear() {
+    _books = [];
+    _issues = [];
+    _isLoading = false;
     _error = null;
-    notifyListeners();
-  }
-
-  void addEntry(TimetableEntry entry) {
-    _entries.add(entry);
-    notifyListeners();
-  }
-
-  void updateEntry(TimetableEntry entry) {
-    final index = _entries.indexWhere((e) => e.id == entry.id);
-    if (index != -1) {
-      _entries[index] = entry;
-      notifyListeners();
-    }
-  }
-
-  void setClasses(List<String> classes) {
-    _classes = classes;
-    notifyListeners();
-  }
-
-  void setLoading(bool loading) {
-    _isLoading = loading;
-    notifyListeners();
-  }
-
-  void setError(String? error) {
-    _error = error;
     notifyListeners();
   }
 }
 
 // School Settings Provider
 class SchoolSettingsProvider extends ChangeNotifier {
+  final SettingsRepository _repository = SettingsRepository();
   SchoolSettings? _settings;
   Uint8List? _schoolLogoBytes;
+  Uint8List? _schoolStampBytes;
   bool _isLoading = false;
   String? _error;
 
   SchoolSettings? get settings => _settings;
   Uint8List? get schoolLogoBytes => _schoolLogoBytes;
+  Uint8List? get schoolStampBytes => _schoolStampBytes;
   bool get isLoading => _isLoading;
   String? get error => _error;
 
+  String get schoolName => _settings?.schoolName ?? 'School ERP';
+  String get schoolAddress => _settings?.schoolAddress ?? '';
+  String get schoolMotto => _settings?.schoolMotto ?? '';
+  String get schoolPhone => _settings?.schoolPhone ?? '';
+  String get schoolEmail => _settings?.schoolEmail ?? '';
+  String get schoolWebsite => _settings?.schoolWebsite ?? '';
+  String get principalName => _settings?.principalName ?? '';
+  String get registrationNo => _settings?.registrationNo ?? '';
+  String get academicSession => _settings?.academicSession ?? '';
+  int get examPassPercentage => _settings?.examPassPercentage ?? 40;
+
+  Future<void> loadSettings() async {
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+
+    try {
+      _settings = await _repository.getSettings();
+      if (_settings != null) {
+        if (_settings!.logoPath != null && _settings!.logoPath!.isNotEmpty) {
+          final file = File(_settings!.logoPath!);
+          if (await file.exists()) {
+            _schoolLogoBytes = await file.readAsBytes();
+          }
+        }
+        if (_settings!.stampPath != null && _settings!.stampPath!.isNotEmpty) {
+          final file = File(_settings!.stampPath!);
+          if (await file.exists()) {
+            _schoolStampBytes = await file.readAsBytes();
+          }
+        }
+      }
+    } catch (e) {
+      _error = e.toString();
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> saveSettings(SchoolSettings settings) async {
+    _isLoading = true;
+    notifyListeners();
+
+    try {
+      await _repository.updateSettings(settings);
+      _settings = settings;
+      
+      // Reload bytes if paths changed
+      if (settings.logoPath != null && settings.logoPath!.isNotEmpty) {
+        final file = File(settings.logoPath!);
+        if (await file.exists()) {
+          _schoolLogoBytes = await file.readAsBytes();
+        }
+      } else {
+        _schoolLogoBytes = settings.logoBytes;
+      }
+
+      if (settings.stampPath != null && settings.stampPath!.isNotEmpty) {
+        final file = File(settings.stampPath!);
+        if (await file.exists()) {
+          _schoolStampBytes = await file.readAsBytes();
+        }
+      } else {
+        _schoolStampBytes = settings.stampBytes;
+      }
+    } catch (e) {
+      _error = e.toString();
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
   void setSettings(SchoolSettings settings) {
     _settings = settings;
-    _error = null;
     notifyListeners();
   }
 
@@ -384,6 +501,17 @@ class SchoolSettingsProvider extends ChangeNotifier {
 
   void updateSchoolLogoBytes(Uint8List? bytes) {
     _schoolLogoBytes = bytes;
+    if (_settings != null) {
+      _settings = _settings!.copyWith(logoBytes: bytes);
+    }
+    notifyListeners();
+  }
+
+  void updateSchoolStampBytes(Uint8List? bytes) {
+    _schoolStampBytes = bytes;
+    if (_settings != null) {
+      _settings = _settings!.copyWith(stampBytes: bytes);
+    }
     notifyListeners();
   }
 
@@ -394,6 +522,15 @@ class SchoolSettingsProvider extends ChangeNotifier {
 
   void setError(String? error) {
     _error = error;
+    notifyListeners();
+  }
+
+  void clear() {
+    _settings = null;
+    _schoolLogoBytes = null;
+    _schoolStampBytes = null;
+    _isLoading = false;
+    _error = null;
     notifyListeners();
   }
 }
@@ -547,6 +684,17 @@ class AdminProvider extends ChangeNotifier {
     _error = error;
     notifyListeners();
   }
+
+  void clear() {
+    _students = [];
+    _teachers = [];
+    _parents = [];
+    _classes = [];
+    _subjects = [];
+    _isLoading = false;
+    _error = null;
+    notifyListeners();
+  }
 }
 
 // Teacher Portal Provider
@@ -639,6 +787,17 @@ class TeacherPortalProvider extends ChangeNotifier {
     _error = error;
     notifyListeners();
   }
+
+  void clear() {
+    _attendanceRecords = [];
+    _timetableEntries = [];
+    _notifications = [];
+    _reminders = [];
+    _myStudents = [];
+    _isLoading = false;
+    _error = null;
+    notifyListeners();
+  }
 }
 
 // Student Portal Provider
@@ -715,6 +874,18 @@ class StudentPortalProvider extends ChangeNotifier {
 
   void setError(String? error) {
     _error = error;
+    notifyListeners();
+  }
+
+  void clear() {
+    _currentStudent = null;
+    _attendanceRecords = [];
+    _grades = [];
+    _timetableEntries = [];
+    _notices = [];
+    _fees = [];
+    _isLoading = false;
+    _error = null;
     notifyListeners();
   }
 }
@@ -798,114 +969,18 @@ class ParentPortalProvider extends ChangeNotifier {
     _error = error;
     notifyListeners();
   }
-}
 
-// Fee Provider
-class FeeProvider extends ChangeNotifier {
-  List<Fee> _fees = [];
-  bool _isLoading = false;
-  String? _error;
-
-  List<Fee> get fees => _fees;
-  bool get isLoading => _isLoading;
-  String? get error => _error;
-
-  double get totalRevenue => _fees.where((f) => f.status == 'Paid').map((f) => f.paidAmount).fold(0.0, (a, b) => a + b);
-  double get totalPending => _fees.where((f) => f.status == 'Pending').map((f) => f.pendingAmount).fold(0.0, (a, b) => a + b);
-  double get totalOverdue => _fees.where((f) => f.status == 'Overdue').map((f) => f.pendingAmount).fold(0.0, (a, b) => a + b);
-
-  void setFees(List<Fee> fees) {
-    _fees = fees;
-    notifyListeners();
-  }
-
-  void addFee(Fee fee) {
-    _fees.add(fee);
-    notifyListeners();
-  }
-
-  void updateFee(Fee fee) {
-    final index = _fees.indexWhere((f) => f.id == fee.id);
-    if (index != -1) {
-      _fees[index] = fee;
-      notifyListeners();
-    }
-  }
-
-  void recordPayment(String feeId, double amount) {
-    final index = _fees.indexWhere((f) => f.id == feeId);
-    if (index != -1) {
-      final fee = _fees[index];
-      final newPaidAmount = fee.paidAmount + amount;
-      final newPendingAmount = fee.amount - newPaidAmount;
-      _fees[index] = Fee(
-        id: fee.id,
-        studentId: fee.studentId,
-        studentName: fee.studentName,
-        className: fee.className,
-        feeType: fee.feeType,
-        amount: fee.amount,
-        paidAmount: newPaidAmount,
-        pendingAmount: newPendingAmount,
-        dueDate: fee.dueDate,
-        paidDate: newPendingAmount <= 0 ? DateTime.now() : fee.paidDate,
-        status: newPendingAmount <= 0 ? 'Paid' : (newPendingAmount > 0 ? 'Pending' : 'Paid'),
-      );
-      notifyListeners();
-    }
-  }
-
-  void setLoading(bool loading) {
-    _isLoading = loading;
-    notifyListeners();
-  }
-
-  void setError(String? error) {
-    _error = error;
-    notifyListeners();
-  }
-}
-
-// Notice Provider
-class NoticeProvider extends ChangeNotifier {
-  List<Notice> _notices = [];
-  bool _isLoading = false;
-  String? _error;
-
-  List<Notice> get notices => _notices;
-  bool get isLoading => _isLoading;
-  String? get error => _error;
-
-  void setNotices(List<Notice> notices) {
-    _notices = notices;
-    notifyListeners();
-  }
-
-  void addNotice(Notice notice) {
-    _notices.insert(0, notice);
-    notifyListeners();
-  }
-
-  void updateNotice(Notice notice) {
-    final index = _notices.indexWhere((n) => n.id == notice.id);
-    if (index != -1) {
-      _notices[index] = notice;
-      notifyListeners();
-    }
-  }
-
-  void deleteNotice(String id) {
-    _notices.removeWhere((n) => n.id == id);
-    notifyListeners();
-  }
-
-  void setLoading(bool loading) {
-    _isLoading = loading;
-    notifyListeners();
-  }
-
-  void setError(String? error) {
-    _error = error;
+  void clear() {
+    _currentParent = null;
+    _children = [];
+    _attendanceRecords = [];
+    _grades = [];
+    _fees = [];
+    _notices = [];
+    _timetableEntries = [];
+    _reportCards = [];
+    _isLoading = false;
+    _error = null;
     notifyListeners();
   }
 }

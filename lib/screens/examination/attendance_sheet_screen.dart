@@ -4,6 +4,7 @@ import '../../providers/class_provider.dart';
 import '../../providers/exam_provider.dart';
 import '../../providers/student_provider.dart';
 import '../../providers/subject_provider.dart';
+import '../../services/pdf_service.dart';
 import '../../utils/utils.dart';
 import '../../widgets/widgets.dart';
 
@@ -29,9 +30,33 @@ class _ExamAttendanceSheetScreenState extends State<ExamAttendanceSheetScreen> {
     });
   }
 
-  List get _students {
+  List<dynamic> get _students {
     if (_classId == null) return [];
     return context.read<StudentProvider>().students.where((s) => s.classId == _classId).toList();
+  }
+
+  void _printAttendanceSheet() {
+    final examProvider = context.read<ExamProvider>();
+    final subjectProvider = context.read<SubjectProvider>();
+    final classProvider = context.read<ClassProvider>();
+
+    final exam = examProvider.exams.where((e) => e.id == _examId).firstOrNull;
+    final subject = subjectProvider.subjects.where((s) => s.id == _subjectId).firstOrNull;
+    final cls = classProvider.classes.where((c) => c.id == _classId).firstOrNull;
+
+    if (exam == null || subject == null || cls == null || _students.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please select all fields and ensure students are available')),
+      );
+      return;
+    }
+
+    PdfService.generateAttendanceSheet(
+      examName: exam.examName,
+      subjectName: subject.subjectName,
+      className: classProvider.classLabel(cls),
+      students: _students.cast(),
+    );
   }
 
   @override
@@ -50,9 +75,17 @@ class _ExamAttendanceSheetScreenState extends State<ExamAttendanceSheetScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const ModuleHeader(
+          ModuleHeader(
             title: 'Exam Attendance',
             subtitle: 'Generate and mark student presence during exams',
+            actions: [
+              if (students.isNotEmpty)
+                PrimaryButton(
+                  label: 'Print Sheet',
+                  onPressed: _printAttendanceSheet,
+                  icon: Icons.print,
+                ),
+            ],
           ),
           const SizedBox(height: AppSpacing.xl),
           Card(

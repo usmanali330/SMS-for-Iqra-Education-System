@@ -2,15 +2,27 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../themes/app_theme.dart';
 import '../../utils/utils.dart';
-import '../../providers/providers.dart';
+import '../../providers/providers.dart' hide TimetableProvider, NoticeProvider;
+import '../../providers/timetable_provider.dart';
+import '../../providers/notice_provider.dart';
+import '../../providers/subject_provider.dart';
 import '../../themes/app_colors.dart';
+import '../../models/notice_model.dart';
+import '../../models/timetable_model.dart';
 
 class StudentDashboardScreen extends StatelessWidget {
   const StudentDashboardScreen({super.key});
 
+  String _getSubjectName(BuildContext context, int subjectId) {
+    final subjects = context.read<SubjectProvider>().subjects;
+    final subject = subjects.where((s) => s.id == subjectId).firstOrNull;
+    return subject?.subjectName ?? 'Subject $subjectId';
+  }
+
   @override
   Widget build(BuildContext context) {
     final studentProvider = context.watch<StudentPortalProvider>();
+    final subjectProvider = context.watch<SubjectProvider>(); // Trigger rebuild on subject changes
     final student = studentProvider.currentStudent;
     final isMobile = ResponsiveSize.isMobile(context);
     final isTablet = ResponsiveSize.isTablet(context);
@@ -162,6 +174,10 @@ class StudentDashboardScreen extends StatelessWidget {
   }
 
   Widget _buildTodaySchedule(BuildContext context) {
+    final timetableProvider = context.watch<TimetableProvider>();
+    final today = 'Monday'; // In real app, use DateTime.now()
+    final todayClasses = timetableProvider.timetable.where((e) => e.day == today).toList();
+
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -191,12 +207,66 @@ class StudentDashboardScreen extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 16),
-          const Center(
-            child: Text(
-              'No classes scheduled for today',
-              style: TextStyle(color: AppTheme.textSecondary),
+          if (todayClasses.isEmpty)
+            const Center(
+              child: Text(
+                'No classes scheduled for today',
+                style: TextStyle(color: AppTheme.textSecondary),
+              ),
+            )
+          else
+            ListView.separated(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: todayClasses.length,
+              separatorBuilder: (context, index) => const Divider(height: 20),
+              itemBuilder: (context, index) {
+                final entry = todayClasses[index];
+                return Row(
+                  children: [
+                    Container(
+                      width: 60,
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      decoration: BoxDecoration(
+                        color: AppTheme.primaryBlue.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Column(
+                        children: [
+                          Text(
+                            entry.startTime,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: AppTheme.primaryBlue,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _getSubjectName(context, entry.subjectId),
+                            style: const TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                          Text(
+                            'Room: ${entry.roomNo ?? 'N/A'}',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: AppTheme.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                );
+              },
             ),
-          ),
         ],
       ),
     );
@@ -296,7 +366,7 @@ class StudentDashboardScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          notice.title,
+                          notice.title ?? 'No Title',
                           style: const TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 16,
@@ -304,7 +374,7 @@ class StudentDashboardScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          notice.content,
+                          notice.description ?? 'No Description',
                           style: const TextStyle(
                             color: AppTheme.textSecondary,
                             fontSize: 14,

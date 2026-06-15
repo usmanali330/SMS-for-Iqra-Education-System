@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../providers/class_provider.dart';
 import '../../providers/exam_provider.dart';
 import '../../providers/student_provider.dart';
+import '../../services/pdf_service.dart';
 import '../../utils/utils.dart';
 import '../../widgets/widgets.dart';
 
@@ -22,6 +23,7 @@ class _RollNoSlipScreenState extends State<RollNoSlipScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<ExamProvider>().fetchExams();
+      context.read<ClassProvider>().fetchClasses();
       context.read<StudentProvider>().fetchStudents();
     });
   }
@@ -30,7 +32,6 @@ class _RollNoSlipScreenState extends State<RollNoSlipScreen> {
     if (_classId == null) return [];
     return context.read<StudentProvider>().students
         .where((s) => s.classId == _classId)
-        .take(12)
         .toList();
   }
 
@@ -46,9 +47,25 @@ class _RollNoSlipScreenState extends State<RollNoSlipScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const ModuleHeader(
+          ModuleHeader(
             title: 'Roll No Slips',
             subtitle: 'Generate and print examination entry slips',
+            actions: [
+              if (students.isNotEmpty && _examId != null)
+                PrimaryButton(
+                  label: 'Print All Slips',
+                  onPressed: () {
+                    final exam = exams.firstWhere((e) => e.id == _examId);
+                    final cls = classes.firstWhere((c) => c.id == _classId);
+                    PdfService.generateRollNoSlips(
+                      examName: exam.examName,
+                      className: context.read<ClassProvider>().classLabel(cls),
+                      students: students.cast(),
+                    );
+                  },
+                  icon: Icons.print,
+                ),
+            ],
           ),
           const SizedBox(height: AppSpacing.xl),
           Card(
@@ -106,13 +123,23 @@ class _RollNoSlipScreenState extends State<RollNoSlipScreen> {
                 spacing: AppSpacing.lg,
                 runSpacing: AppSpacing.lg,
                 alignment: WrapAlignment.center,
-                children: students.map((s) {
+                children: students.take(6).map((s) {
                   return _buildSingleSlip(
                     studentProvider.fullName(s),
                     s.rollNo ?? s.admissionNo ?? '-',
                     studentProvider.classLabel(s),
                   );
                 }).toList(),
+              ),
+            ),
+          if (students.length > 6)
+            Padding(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              child: Center(
+                child: Text(
+                  'Showing first 6 slips. Use "Print All Slips" to generate all.',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
               ),
             ),
         ],

@@ -1,3 +1,6 @@
+import 'dart:typed_data';
+import 'settings_model.dart';
+
 // User/Admin model
 class User {
   final String id;
@@ -84,25 +87,37 @@ class Examination {
 class AppNotification {
   final String id;
   final String title;
-  final String message;
-  final String target;
-  final DateTime createdAt;
+  final String description;
+  final String category;
+  final String targetUsers;
+  final String priority;
+  final DateTime? expiryDate;
+  final String createdBy;
+  final DateTime createdDate;
 
   AppNotification({
     required this.id,
     required this.title,
-    required this.message,
-    required this.target,
-    required this.createdAt,
+    required this.description,
+    required this.category,
+    required this.targetUsers,
+    required this.priority,
+    this.expiryDate,
+    required this.createdBy,
+    required this.createdDate,
   });
 
   factory AppNotification.fromJson(Map<String, dynamic> json) {
     return AppNotification(
-      id: json['id'] ?? '',
+      id: json['id']?.toString() ?? '',
       title: json['title'] ?? '',
-      message: json['message'] ?? '',
-      target: json['target'] ?? 'All',
-      createdAt: DateTime.parse(json['createdAt'] ?? DateTime.now().toString()),
+      description: json['description'] ?? '',
+      category: json['category'] ?? '',
+      targetUsers: json['target_users'] ?? 'All',
+      priority: json['priority'] ?? 'Low',
+      expiryDate: json['expiry_date'] != null ? DateTime.parse(json['expiry_date']) : null,
+      createdBy: json['created_by'] ?? '',
+      createdDate: DateTime.parse(json['created_date'] ?? json['created_at'] ?? DateTime.now().toString()),
     );
   }
 
@@ -110,9 +125,46 @@ class AppNotification {
     return {
       'id': id,
       'title': title,
-      'message': message,
-      'target': target,
-      'createdAt': createdAt.toIso8601String(),
+      'description': description,
+      'category': category,
+      'target_users': targetUsers,
+      'priority': priority,
+      'expiry_date': expiryDate?.toIso8601String(),
+      'created_by': createdBy,
+      'created_date': createdDate.toIso8601String(),
+    };
+  }
+}
+
+// Notification Read model
+class NotificationRead {
+  final String id;
+  final String notificationId;
+  final String userId;
+  final DateTime readDate;
+
+  NotificationRead({
+    required this.id,
+    required this.notificationId,
+    required this.userId,
+    required this.readDate,
+  });
+
+  factory NotificationRead.fromJson(Map<String, dynamic> json) {
+    return NotificationRead(
+      id: json['id']?.toString() ?? '',
+      notificationId: json['notification_id']?.toString() ?? '',
+      userId: json['user_id']?.toString() ?? '',
+      readDate: DateTime.parse(json['read_date'] ?? DateTime.now().toString()),
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'notification_id': notificationId,
+      'user_id': userId,
+      'read_date': readDate.toIso8601String(),
     };
   }
 }
@@ -121,28 +173,40 @@ class AppNotification {
 class Reminder {
   final String id;
   final String title;
-  final String message;
-  final String target;
-  final DateTime remindAt;
+  final String description;
+  final String reminderDate;
+  final String reminderTime;
+  final String reminderType;
+  final String priority;
+  final String assignedUser;
+  final bool isCompleted;
   final DateTime createdAt;
 
   Reminder({
     required this.id,
     required this.title,
-    required this.message,
-    required this.target,
-    required this.remindAt,
+    required this.description,
+    required this.reminderDate,
+    required this.reminderTime,
+    required this.reminderType,
+    required this.priority,
+    required this.assignedUser,
+    required this.isCompleted,
     required this.createdAt,
   });
 
   factory Reminder.fromJson(Map<String, dynamic> json) {
     return Reminder(
-      id: json['id'] ?? '',
+      id: json['id']?.toString() ?? '',
       title: json['title'] ?? '',
-      message: json['message'] ?? '',
-      target: json['target'] ?? 'All',
-      remindAt: DateTime.parse(json['remindAt'] ?? DateTime.now().toString()),
-      createdAt: DateTime.parse(json['createdAt'] ?? DateTime.now().toString()),
+      description: json['description'] ?? '',
+      reminderDate: json['reminder_date'] ?? '',
+      reminderTime: json['reminder_time'] ?? '',
+      reminderType: json['reminder_type'] ?? '',
+      priority: json['priority'] ?? 'Low',
+      assignedUser: json['assigned_user'] ?? '',
+      isCompleted: (json['is_completed'] == 1 || json['is_completed'] == true),
+      createdAt: DateTime.parse(json['created_at'] ?? DateTime.now().toString()),
     );
   }
 
@@ -150,10 +214,14 @@ class Reminder {
     return {
       'id': id,
       'title': title,
-      'message': message,
-      'target': target,
-      'remindAt': remindAt.toIso8601String(),
-      'createdAt': createdAt.toIso8601String(),
+      'description': description,
+      'reminder_date': reminderDate,
+      'reminder_time': reminderTime,
+      'reminder_type': reminderType,
+      'priority': priority,
+      'assigned_user': assignedUser,
+      'is_completed': isCompleted ? 1 : 0,
+      'created_at': createdAt.toIso8601String(),
     };
   }
 }
@@ -319,43 +387,135 @@ class SchoolSettings {
   final String id;
   final String schoolName;
   final String schoolAddress;
-  final String schoolEmail;
   final String schoolPhone;
+  final String schoolEmail;
+  final String schoolWebsite;
+  final String principalName;
+  final String schoolMotto;
+  final String registrationNo;
+  final String academicSession;
+  final String? logoPath;
+  final String? stampPath;
   final int examPassPercentage;
-  final String? schoolLogoPath;
+  final Uint8List? logoBytes;
+  final Uint8List? stampBytes;
 
   SchoolSettings({
     required this.id,
     required this.schoolName,
     required this.schoolAddress,
-    required this.schoolEmail,
     required this.schoolPhone,
+    required this.schoolEmail,
+    required this.schoolWebsite,
+    required this.principalName,
+    required this.schoolMotto,
+    required this.registrationNo,
+    required this.academicSession,
+    this.logoPath,
+    this.stampPath,
     required this.examPassPercentage,
-    this.schoolLogoPath,
+    this.logoBytes,
+    this.stampBytes,
   });
 
   factory SchoolSettings.fromJson(Map<String, dynamic> json) {
     return SchoolSettings(
-      id: json['id'] ?? '',
-      schoolName: json['schoolName'] ?? '',
-      schoolAddress: json['schoolAddress'] ?? '',
-      schoolEmail: json['schoolEmail'] ?? '',
-      schoolPhone: json['schoolPhone'] ?? '',
-      examPassPercentage: json['examPassPercentage'] ?? 40,
-      schoolLogoPath: json['schoolLogoPath'],
+      id: json['id']?.toString() ?? '',
+      schoolName: json['school_name'] ?? '',
+      schoolAddress: json['school_address'] ?? '',
+      schoolPhone: json['school_phone'] ?? '',
+      schoolEmail: json['school_email'] ?? '',
+      schoolWebsite: json['school_website'] ?? '',
+      principalName: json['principal_name'] ?? '',
+      schoolMotto: json['school_motto'] ?? '',
+      registrationNo: json['registration_no'] ?? '',
+      academicSession: json['academic_session'] ?? '',
+      logoPath: json['logo_path'],
+      stampPath: json['stamp_path'],
+      examPassPercentage: json['exam_pass_percentage'] ?? 40,
+      logoBytes: json['logo_bytes'],
+      stampBytes: json['stamp_bytes'],
     );
   }
 
   Map<String, dynamic> toJson() {
     return {
       'id': id,
-      'schoolName': schoolName,
-      'schoolAddress': schoolAddress,
-      'schoolEmail': schoolEmail,
-      'schoolPhone': schoolPhone,
-      'examPassPercentage': examPassPercentage,
-      'schoolLogoPath': schoolLogoPath,
+      'school_name': schoolName,
+      'school_address': schoolAddress,
+      'school_phone': schoolPhone,
+      'school_email': schoolEmail,
+      'school_website': schoolWebsite,
+      'principal_name': principalName,
+      'school_motto': schoolMotto,
+      'registration_no': registrationNo,
+      'academic_session': academicSession,
+      'logo_path': logoPath,
+      'stamp_path': stampPath,
+      'exam_pass_percentage': examPassPercentage,
+      'logo_bytes': logoBytes,
+      'stamp_bytes': stampBytes,
     };
+  }
+
+  SchoolSettings copyWith({
+    String? id,
+    String? schoolName,
+    String? schoolAddress,
+    String? schoolPhone,
+    String? schoolEmail,
+    String? schoolWebsite,
+    String? principalName,
+    String? schoolMotto,
+    String? registrationNo,
+    String? academicSession,
+    String? logoPath,
+    String? stampPath,
+    int? examPassPercentage,
+    Uint8List? logoBytes,
+    Uint8List? stampBytes,
+  }) {
+    return SchoolSettings(
+      id: id ?? this.id,
+      schoolName: schoolName ?? this.schoolName,
+      schoolAddress: schoolAddress ?? this.schoolAddress,
+      schoolPhone: schoolPhone ?? this.schoolPhone,
+      schoolEmail: schoolEmail ?? this.schoolEmail,
+      schoolWebsite: schoolWebsite ?? this.schoolWebsite,
+      principalName: principalName ?? this.principalName,
+      schoolMotto: schoolMotto ?? this.schoolMotto,
+      registrationNo: registrationNo ?? this.registrationNo,
+      academicSession: academicSession ?? this.academicSession,
+      logoPath: logoPath ?? this.logoPath,
+      stampPath: stampPath ?? this.stampPath,
+      examPassPercentage: examPassPercentage ?? this.examPassPercentage,
+      logoBytes: logoBytes ?? this.logoBytes,
+      stampBytes: stampBytes ?? this.stampBytes,
+    );
+  }
+
+  /// Convert to SettingsModel for repository operations
+  SettingsModel toSettingsModel({int? existingId}) {
+    return SettingsModel(
+      id: existingId,
+      schoolName: schoolName,
+      schoolAddress: schoolAddress,
+      schoolPhone: schoolPhone,
+      schoolEmail: schoolEmail,
+      schoolWebsite: schoolWebsite,
+      principalName: principalName,
+      schoolMotto: schoolMotto,
+      registrationNo: registrationNo,
+      academicSession: academicSession,
+      logoPath: logoPath,
+      stampPath: stampPath,
+      examPassPercentage: examPassPercentage,
+    );
+  }
+
+  /// Convert to portal settings (returns itself as SchoolSettings)
+  SchoolSettings toPortalSettings() {
+    return this;
   }
 }
 
@@ -368,6 +528,8 @@ class Student {
   final String rollNumber;
   final String className;
   final String section;
+  final int? classId;
+  final int? sectionId;
   final String? parentName;
   final String? parentPhone;
   final String? parentEmail;
@@ -392,6 +554,8 @@ class Student {
     required this.rollNumber,
     required this.className,
     required this.section,
+    this.classId,
+    this.sectionId,
     this.parentName,
     this.parentPhone,
     this.parentEmail,
@@ -418,6 +582,8 @@ class Student {
       rollNumber: json['rollNumber'] ?? '',
       className: json['className'] ?? '',
       section: json['section'] ?? '',
+      classId: json['classId'],
+      sectionId: json['sectionId'],
       parentName: json['parentName'],
       parentPhone: json['parentPhone'],
       parentEmail: json['parentEmail'],
@@ -445,6 +611,8 @@ class Student {
       'rollNumber': rollNumber,
       'className': className,
       'section': section,
+      'classId': classId,
+      'sectionId': sectionId,
       'parentName': parentName,
       'parentPhone': parentPhone,
       'parentEmail': parentEmail,

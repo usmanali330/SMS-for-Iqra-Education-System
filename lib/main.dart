@@ -1,8 +1,11 @@
+import 'dart:io' show Platform;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'database/database_helper.dart';
 import 'themes/app_theme.dart';
-import 'providers/providers.dart' hide FeeProvider, NotificationProvider, NoticeProvider, TimetableProvider;
+import 'providers/providers.dart' hide FeeProvider, NoticeProvider, TimetableProvider;
 import 'providers/student_provider.dart';
 import 'providers/teacher_provider.dart';
 import 'providers/class_provider.dart';
@@ -12,7 +15,6 @@ import 'providers/fee_provider.dart';
 import 'providers/exam_provider.dart';
 import 'providers/subject_provider.dart';
 import 'providers/notice_provider.dart';
-import 'providers/notification_provider.dart';
 import 'providers/timetable_provider.dart';
 import 'services/app_bootstrap_service.dart';
 
@@ -21,7 +23,19 @@ import 'routes/app_router.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  await DatabaseHelper().database;
+  if (!kIsWeb && (Platform.isWindows || Platform.isLinux)) {
+    // Initialize FFI
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+  }
+
+  final dbHelper = DatabaseHelper();
+  // Force a database initialization
+  await dbHelper.database;
+  
+  // NOTE: resetDatabase() and seedDatabase() are only called on native platforms inside DatabaseHelper
+  // to avoid MissingPluginException on Web.
+  await dbHelper.seedDatabase();
 
   runApp(
     MultiProvider(

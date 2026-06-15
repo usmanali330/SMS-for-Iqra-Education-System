@@ -1,6 +1,6 @@
 class DatabaseConstants {
   static const String dbName = 'school_erp.db';
-  static const int dbVersion = 2;
+  static const int dbVersion = 3;
 
   // Table Names
   static const String tableUsers = 'users';
@@ -13,6 +13,9 @@ class DatabaseConstants {
   static const String tableExams = 'exams';
   static const String tableMarks = 'marks';
   static const String tableResults = 'results';
+  static const String tableDateSheets = 'date_sheets';
+  static const String tableGrades = 'grades';
+  static const String tableExamEligibility = 'exam_eligibility';
   static const String tableTimetable = 'timetable';
   static const String tableFees = 'fees';
   static const String tablePayments = 'payments';
@@ -22,6 +25,8 @@ class DatabaseConstants {
   static const String tableNotifications = 'notifications';
   static const String tablePromotions = 'promotions';
   static const String tableEvents = 'events';
+  static const String tableReminders = 'reminders';
+  static const String tableNotificationReads = 'notification_reads';
   static const String tableSettings = 'settings';
 
   // Common Columns
@@ -102,10 +107,33 @@ class DatabaseConstants {
   static const String colExamName = 'exam_name';
   static const String colExamType = 'exam_type';
   static const String colExamClassId = 'class_id';
+  static const String colExamSubjectId = 'subject_id';
   static const String colExamStartDate = 'start_date';
   static const String colExamEndDate = 'end_date';
   static const String colExamTotalMarks = 'total_marks';
   static const String colExamPassingMarks = 'passing_marks';
+
+  // Date Sheets Columns
+  static const String colDateSheetExamId = 'exam_id';
+  static const String colDateSheetSubjectId = 'subject_id';
+  static const String colDateSheetDate = 'exam_date';
+  static const String colDateSheetStartTime = 'start_time';
+  static const String colDateSheetEndTime = 'end_time';
+  static const String colDateSheetRoomNo = 'room_no';
+  static const String colDateSheetInvigilator = 'invigilator';
+
+  // Grades Columns
+  static const String colGradeName = 'grade_name';
+  static const String colGradeMinPercentage = 'min_percentage';
+  static const String colGradeMaxPercentage = 'max_percentage';
+  static const String colGradePoint = 'grade_point';
+  static const String colGradeRemarks = 'remarks';
+
+  // Exam Eligibility Columns
+  static const String colEligibilityExamId = 'exam_id';
+  static const String colEligibilityStudentId = 'student_id';
+  static const String colEligibilityIsEligible = 'is_eligible';
+  static const String colEligibilityReason = 'reason';
 
   // Marks Columns
   static const String colMarksStudentId = 'student_id';
@@ -179,11 +207,29 @@ class DatabaseConstants {
   static const String colNoticeCreatedDate = 'created_date';
 
   // Notifications Columns
-  static const String colNotificationUserId = 'user_id';
   static const String colNotificationTitle = 'title';
-  static const String colNotificationMessage = 'message';
-  static const String colNotificationType = 'type';
-  static const String colNotificationIsRead = 'is_read';
+  static const String colNotificationDescription = 'description';
+  static const String colNotificationCategory = 'category';
+  static const String colNotificationTargetUsers = 'target_users';
+  static const String colNotificationPriority = 'priority';
+  static const String colNotificationExpiryDate = 'expiry_date';
+  static const String colNotificationCreatedBy = 'created_by';
+  static const String colNotificationCreatedDate = 'created_date';
+
+  // Notification Reads Columns
+  static const String colReadNotificationId = 'notification_id';
+  static const String colReadUserId = 'user_id';
+  static const String colReadDate = 'read_date';
+
+  // Reminders Columns
+  static const String colReminderTitle = 'title';
+  static const String colReminderDescription = 'description';
+  static const String colReminderDate = 'reminder_date';
+  static const String colReminderTime = 'reminder_time';
+  static const String colReminderType = 'reminder_type';
+  static const String colReminderPriority = 'priority';
+  static const String colReminderAssignedUser = 'assigned_user';
+  static const String colReminderIsCompleted = 'is_completed';
 
   // Promotions Columns
   static const String colPromotionStudentId = 'student_id';
@@ -203,6 +249,12 @@ class DatabaseConstants {
   static const String colSettingsSchoolAddress = 'school_address';
   static const String colSettingsSchoolPhone = 'school_phone';
   static const String colSettingsSchoolEmail = 'school_email';
+  static const String colSettingsSchoolWebsite = 'school_website';
   static const String colSettingsPrincipalName = 'principal_name';
+  static const String colSettingsSchoolMotto = 'school_motto';
+  static const String colSettingsRegistrationNo = 'registration_no';
+  static const String colSettingsAcademicSession = 'academic_session';
   static const String colSettingsLogoPath = 'logo_path';
+  static const String colSettingsStampPath = 'stamp_path';
+  static const String colSettingsExamPassPercentage = 'exam_pass_percentage';
 }

@@ -17,6 +17,8 @@ class DatabaseSeeder {
     
     await _seedAttendance(db, studentIds, classIds);
     final examIds = await _seedExams(db, classIds);
+    await _seedDateSheets(db, examIds);
+    await _seedGrades(db);
     await _seedMarksAndResults(db, studentIds, examIds);
     await _seedTimetable(db, classIds, teacherIds);
     await _seedFees(db, studentIds);
@@ -41,7 +43,7 @@ class DatabaseSeeder {
     });
 
     // School Admins
-    for (int i = 1; i <= 2; i++) {
+    for (int i = 1; i <= 3; i++) {
       await db.insert(DatabaseConstants.tableUsers, {
         DatabaseConstants.colUserRole: 'admin',
         DatabaseConstants.colUserUsername: 'admin$i',
@@ -172,8 +174,6 @@ class DatabaseSeeder {
 
   static Future<void> _seedAttendance(Database db, List<int> studentIds, List<int> classIds) async {
     final now = DateTime.now();
-    final statuses = ['Present', 'Absent', 'Leave', 'Late'];
-    
     // Seed last 180 days (approx 6 months)
     for (int d = 0; d < 180; d++) {
       final date = now.subtract(Duration(days: d));
@@ -309,6 +309,49 @@ class DatabaseSeeder {
     return 'F';
   }
 
+  static Future<void> _seedDateSheets(Database db, List<int> examIds) async {
+    for (var examId in examIds) {
+      final exams = await db.query(DatabaseConstants.tableExams, where: 'id = ?', whereArgs: [examId]);
+      if (exams.isEmpty) continue;
+      final classId = exams.first[DatabaseConstants.colExamClassId];
+      if (classId == null) continue;
+
+      final subjects = await db.query(DatabaseConstants.tableSubjects, where: 'class_id = ?', whereArgs: [classId]);
+      for (int i = 0; i < subjects.length; i++) {
+        await db.insert(DatabaseConstants.tableDateSheets, {
+          DatabaseConstants.colDateSheetExamId: examId,
+          DatabaseConstants.colDateSheetSubjectId: subjects[i]['id'],
+          DatabaseConstants.colDateSheetDate: '2024-05-${15 + i}',
+          DatabaseConstants.colDateSheetStartTime: '09:00 AM',
+          DatabaseConstants.colDateSheetEndTime: '12:00 PM',
+          DatabaseConstants.colDateSheetRoomNo: 'Room ${101 + i}',
+          DatabaseConstants.colDateSheetInvigilator: 'Teacher ${i + 1}',
+        });
+      }
+    }
+  }
+
+  static Future<void> _seedGrades(Database db) async {
+    final grades = [
+      {'name': 'A+', 'min': 90.0, 'max': 100.0, 'point': 4.0, 'remarks': 'Excellent'},
+      {'name': 'A', 'min': 80.0, 'max': 89.9, 'point': 3.7, 'remarks': 'Very Good'},
+      {'name': 'B', 'min': 70.0, 'max': 79.9, 'point': 3.3, 'remarks': 'Good'},
+      {'name': 'C', 'min': 60.0, 'max': 69.9, 'point': 3.0, 'remarks': 'Fair'},
+      {'name': 'D', 'min': 50.0, 'max': 59.9, 'point': 2.0, 'remarks': 'Poor'},
+      {'name': 'F', 'min': 0.0, 'max': 49.9, 'point': 0.0, 'remarks': 'Fail'},
+    ];
+
+    for (var g in grades) {
+      await db.insert(DatabaseConstants.tableGrades, {
+        DatabaseConstants.colGradeName: g['name'],
+        DatabaseConstants.colGradeMinPercentage: g['min'],
+        DatabaseConstants.colGradeMaxPercentage: g['max'],
+        DatabaseConstants.colGradePoint: g['point'],
+        DatabaseConstants.colGradeRemarks: g['remarks'],
+      });
+    }
+  }
+
   static Future<void> _seedTimetable(Database db, List<int> classIds, List<int> teacherIds) async {
     final days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
     final startTimes = ['08:00', '08:50', '09:40', '10:50', '11:40', '12:30'];
@@ -372,15 +415,22 @@ class DatabaseSeeder {
   }
 
   static Future<void> _seedNotifications(Database db, List<int> studentIds) async {
-    final types = ['Attendance', 'Exam', 'Fee', 'General', 'Event'];
     for (int i = 1; i <= 50; i++) {
+      final categories = ['General', 'Examination', 'Attendance', 'Fees', 'Events', 'Academic', 'Emergency'];
+      final targets = ['All', 'Students', 'Teachers', 'Parents'];
+      final category = categories[_random.nextInt(categories.length)];
+      final target = targets[_random.nextInt(targets.length)];
+      final priorities = ['Low', 'Medium', 'High', 'Urgent'];
+      final priority = priorities[_random.nextInt(priorities.length)];
+      
       await db.insert(DatabaseConstants.tableNotifications, {
-        DatabaseConstants.colNotificationUserId: studentIds[_random.nextInt(studentIds.length)],
-        DatabaseConstants.colNotificationTitle: 'Notification $i',
-        DatabaseConstants.colNotificationMessage: 'You have a new message regarding your ${types[_random.nextInt(types.length)]}.',
-        DatabaseConstants.colNotificationType: types[_random.nextInt(types.length)],
-        DatabaseConstants.colNotificationIsRead: 0,
-        DatabaseConstants.colCreatedAt: DateTime.now().toIso8601String(),
+        DatabaseConstants.colNotificationTitle: '$category Notification $i',
+        DatabaseConstants.colNotificationDescription: 'This is an important $category notification for $target.',
+        DatabaseConstants.colNotificationCategory: category,
+        DatabaseConstants.colNotificationTargetUsers: target,
+        DatabaseConstants.colNotificationPriority: priority,
+        DatabaseConstants.colNotificationCreatedBy: 'Admin',
+        DatabaseConstants.colNotificationCreatedDate: DateTime.now().subtract(Duration(days: i)).toIso8601String(),
       });
     }
   }
@@ -406,8 +456,14 @@ class DatabaseSeeder {
       DatabaseConstants.colSettingsSchoolAddress: '123 Education Road, Knowledge City',
       DatabaseConstants.colSettingsSchoolPhone: '+92 300 0000000',
       DatabaseConstants.colSettingsSchoolEmail: 'info@modernschool.edu',
+      DatabaseConstants.colSettingsSchoolWebsite: 'www.modernschool.edu',
       DatabaseConstants.colSettingsPrincipalName: 'Dr. Usman Ali',
+      DatabaseConstants.colSettingsSchoolMotto: 'Excellence in Education',
+      DatabaseConstants.colSettingsRegistrationNo: 'REG-2024-001',
+      DatabaseConstants.colSettingsAcademicSession: '2024-2025',
       DatabaseConstants.colSettingsLogoPath: '',
+      DatabaseConstants.colSettingsStampPath: '',
+      DatabaseConstants.colSettingsExamPassPercentage: 40,
     });
   }
 }

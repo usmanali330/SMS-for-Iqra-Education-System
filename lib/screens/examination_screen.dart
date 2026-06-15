@@ -15,6 +15,13 @@ class ExaminationScreen extends StatelessWidget {
 
     final allFeatures = [
       (
+        icon: Icons.dashboard_outlined,
+        title: 'Dashboard',
+        description: 'Visual analytics and performance overview.',
+        onTap: () => _navigateTo(context, 'dashboard'),
+        adminOnly: false,
+      ),
+      (
         icon: Icons.assignment,
         title: 'Examinations',
         description: 'Manage examinations setup.',

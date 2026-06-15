@@ -1,4 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../models/promotion_model.dart';
+import '../../models/student_model.dart';
+import '../../models/class_model.dart';
+import '../../providers/class_provider.dart';
+import '../../providers/student_provider.dart';
+import '../../providers/promotion_provider.dart';
 import '../../utils/utils.dart';
 import '../../widgets/widgets.dart';
 import '../../themes/app_theme.dart';
@@ -11,32 +18,24 @@ class PromotionScreen extends StatefulWidget {
 }
 
 class _PromotionScreenState extends State<PromotionScreen> {
-  final List<Map<String, dynamic>> _students = [
-    {
-      'name': 'John Doe',
-      'rollNo': '1',
-      'currentClass': '9th',
-      'result': 'Pass',
-      'selected': true,
-    },
-    {
-      'name': 'Jane Smith',
-      'rollNo': '2',
-      'currentClass': '9th',
-      'result': 'Pass',
-      'selected': true,
-    },
-    {
-      'name': 'Bob Wilson',
-      'rollNo': '3',
-      'currentClass': '9th',
-      'result': 'Fail',
-      'selected': false,
-    },
-  ];
+  int? _fromClassId;
+  int? _toClassId;
+  final Set<int> _selectedStudentIds = {};
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<ClassProvider>().fetchClasses(refresh: true);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
+    final classProvider = context.watch<ClassProvider>();
+    final studentProvider = context.watch<StudentProvider>();
+    final promotionProvider = context.watch<PromotionProvider>();
+
     return SingleChildScrollView(
       padding: const EdgeInsets.all(AppSpacing.lg),
       child: Column(
@@ -47,17 +46,27 @@ class _PromotionScreenState extends State<PromotionScreen> {
             subtitle: 'Promote students to next academic level',
           ),
           const SizedBox(height: AppSpacing.xl),
-          _buildSelectionCriteria(),
+          _buildSelectionCriteria(classProvider),
           const SizedBox(height: AppSpacing.lg),
-          _buildStudentList(),
+          if (studentProvider.isLoading || promotionProvider.isLoading)
+            const Center(child: CircularProgressIndicator())
+          else if (_fromClassId != null && studentProvider.students.isNotEmpty)
+            _buildStudentList(studentProvider)
+          else if (_fromClassId != null)
+            const EmptyState(
+              icon: Icons.people_outline,
+              title: 'No Students Found',
+              message: 'No students are enrolled in the selected class.',
+            ),
           const SizedBox(height: AppSpacing.xl),
-          _buildPromotionAction(),
+          if (_selectedStudentIds.isNotEmpty && _toClassId != null)
+            _buildPromotionAction(classProvider),
         ],
       ),
     );
   }
 
-  Widget _buildSelectionCriteria() {
+  Widget _buildSelectionCriteria(ClassProvider classProvider) {
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.lg),
@@ -65,26 +74,41 @@ class _PromotionScreenState extends State<PromotionScreen> {
           children: [
             AdaptiveFormGrid(
               children: [
-                CustomDropdown<String>(
+                CustomDropdown<int?>(
                   label: 'From Class',
-                  value: '9th',
-                  items: const ['9th', '8th'],
-                  itemLabelBuilder: (v) => v,
-                  onChanged: (v) {},
+                  value: _fromClassId,
+                  items: classProvider.classes.map((c) => c.id).toList(),
+                  itemLabelBuilder: (id) {
+                    final c = classProvider.classes.firstWhere((c) => c.id == id);
+                    return '${c.className} - ${c.section}';
+                  },
+                  onChanged: (v) {
+                    setState(() {
+                      _fromClassId = v;
+                      _selectedStudentIds.clear();
+                    });
+                  },
                 ),
-                CustomDropdown<String>(
+                CustomDropdown<int?>(
                   label: 'To Class',
-                  value: '10th',
-                  items: const ['10th', '9th'],
-                  itemLabelBuilder: (v) => v,
-                  onChanged: (v) {},
+                  value: _toClassId,
+                  items: classProvider.classes.map((c) => c.id).toList(),
+                  itemLabelBuilder: (id) {
+                    final c = classProvider.classes.firstWhere((c) => c.id == id);
+                    return '${c.className} - ${c.section}';
+                  },
+                  onChanged: (v) => setState(() => _toClassId = v),
                 ),
               ],
             ),
             const SizedBox(height: AppSpacing.md),
             PrimaryButton(
               label: 'Fetch Students',
-              onPressed: () {},
+              onPressed: () {
+                if (_fromClassId != null) {
+                  context.read<StudentProvider>().fetchStudentsByClass(_fromClassId!);
+                }
+              },
               icon: Icons.download_rounded,
               width: double.infinity,
             ),
@@ -94,7 +118,7 @@ class _PromotionScreenState extends State<PromotionScreen> {
     );
   }
 
-  Widget _buildStudentList() {
+  Widget _buildStudentList(StudentProvider studentProvider) {
     return Container(
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
@@ -106,40 +130,71 @@ class _PromotionScreenState extends State<PromotionScreen> {
         children: [
           Padding(
             padding: const EdgeInsets.all(20),
-            child: Text(
-              'Eligible Students',
-              style: Theme.of(context).textTheme.titleLarge,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Eligible Students',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                TextButton(
+                  onPressed: () {
+                    setState(() {
+                      if (_selectedStudentIds.length == studentProvider.students.length) {
+                        _selectedStudentIds.clear();
+                      } else {
+                        _selectedStudentIds.addAll(studentProvider.students.map((s) => s.id!));
+                      }
+                    });
+                  },
+                  child: Text(_selectedStudentIds.length == studentProvider.students.length
+                      ? 'Deselect All'
+                      : 'Select All'),
+                ),
+              ],
             ),
           ),
-          OverflowFix.scrollableTable(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const DataTableHeader(
-                  columns: [
-                    'Select',
-                    'Roll No',
-                    'Student Name',
-                    'Result',
-                    'Status',
-                  ],
-                  columnWidths: [80, 100, 250, 150, 150],
-                ),
-                ...List.generate(_students.length, (index) {
-                  final student = _students[index];
-                  return DataTableRow(
-                    isEven: index % 2 != 0,
-                    values: [
-                      '✓', // Checkbox placeholder
-                      student['rollNo'].toString(),
-                      student['name'].toString(),
-                      student['result'].toString(),
-                      student['selected'] ? 'Promoting' : 'Holding',
-                    ],
-                    columnWidths: const [80, 100, 250, 150, 150],
-                  );
-                }),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: DataTable(
+              columns: const [
+                DataColumn(label: Text('Select')),
+                DataColumn(label: Text('Roll No')),
+                DataColumn(label: Text('Student Name')),
+                DataColumn(label: Text('Father Name')),
               ],
+              rows: studentProvider.students.map((student) {
+                final isSelected = _selectedStudentIds.contains(student.id);
+                return DataRow(
+                  selected: isSelected,
+                  onSelectChanged: (v) {
+                    setState(() {
+                      if (v == true) {
+                        _selectedStudentIds.add(student.id!);
+                      } else {
+                        _selectedStudentIds.remove(student.id!);
+                      }
+                    });
+                  },
+                  cells: [
+                    DataCell(Checkbox(
+                      value: isSelected,
+                      onChanged: (v) {
+                        setState(() {
+                          if (v == true) {
+                            _selectedStudentIds.add(student.id!);
+                          } else {
+                            _selectedStudentIds.remove(student.id!);
+                          }
+                        });
+                      },
+                    )),
+                    DataCell(Text(student.rollNo ?? '-')),
+                    DataCell(Text('${student.firstName} ${student.lastName}')),
+                    DataCell(Text(student.fatherName ?? '-')),
+                  ],
+                );
+              }).toList(),
             ),
           ),
         ],
@@ -147,8 +202,9 @@ class _PromotionScreenState extends State<PromotionScreen> {
     );
   }
 
-  Widget _buildPromotionAction() {
+  Widget _buildPromotionAction(ClassProvider classProvider) {
     final bool isMobile = ResponsiveSize.isMobile(context);
+    final toClass = classProvider.classes.firstWhere((c) => c.id == _toClassId);
 
     return Container(
       padding: const EdgeInsets.all(AppSpacing.lg),
@@ -183,8 +239,8 @@ class _PromotionScreenState extends State<PromotionScreen> {
                 : MainAxisAlignment.end,
             children: [
               PrimaryButton(
-                label: 'Bulk Promote (2 Students)',
-                onPressed: () => _showConfirmation(),
+                label: 'Bulk Promote (${_selectedStudentIds.length} Students)',
+                onPressed: () => _showConfirmation(toClass),
                 width: isMobile ? double.infinity : null,
               ),
             ],
@@ -194,13 +250,13 @@ class _PromotionScreenState extends State<PromotionScreen> {
     );
   }
 
-  void _showConfirmation() {
+  void _showConfirmation(ClassModel toClass) {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Confirm Promotion'),
-        content: const Text(
-          'Are you sure you want to promote the selected students to Class 10th?',
+        content: Text(
+          'Are you sure you want to promote the selected students to ${toClass.className} - ${toClass.section}?',
         ),
         actions: [
           TextButton(
@@ -208,11 +264,51 @@ class _PromotionScreenState extends State<PromotionScreen> {
             child: const Text('Cancel'),
           ),
           ElevatedButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () {
+              Navigator.pop(context);
+              _executePromotion();
+            },
             child: const Text('Promote'),
           ),
         ],
       ),
     );
+  }
+
+  void _executePromotion() async {
+    final studentProvider = context.read<StudentProvider>();
+    final promotionProvider = context.read<PromotionProvider>();
+
+    int successCount = 0;
+    for (int studentId in _selectedStudentIds) {
+      final student = studentProvider.students.firstWhere((s) => s.id == studentId);
+      final promotion = PromotionModel(
+        studentId: studentId,
+        oldClass: '${_fromClassId}', // Using ID as string for now to match model if needed, or better use name
+        newClass: '${_toClassId}',
+        promotedDate: DateTime.now().toString(),
+        promotedBy: 'Admin', // Placeholder
+      );
+
+      final success = await promotionProvider.promoteStudent(promotion);
+      if (success) {
+        // Update student's class
+        await studentProvider.saveStudent(
+          student: student.copyWith(classId: _toClassId),
+          isEdit: true,
+        );
+        successCount++;
+      }
+    }
+
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Successfully promoted $successCount students')),
+      );
+      setState(() {
+        _selectedStudentIds.clear();
+      });
+      studentProvider.fetchStudentsByClass(_fromClassId!);
+    }
   }
 }

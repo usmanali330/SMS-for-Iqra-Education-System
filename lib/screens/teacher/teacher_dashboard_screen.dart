@@ -3,21 +3,40 @@ import 'package:provider/provider.dart';
 import '../../themes/app_theme.dart';
 import '../../themes/app_colors.dart';
 import '../../utils/utils.dart';
-import '../../providers/providers.dart';
+import '../../providers/providers.dart' hide TimetableProvider;
+import '../../providers/subject_provider.dart';
+import '../../providers/class_provider.dart';
+import '../../providers/timetable_provider.dart';
+import '../../models/timetable_model.dart';
 
 class TeacherDashboardScreen extends StatelessWidget {
   const TeacherDashboardScreen({super.key});
+
+  String _getSubjectName(BuildContext context, int subjectId) {
+    final subjects = context.read<SubjectProvider>().subjects;
+    final subject = subjects.where((s) => s.id == subjectId).firstOrNull;
+    return subject?.subjectName ?? 'Subject $subjectId';
+  }
+
+  String _getClassName(BuildContext context, int classId) {
+    final classes = context.read<ClassProvider>().classes;
+    final cls = classes.where((c) => c.id == classId).firstOrNull;
+    if (cls == null) return 'Class $classId';
+    return '${cls.className}${cls.section != null ? ' - ${cls.section}' : ''}';
+  }
 
   @override
   Widget build(BuildContext context) {
     final teacherProvider = context.watch<TeacherPortalProvider>();
     final timetableProvider = context.watch<TimetableProvider>();
+    final classProvider = context.watch<ClassProvider>(); // Rebuild on class data
+    final subjectProvider = context.watch<SubjectProvider>(); // Rebuild on subject data
     final isMobile = ResponsiveSize.isMobile(context);
     final isTablet = ResponsiveSize.isTablet(context);
 
     // Get today's classes
     final today = 'Monday'; // In real app, use DateTime.now()
-    final todayClasses = timetableProvider.entries.where((e) => e.day == today).toList();
+    final todayClasses = timetableProvider.timetable.where((e) => e.day == today).toList();
 
     return Scaffold(
       body: SingleChildScrollView(
@@ -178,7 +197,7 @@ class TeacherDashboardScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildTodayClasses(BuildContext context, List<dynamic> todayClasses) {
+  Widget _buildTodayClasses(BuildContext context, List<TimetableModel> todayClasses) {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -238,7 +257,7 @@ class TeacherDashboardScreen extends StatelessWidget {
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
-                          entry.period ?? '',
+                          entry.startTime,
                           style: const TextStyle(
                             fontWeight: FontWeight.bold,
                             color: AppTheme.primaryBlue,
@@ -251,7 +270,7 @@ class TeacherDashboardScreen extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              entry.subject ?? 'N/A',
+                              _getSubjectName(context, entry.subjectId),
                               style: const TextStyle(
                                 fontWeight: FontWeight.bold,
                                 fontSize: 16,
@@ -259,7 +278,7 @@ class TeacherDashboardScreen extends StatelessWidget {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              'Class: ${entry.className ?? 'N/A'}',
+                              _getClassName(context, entry.classId),
                               style: const TextStyle(
                                 fontSize: 14,
                                 color: AppTheme.textSecondary,

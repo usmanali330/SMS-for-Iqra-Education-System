@@ -69,6 +69,7 @@ import '../screens/parent/parent_reports_screen.dart';
 import '../screens/parent/parent_notices_screen.dart';
 import '../screens/parent/parent_timetable_screen.dart';
 import '../screens/parent/parent_profile_screen.dart';
+import '../screens/examination/examination_dashboard_screen.dart';
 import '../screens/placeholder_screen.dart';
 
 class AppRouter {
@@ -85,7 +86,13 @@ class AppRouter {
       transitionsBuilder: (context, animation, secondaryAnimation, child) {
         return FadeTransition(
           opacity: CurveTween(curve: Curves.easeInOut).animate(animation),
-          child: child,
+          child: SlideTransition(
+            position: Tween<Offset>(
+              begin: const Offset(0.02, 0),
+              end: Offset.zero,
+            ).animate(animation),
+            child: child,
+          ),
         );
       },
       transitionDuration: const Duration(milliseconds: 300),
@@ -387,6 +394,13 @@ class AppRouter {
               child: const ExaminationScreen(),
             ),
             routes: [
+              GoRoute(
+                path: 'dashboard',
+                pageBuilder: (context, state) => _buildPageWithTransition(
+                  state: state,
+                  child: const ExaminationDashboardScreen(),
+                ),
+              ),
               GoRoute(
                 path: 'examinations',
                 pageBuilder: (context, state) => _buildPageWithTransition(

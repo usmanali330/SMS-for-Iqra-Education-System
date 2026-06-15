@@ -280,4 +280,42 @@ class StudentProvider with ChangeNotifier {
     int? classId,
     int? statusFilter,
   }) => _students;
+
+  Future<void> fetchStudentsByClass(int classId) async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+    try {
+      await _loadClasses();
+      _students = await _repository.getStudentsByClass(classId, limit: 100);
+      _pagination.reset();
+      _pagination.appendPage(_students.length);
+      _pagination.setTotal(_students.length);
+    } catch (e) {
+      _errorMessage = 'Failed to fetch students by class: $e';
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  String fullNameById(int studentId) {
+    final student = _students.where((s) => s.id == studentId).firstOrNull;
+    if (student == null) return 'Unknown Student';
+    return fullName(student);
+  }
+
+  void clear() {
+    _students = [];
+    _pickerStudents = [];
+    _classesById = {};
+    _isLoading = false;
+    _errorMessage = null;
+    _activeCount = 0;
+    _query = '';
+    _classIdFilter = null;
+    _statusFilter = null;
+    _pagination.reset();
+    notifyListeners();
+  }
 }

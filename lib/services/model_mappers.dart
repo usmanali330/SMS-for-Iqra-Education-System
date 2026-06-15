@@ -17,6 +17,8 @@ extension StudentModelMapper on StudentModel {
       rollNumber: rollNo ?? '',
       className: classLabel.isNotEmpty ? classLabel : (classId?.toString() ?? ''),
       section: '',
+      classId: classId,
+      sectionId: sectionId,
       parentName: fatherName,
       gender: gender,
       dateOfBirth: DateTime.tryParse(dateOfBirth ?? ''),
@@ -75,8 +77,14 @@ extension SettingsModelMapper on SettingsModel {
       schoolAddress: schoolAddress ?? '',
       schoolEmail: schoolEmail ?? '',
       schoolPhone: schoolPhone ?? '',
-      examPassPercentage: 40,
-      schoolLogoPath: logoPath,
+      schoolWebsite: schoolWebsite ?? '',
+      principalName: principalName ?? '',
+      schoolMotto: schoolMotto ?? '',
+      registrationNo: registrationNo ?? '',
+      academicSession: academicSession ?? '',
+      examPassPercentage: examPassPercentage ?? 40,
+      logoPath: logoPath,
+      stampPath: stampPath,
     );
   }
 }
@@ -89,7 +97,14 @@ extension PortalSettingsMapper on SchoolSettings {
       schoolAddress: schoolAddress,
       schoolPhone: schoolPhone,
       schoolEmail: schoolEmail,
-      logoPath: schoolLogoPath,
+      schoolWebsite: schoolWebsite,
+      principalName: principalName,
+      schoolMotto: schoolMotto,
+      registrationNo: registrationNo,
+      academicSession: academicSession,
+      logoPath: logoPath,
+      stampPath: stampPath,
+      examPassPercentage: examPassPercentage,
     );
   }
 }

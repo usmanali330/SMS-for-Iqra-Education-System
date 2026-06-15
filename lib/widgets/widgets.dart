@@ -166,7 +166,7 @@ class GradientButton extends StatelessWidget {
 // Modern Styled Button (Primary)
 class PrimaryButton extends StatelessWidget {
   final String label;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
   final bool isLoading;
   final double? width;
   final double height;
@@ -175,7 +175,7 @@ class PrimaryButton extends StatelessWidget {
 
   const PrimaryButton({
     required this.label,
-    required this.onPressed,
+    this.onPressed,
     this.isLoading = false,
     this.width,
     this.height = 52,
@@ -261,6 +261,7 @@ class CustomTextField extends StatefulWidget {
   final bool obscureText;
   final String? Function(String?)? validator;
   final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onSubmitted;
   final IconData? prefixIcon;
   final IconData? suffixIcon;
   final VoidCallback? onSuffixIconPressed;
@@ -277,6 +278,7 @@ class CustomTextField extends StatefulWidget {
     this.obscureText = false,
     this.validator,
     this.onChanged,
+    this.onSubmitted,
     this.prefixIcon,
     this.suffixIcon,
     this.onSuffixIconPressed,
@@ -337,6 +339,7 @@ class _CustomTextFieldState extends State<CustomTextField> {
             obscureText: _obscureText,
             validator: widget.validator,
             onChanged: widget.onChanged,
+            onFieldSubmitted: widget.onSubmitted,
             enabled: widget.enabled,
             style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
             decoration: InputDecoration(

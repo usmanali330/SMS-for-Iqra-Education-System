@@ -144,5 +144,19 @@ class ClassProvider with ChangeNotifier {
     }
   }
 
+  Future<void> fetchAllClasses() async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+    try {
+      _classes = await _repository.getAllClasses();
+    } catch (e) {
+      _errorMessage = 'Failed to fetch all classes: $e';
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
   List<ClassModel> filterClasses(String query) => _classes;
 }

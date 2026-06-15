@@ -1,5 +1,6 @@
 import 'dart:async';
-import 'dart:io';
+import 'dart:io' show Directory, File;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:path_provider/path_provider.dart';
@@ -17,32 +18,43 @@ class DatabaseHelper {
 
   static Database? _database;
 
-  Future<Database> get database async {
-    if (_database != null) return _database!;
+  Future<Database?> get database async {
+    if (kIsWeb) {
+      print('⚠️ DATABASE INFO: Running on Web. SQLite is not supported. Using null database.');
+      return null;
+    }
+    final db = _database;
+    if (db != null) return db;
     _database = await _initDatabase();
-    return _database!;
+    return _database;
   }
 
-  Future<Database> _initDatabase() async {
-    Directory documentsDirectory = await getApplicationDocumentsDirectory();
-    String path = join(documentsDirectory.path, DatabaseConstants.dbName);
-    
-    // Print database location for DB Browser access
-    print('\n${'=' * 70}');
-    print('📁 SCHOOL ERP DATABASE LOCATION');
-    print('${'=' * 70}');
-    print('📍 Path: $path');
-    print('💡 Open this file in DB Browser for SQLite');
-    print('📥 Download: https://sqlitebrowser.org/dl/');
-    print('${'=' * 70}\n');
-    
-    return await openDatabase(
-      path,
-      version: DatabaseConstants.dbVersion,
-      onCreate: _onCreate,
-      onUpgrade: _onUpgrade,
-      onConfigure: _onConfigure,
-    );
+  Future<Database?> _initDatabase() async {
+    if (kIsWeb) return null;
+    try {
+      Directory documentsDirectory = await getApplicationDocumentsDirectory();
+      String path = join(documentsDirectory.path, DatabaseConstants.dbName);
+      
+      // Print database location for DB Browser access
+      print('\n${'=' * 70}');
+      print('📁 SCHOOL ERP DATABASE LOCATION');
+      print('${'=' * 70}');
+      print('📍 Path: $path');
+      print('💡 Open this file in DB Browser for SQLite');
+      print('📥 Download: https://sqlitebrowser.org/dl/');
+      print('${'=' * 70}\n');
+      
+      return await openDatabase(
+        path,
+        version: DatabaseConstants.dbVersion,
+        onCreate: _onCreate,
+        onUpgrade: _onUpgrade,
+        onConfigure: _onConfigure,
+      );
+    } catch (e) {
+      print('Error initializing database: $e');
+      return null;
+    }
   }
 
   Future _onConfigure(Database db) async {
@@ -173,11 +185,55 @@ class DatabaseHelper {
         ${DatabaseConstants.colExamName} TEXT NOT NULL,
         ${DatabaseConstants.colExamType} TEXT,
         ${DatabaseConstants.colExamClassId} INTEGER,
+        ${DatabaseConstants.colExamSubjectId} INTEGER,
         ${DatabaseConstants.colExamStartDate} TEXT,
         ${DatabaseConstants.colExamEndDate} TEXT,
         ${DatabaseConstants.colExamTotalMarks} INTEGER,
         ${DatabaseConstants.colExamPassingMarks} INTEGER,
-        FOREIGN KEY (${DatabaseConstants.colExamClassId}) REFERENCES ${DatabaseConstants.tableClasses} (${DatabaseConstants.colId}) ON DELETE CASCADE
+        FOREIGN KEY (${DatabaseConstants.colExamClassId}) REFERENCES ${DatabaseConstants.tableClasses} (${DatabaseConstants.colId}) ON DELETE CASCADE,
+        FOREIGN KEY (${DatabaseConstants.colExamSubjectId}) REFERENCES ${DatabaseConstants.tableSubjects} (${DatabaseConstants.colId}) ON DELETE CASCADE
+      )
+    ''');
+
+    // Date Sheets Table
+    await db.execute('''
+      CREATE TABLE ${DatabaseConstants.tableDateSheets} (
+        ${DatabaseConstants.colId} INTEGER PRIMARY KEY AUTOINCREMENT,
+        ${DatabaseConstants.colDateSheetExamId} INTEGER,
+        ${DatabaseConstants.colDateSheetSubjectId} INTEGER,
+        ${DatabaseConstants.colDateSheetDate} TEXT,
+        ${DatabaseConstants.colDateSheetStartTime} TEXT,
+        ${DatabaseConstants.colDateSheetEndTime} TEXT,
+        ${DatabaseConstants.colDateSheetRoomNo} TEXT,
+        ${DatabaseConstants.colDateSheetInvigilator} TEXT,
+        FOREIGN KEY (${DatabaseConstants.colDateSheetExamId}) REFERENCES ${DatabaseConstants.tableExams} (${DatabaseConstants.colId}) ON DELETE CASCADE,
+        FOREIGN KEY (${DatabaseConstants.colDateSheetSubjectId}) REFERENCES ${DatabaseConstants.tableSubjects} (${DatabaseConstants.colId}) ON DELETE CASCADE
+      )
+    ''');
+
+    // Grades Table
+    await db.execute('''
+      CREATE TABLE ${DatabaseConstants.tableGrades} (
+        ${DatabaseConstants.colId} INTEGER PRIMARY KEY AUTOINCREMENT,
+        ${DatabaseConstants.colGradeName} TEXT NOT NULL,
+        ${DatabaseConstants.colGradeMinPercentage} REAL,
+        ${DatabaseConstants.colGradeMaxPercentage} REAL,
+        ${DatabaseConstants.colGradePoint} REAL,
+        ${DatabaseConstants.colGradeRemarks} TEXT
+      )
+    ''');
+
+    // Exam Eligibility Table
+    await db.execute('''
+      CREATE TABLE ${DatabaseConstants.tableExamEligibility} (
+        ${DatabaseConstants.colId} INTEGER PRIMARY KEY AUTOINCREMENT,
+        ${DatabaseConstants.colEligibilityExamId} INTEGER,
+        ${DatabaseConstants.colEligibilityStudentId} INTEGER,
+        ${DatabaseConstants.colEligibilityIsEligible} INTEGER DEFAULT 1,
+        ${DatabaseConstants.colEligibilityReason} TEXT,
+        FOREIGN KEY (${DatabaseConstants.colEligibilityExamId}) REFERENCES ${DatabaseConstants.tableExams} (${DatabaseConstants.colId}) ON DELETE CASCADE,
+        FOREIGN KEY (${DatabaseConstants.colEligibilityStudentId}) REFERENCES ${DatabaseConstants.tableStudents} (${DatabaseConstants.colId}) ON DELETE CASCADE,
+        UNIQUE(${DatabaseConstants.colEligibilityExamId}, ${DatabaseConstants.colEligibilityStudentId})
       )
     ''');
 
@@ -265,11 +321,39 @@ class DatabaseHelper {
     await db.execute('''
       CREATE TABLE ${DatabaseConstants.tableNotifications} (
         ${DatabaseConstants.colId} INTEGER PRIMARY KEY AUTOINCREMENT,
-        ${DatabaseConstants.colNotificationUserId} INTEGER,
         ${DatabaseConstants.colNotificationTitle} TEXT,
-        ${DatabaseConstants.colNotificationMessage} TEXT,
-        ${DatabaseConstants.colNotificationType} TEXT,
-        ${DatabaseConstants.colNotificationIsRead} INTEGER DEFAULT 0,
+        ${DatabaseConstants.colNotificationDescription} TEXT,
+        ${DatabaseConstants.colNotificationCategory} TEXT,
+        ${DatabaseConstants.colNotificationTargetUsers} TEXT,
+        ${DatabaseConstants.colNotificationPriority} TEXT,
+        ${DatabaseConstants.colNotificationExpiryDate} TEXT,
+        ${DatabaseConstants.colNotificationCreatedBy} TEXT,
+        ${DatabaseConstants.colNotificationCreatedDate} TEXT
+      )
+    ''');
+
+    // Notification Reads Table
+    await db.execute('''
+      CREATE TABLE ${DatabaseConstants.tableNotificationReads} (
+        ${DatabaseConstants.colId} INTEGER PRIMARY KEY AUTOINCREMENT,
+        ${DatabaseConstants.colReadNotificationId} INTEGER,
+        ${DatabaseConstants.colReadUserId} TEXT,
+        ${DatabaseConstants.colReadDate} TEXT
+      )
+    ''');
+
+    // Reminders Table
+    await db.execute('''
+      CREATE TABLE ${DatabaseConstants.tableReminders} (
+        ${DatabaseConstants.colId} INTEGER PRIMARY KEY AUTOINCREMENT,
+        ${DatabaseConstants.colReminderTitle} TEXT,
+        ${DatabaseConstants.colReminderDescription} TEXT,
+        ${DatabaseConstants.colReminderDate} TEXT,
+        ${DatabaseConstants.colReminderTime} TEXT,
+        ${DatabaseConstants.colReminderType} TEXT,
+        ${DatabaseConstants.colReminderPriority} TEXT,
+        ${DatabaseConstants.colReminderAssignedUser} TEXT,
+        ${DatabaseConstants.colReminderIsCompleted} INTEGER DEFAULT 0,
         ${DatabaseConstants.colCreatedAt} TEXT
       )
     ''');
@@ -306,8 +390,14 @@ class DatabaseHelper {
         ${DatabaseConstants.colSettingsSchoolAddress} TEXT,
         ${DatabaseConstants.colSettingsSchoolPhone} TEXT,
         ${DatabaseConstants.colSettingsSchoolEmail} TEXT,
+        ${DatabaseConstants.colSettingsSchoolWebsite} TEXT,
         ${DatabaseConstants.colSettingsPrincipalName} TEXT,
-        ${DatabaseConstants.colSettingsLogoPath} TEXT
+        ${DatabaseConstants.colSettingsSchoolMotto} TEXT,
+        ${DatabaseConstants.colSettingsRegistrationNo} TEXT,
+        ${DatabaseConstants.colSettingsAcademicSession} TEXT,
+        ${DatabaseConstants.colSettingsLogoPath} TEXT,
+        ${DatabaseConstants.colSettingsStampPath} TEXT,
+        ${DatabaseConstants.colSettingsExamPassPercentage} INTEGER DEFAULT 40
       )
     ''');
 
@@ -327,6 +417,7 @@ class DatabaseHelper {
   // - Then deletes all records in FK-safe order
   Future<void> clearDatabase() async {
     final db = await database;
+    if (db == null) return;
     // 1) Cleanup invalid/duplicate/orphan records without changing schema
     await DatabaseSeedingSystem.clearDatabaseData(db);
     // 2) Clear all rows (schema intact)
@@ -341,6 +432,7 @@ class DatabaseHelper {
   // - Restores default settings through seeding
   Future<void> resetDatabase() async {
     final db = await database;
+    if (db == null) return;
 
     // Drop all tables + recreate schema.
     // Use the raw Database executor (not Transaction) because _onCreate expects Database.
@@ -352,9 +444,10 @@ class DatabaseHelper {
 
   /// New API: seedDatabase()
   /// Keeps old seedDemoData() for compatibility.
-  Future<void> seedDatabase() async {
+  Future<void> seedDatabase({bool force = false}) async {
     final db = await database;
-    await DatabaseSeederEnhanced.seed(db);
+    if (db == null) return;
+    await DatabaseSeederEnhanced.seed(db, force: force);
   }
 
   // Method to seed demo data (backwards compatible)
@@ -365,36 +458,42 @@ class DatabaseHelper {
 
   // Method to get database statistics
   Future<Map<String, int>> getDatabaseStats() async {
+    if (kIsWeb) return {};
     final db = await database;
+    if (db == null) return {};
     Map<String, int> stats = {};
     
-    final tables = [
-      DatabaseConstants.tableUsers,
-      DatabaseConstants.tableTeachers,
-      DatabaseConstants.tableParents,
-      DatabaseConstants.tableStudents,
-      DatabaseConstants.tableClasses,
-      DatabaseConstants.tableSubjects,
-      DatabaseConstants.tableAttendance,
-      DatabaseConstants.tableExams,
-      DatabaseConstants.tableMarks,
-      DatabaseConstants.tableResults,
-      DatabaseConstants.tableTimetable,
-      DatabaseConstants.tableFees,
-      DatabaseConstants.tablePayments,
-      DatabaseConstants.tableSalaryPayouts,
-      DatabaseConstants.tableWarningLetters,
-      DatabaseConstants.tableNotices,
-      DatabaseConstants.tableNotifications,
-      DatabaseConstants.tableEvents,
-      DatabaseConstants.tableSettings,
-    ];
+    try {
+      final tables = [
+        DatabaseConstants.tableUsers,
+        DatabaseConstants.tableTeachers,
+        DatabaseConstants.tableParents,
+        DatabaseConstants.tableStudents,
+        DatabaseConstants.tableClasses,
+        DatabaseConstants.tableSubjects,
+        DatabaseConstants.tableAttendance,
+        DatabaseConstants.tableExams,
+        DatabaseConstants.tableMarks,
+        DatabaseConstants.tableResults,
+        DatabaseConstants.tableTimetable,
+        DatabaseConstants.tableFees,
+        DatabaseConstants.tablePayments,
+        DatabaseConstants.tableSalaryPayouts,
+        DatabaseConstants.tableWarningLetters,
+        DatabaseConstants.tableNotices,
+        DatabaseConstants.tableNotifications,
+        DatabaseConstants.tableEvents,
+        DatabaseConstants.tableSettings,
+      ];
 
-    for (var table in tables) {
-      final count = Sqflite.firstIntValue(
-        await db.rawQuery('SELECT COUNT(*) FROM $table')
-      );
-      stats[table] = count ?? 0;
+      for (var table in tables) {
+        final count = Sqflite.firstIntValue(
+          await db.rawQuery('SELECT COUNT(*) FROM $table')
+        );
+        stats[table] = count ?? 0;
+      }
+    } catch (e) {
+      print('Error getting database stats: $e');
     }
     
     return stats;
@@ -402,12 +501,14 @@ class DatabaseHelper {
 
   // Method to get database file path
   Future<String> getDatabasePath() async {
+    if (kIsWeb) return 'web_database';
     Directory documentsDirectory = await getApplicationDocumentsDirectory();
     return join(documentsDirectory.path, DatabaseConstants.dbName);
   }
 
   // Method to get database file size
   Future<int> getDatabaseSize() async {
+    if (kIsWeb) return 0;
     String path = await getDatabasePath();
     File dbFile = File(path);
     if (await dbFile.exists()) {
@@ -418,6 +519,16 @@ class DatabaseHelper {
 
   // Method to get detailed database information
   Future<Map<String, dynamic>> getDatabaseInfo() async {
+    if (kIsWeb) {
+      return {
+        'path': 'Web Browser Storage',
+        'size': 0,
+        'sizeFormatted': '0 B',
+        'total_tables': 0,
+        'total_records': 0,
+        'tables': {},
+      };
+    }
     final db = await database;
     final stats = await getDatabaseStats();
     final size = await getDatabaseSize();
@@ -443,12 +554,13 @@ class DatabaseHelper {
     return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(2)} GB';
   }
 
-  Future _onUpgrade(Database db, int oldVersion, int newVersion) async {
+  Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
     await Migrations.runMigrations(db, oldVersion, newVersion);
   }
 
   // Backup and Restore Methods
   Future<String> backupDatabase() async {
+    if (kIsWeb) return "Backup not supported on Web";
     try {
       Directory? directory = await getExternalStorageDirectory();
       if (directory == null) {
@@ -472,6 +584,7 @@ class DatabaseHelper {
   }
 
   Future<bool> restoreDatabase(String backupFilePath) async {
+    if (kIsWeb) return false;
     try {
       Directory documentsDirectory = await getApplicationDocumentsDirectory();
       String path = join(documentsDirectory.path, DatabaseConstants.dbName);

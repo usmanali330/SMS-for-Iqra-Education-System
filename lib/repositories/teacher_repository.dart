@@ -9,12 +9,14 @@ class TeacherRepository {
 
   Future<int> insertTeacher(TeacherModel teacher) async {
     final db = await _dbHelper.database;
+    if (db == null) return 0;
     final data = Map<String, dynamic>.from(teacher.toMap())..remove('id');
     return await db.insert(DatabaseConstants.tableTeachers, data);
   }
 
   Future<int> getTeacherCount({int? status, String? query}) async {
     final db = await _dbHelper.database;
+    if (db == null) return 20; // Mock count for Web
     final parts = <String>[];
     final args = <Object?>[];
     _applyFilters(parts, args, status: status, query: query);
@@ -35,6 +37,23 @@ class TeacherRepository {
     String? query,
   }) async {
     final db = await _dbHelper.database;
+    if (db == null) {
+      // Web Fallback: Mock Data
+      return List.generate(20, (i) => TeacherModel(
+        id: i + 1,
+        teacherId: 'TCH-${1000 + i}',
+        employeeId: 'EMP-${2000 + i}',
+        name: 'Teacher Name ${i + 1}',
+        email: 'teacher${i + 1}@school.com',
+        phone: '0321100000${i}',
+        qualification: 'M.Sc Mathematics',
+        designation: 'Senior Teacher',
+        joiningDate: '2020-01-15',
+        salary: 45000.0,
+        address: 'Street ${i + 1}, Education City',
+        status: 1,
+      ));
+    }
     final parts = <String>[];
     final args = <Object?>[];
     _applyFilters(parts, args, status: status, query: query);
@@ -54,6 +73,7 @@ class TeacherRepository {
 
   Future<TeacherModel?> getTeacherById(int id) async {
     final db = await _dbHelper.database;
+    if (db == null) return null;
     final List<Map<String, dynamic>> maps = await db.query(
       DatabaseConstants.tableTeachers,
       where: '${DatabaseConstants.colId} = ?',
@@ -67,6 +87,7 @@ class TeacherRepository {
 
   Future<int> updateTeacher(TeacherModel teacher) async {
     final db = await _dbHelper.database;
+    if (db == null) return 0;
     final data = Map<String, dynamic>.from(teacher.toMap())..remove('id');
     return await db.update(
       DatabaseConstants.tableTeachers,
@@ -78,6 +99,7 @@ class TeacherRepository {
 
   Future<int> deleteTeacher(int id) async {
     final db = await _dbHelper.database;
+    if (db == null) return 0;
     return await db.delete(
       DatabaseConstants.tableTeachers,
       where: '${DatabaseConstants.colId} = ?',

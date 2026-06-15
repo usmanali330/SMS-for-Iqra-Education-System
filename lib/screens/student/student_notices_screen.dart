@@ -3,8 +3,9 @@ import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import '../../themes/app_theme.dart';
 import '../../utils/utils.dart';
-import '../../providers/providers.dart';
-import '../../models/models.dart';
+import '../../providers/providers.dart' hide NoticeProvider;
+import '../../providers/notice_provider.dart';
+import '../../models/notice_model.dart';
 
 class StudentNoticesScreen extends StatelessWidget {
   const StudentNoticesScreen({super.key});
@@ -17,7 +18,7 @@ class StudentNoticesScreen extends StatelessWidget {
 
     // Filter notices for students
     final studentNotices = notices.where((n) => 
-      n.targetAudience == 'All' || n.targetAudience == 'Students'
+      n.category == 'All' || n.category == 'Academic' || n.category == 'Events'
     ).toList();
 
     return Scaffold(
@@ -175,7 +176,7 @@ class _CategoryChip extends StatelessWidget {
 }
 
 class _NoticeCard extends StatelessWidget {
-  final Notice notice;
+  final NoticeModel notice;
 
   const _NoticeCard({required this.notice});
 
@@ -184,7 +185,7 @@ class _NoticeCard extends StatelessWidget {
     Color categoryColor;
     IconData categoryIcon;
 
-    switch (notice.category.toLowerCase()) {
+    switch (notice.category?.toLowerCase()) {
       case 'academic':
         categoryColor = const Color(0xFF4facfe);
         categoryIcon = Icons.school_rounded;
@@ -194,10 +195,12 @@ class _NoticeCard extends StatelessWidget {
         categoryIcon = Icons.sports_rounded;
         break;
       case 'event':
+      case 'events':
         categoryColor = const Color(0xFFf093fb);
         categoryIcon = Icons.event_rounded;
         break;
       case 'administrative':
+      case 'admin':
         categoryColor = AppTheme.warningOrange;
         categoryIcon = Icons.admin_panel_settings_rounded;
         break;
@@ -253,17 +256,9 @@ class _NoticeCard extends StatelessWidget {
                         children: [
                           Row(
                             children: [
-                              if (notice.isPinned) ...[
-                                Icon(
-                                  Icons.push_pin_rounded,
-                                  size: 16,
-                                  color: AppTheme.warningOrange,
-                                ),
-                                const SizedBox(width: 4),
-                              ],
                               Expanded(
                                 child: Text(
-                                  notice.title,
+                                  notice.title ?? 'No Title',
                                   style: const TextStyle(
                                     fontSize: 18,
                                     fontWeight: FontWeight.bold,
@@ -276,7 +271,7 @@ class _NoticeCard extends StatelessWidget {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            notice.category.toUpperCase(),
+                            (notice.category ?? 'General').toUpperCase(),
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.bold,
@@ -291,7 +286,7 @@ class _NoticeCard extends StatelessWidget {
                 const SizedBox(height: 16),
                 // Content preview
                 Text(
-                  notice.content,
+                  notice.description ?? 'No description provided.',
                   style: const TextStyle(
                     fontSize: 14,
                     color: AppTheme.textSecondary,
@@ -314,7 +309,7 @@ class _NoticeCard extends StatelessWidget {
                         ),
                         const SizedBox(width: 4),
                         Text(
-                          notice.postedBy,
+                          notice.createdBy ?? 'Admin',
                           style: const TextStyle(
                             fontSize: 12,
                             color: AppTheme.textSecondary,
@@ -331,7 +326,9 @@ class _NoticeCard extends StatelessWidget {
                         ),
                         const SizedBox(width: 4),
                         Text(
-                          DateFormat('MMM dd, yyyy').format(notice.date),
+                          notice.createdDate != null 
+                              ? DateFormat('MMM dd, yyyy').format(DateTime.parse(notice.createdDate!))
+                              : 'N/A',
                           style: const TextStyle(
                             fontSize: 12,
                             color: AppTheme.textSecondary,
@@ -351,7 +348,7 @@ class _NoticeCard extends StatelessWidget {
 }
 
 class _NoticeDetailDialog extends StatelessWidget {
-  final Notice notice;
+  final NoticeModel notice;
 
   const _NoticeDetailDialog({required this.notice});
 
@@ -370,7 +367,7 @@ class _NoticeDetailDialog extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    notice.title,
+                    notice.title ?? 'Notice',
                     style: const TextStyle(
                       fontSize: 24,
                       fontWeight: FontWeight.bold,
@@ -385,7 +382,7 @@ class _NoticeDetailDialog extends StatelessWidget {
             ),
             const Divider(height: 32),
             Text(
-              notice.content,
+              notice.description ?? 'No description provided.',
               style: const TextStyle(
                 fontSize: 16,
                 height: 1.6,
@@ -396,14 +393,16 @@ class _NoticeDetailDialog extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'Posted by: ${notice.postedBy}',
+                  'Posted by: ${notice.createdBy ?? 'Admin'}',
                   style: const TextStyle(
                     fontSize: 14,
                     color: AppTheme.textSecondary,
                   ),
                 ),
                 Text(
-                  DateFormat('MMMM dd, yyyy').format(notice.date),
+                  notice.createdDate != null 
+                      ? DateFormat('MMMM dd, yyyy').format(DateTime.parse(notice.createdDate!))
+                      : 'N/A',
                   style: const TextStyle(
                     fontSize: 14,
                     color: AppTheme.textSecondary,

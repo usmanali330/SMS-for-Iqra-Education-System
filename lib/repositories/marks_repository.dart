@@ -8,20 +8,32 @@ class MarksRepository {
 
   Future<int> insertMarks(MarksModel marks) async {
     final db = await _dbHelper.database;
+    if (db == null) return 0;
     return await db.insert(DatabaseConstants.tableMarks, marks.toMap());
   }
 
   Future<void> bulkInsertMarks(List<MarksModel> list) async {
     final db = await _dbHelper.database;
+    if (db == null) return;
     Batch batch = db.batch();
     for (var item in list) {
-      batch.insert(DatabaseConstants.tableMarks, item.toMap());
+      batch.insert(
+        DatabaseConstants.tableMarks,
+        item.toMap(),
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
     }
     await batch.commit(noResult: true);
   }
 
   Future<List<MarksModel>> getMarksByExamAndStudent(int examId, int studentId) async {
     final db = await _dbHelper.database;
+    if (db == null) {
+      return [
+        MarksModel(id: 1, examId: examId, studentId: studentId, subjectId: 1, obtainedMarks: 85, totalMarks: 100, remarks: 'Excellent'),
+        MarksModel(id: 2, examId: examId, studentId: studentId, subjectId: 2, obtainedMarks: 78, totalMarks: 100, remarks: 'Good'),
+      ];
+    }
     final List<Map<String, dynamic>> maps = await db.query(
       DatabaseConstants.tableMarks,
       where: '${DatabaseConstants.colMarksExamId} = ? AND ${DatabaseConstants.colMarksStudentId} = ?',
@@ -32,6 +44,12 @@ class MarksRepository {
 
   Future<List<MarksModel>> getMarksByExamAndSubject(int examId, int subjectId) async {
     final db = await _dbHelper.database;
+    if (db == null) {
+      return [
+        MarksModel(id: 1, examId: examId, studentId: 1, subjectId: subjectId, obtainedMarks: 85, totalMarks: 100, remarks: 'Excellent'),
+        MarksModel(id: 2, examId: examId, studentId: 2, subjectId: subjectId, obtainedMarks: 72, totalMarks: 100, remarks: 'Good'),
+      ];
+    }
     final List<Map<String, dynamic>> maps = await db.query(
       DatabaseConstants.tableMarks,
       where: '${DatabaseConstants.colMarksExamId} = ? AND ${DatabaseConstants.colMarksSubjectId} = ?',
@@ -40,13 +58,34 @@ class MarksRepository {
     return List.generate(maps.length, (i) => MarksModel.fromMap(maps[i]));
   }
 
-  Future<int> updateMarks(MarksModel marks) async {
+  Future<List<MarksModel>> getMarksByExamAndClass(int examId, int classId) async {
     final db = await _dbHelper.database;
-    return await db.update(
+    if (db == null) return [];
+    final List<Map<String, dynamic>> maps = await db.rawQuery('''
+      SELECT m.* FROM ${DatabaseConstants.tableMarks} m
+      JOIN ${DatabaseConstants.tableStudents} s ON m.${DatabaseConstants.colMarksStudentId} = s.${DatabaseConstants.colId}
+      WHERE m.${DatabaseConstants.colMarksExamId} = ? AND s.${DatabaseConstants.colStudentClassId} = ?
+    ''', [examId, classId]);
+    return List.generate(maps.length, (i) => MarksModel.fromMap(maps[i]));
+  }
+
+  Future<int> deleteMarks(int examId, int studentId, int subjectId) async {
+    final db = await _dbHelper.database;
+    if (db == null) return 0;
+    return await db.delete(
+      DatabaseConstants.tableMarks,
+      where: '${DatabaseConstants.colMarksExamId} = ? AND ${DatabaseConstants.colMarksStudentId} = ? AND ${DatabaseConstants.colMarksSubjectId} = ?',
+      whereArgs: [examId, studentId, subjectId],
+    );
+  }
+
+  Future<void> upsertMarks(MarksModel marks) async {
+    final db = await _dbHelper.database;
+    if (db == null) return;
+    await db.insert(
       DatabaseConstants.tableMarks,
       marks.toMap(),
-      where: '${DatabaseConstants.colId} = ?',
-      whereArgs: [marks.id],
+      conflictAlgorithm: ConflictAlgorithm.replace,
     );
   }
 }

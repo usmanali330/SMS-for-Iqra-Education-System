@@ -103,4 +103,36 @@ class SubjectProvider with ChangeNotifier {
       notifyListeners();
     }
   }
+
+  Future<bool> updateSubject(SubjectModel subject) async {
+    _isLoading = true;
+    notifyListeners();
+    try {
+      await _repository.updateSubject(subject);
+      await fetchAllSubjects(refresh: true);
+      return true;
+    } catch (e) {
+      _errorMessage = 'Failed to update subject: $e';
+      return false;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<bool> deleteSubject(int id) async {
+    _isLoading = true;
+    notifyListeners();
+    try {
+      await _repository.deleteSubject(id);
+      await fetchAllSubjects(refresh: true);
+      return true;
+    } catch (e) {
+      _errorMessage = 'Failed to delete subject: $e';
+      return false;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
 }

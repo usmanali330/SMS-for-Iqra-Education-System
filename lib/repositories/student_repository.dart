@@ -9,12 +9,14 @@ class StudentRepository {
 
   Future<int> insertStudent(StudentModel student) async {
     final db = await _dbHelper.database;
+    if (db == null) return 0;
     final data = Map<String, dynamic>.from(student.toMap())..remove('id');
     return await db.insert(DatabaseConstants.tableStudents, data);
   }
 
   Future<int> getStudentCount({int? classId, int? status, String? query}) async {
     final db = await _dbHelper.database;
+    if (db == null) return 250; // Mock count for Web matches seed
     final parts = <String>[];
     final args = <Object?>[];
     _applyFilters(parts, args, classId: classId, status: status, query: query);
@@ -38,6 +40,24 @@ class StudentRepository {
     String? query,
   }) async {
     final db = await _dbHelper.database;
+    if (db == null) {
+      // Web Fallback: Mock Data
+      return List.generate(10, (i) => StudentModel(
+        id: i + 1,
+        studentId: 'STD-${1000 + i}',
+        admissionNo: 'ADM-${8000 + i}',
+        rollNo: '${i + 1}',
+        firstName: 'Student',
+        lastName: '${i + 1}',
+        fatherName: 'Father Name ${i + 1}',
+        gender: i % 2 == 0 ? 'Male' : 'Female',
+        dateOfBirth: '2010-01-01',
+        classId: classId ?? 1,
+        parentId: 1,
+        admissionDate: '2023-01-01',
+        status: 1,
+      ));
+    }
     final parts = <String>[];
     final args = <Object?>[];
     _applyFilters(parts, args, classId: classId, status: status, query: query);
@@ -58,6 +78,7 @@ class StudentRepository {
   Future<List<StudentModel>> getStudentsByIds(List<int> ids) async {
     if (ids.isEmpty) return [];
     final db = await _dbHelper.database;
+    if (db == null) return [];
     final placeholders = List.filled(ids.length, '?').join(',');
     final maps = await db.query(
       DatabaseConstants.tableStudents,
@@ -71,6 +92,7 @@ class StudentRepository {
     final trimmed = identifier.trim();
     if (trimmed.isEmpty) return null;
     final db = await _dbHelper.database;
+    if (db == null) return null;
     final maps = await db.query(
       DatabaseConstants.tableStudents,
       where:
@@ -86,6 +108,7 @@ class StudentRepository {
 
   Future<StudentModel?> getStudentById(int id) async {
     final db = await _dbHelper.database;
+    if (db == null) return null;
     final List<Map<String, dynamic>> maps = await db.query(
       DatabaseConstants.tableStudents,
       where: '${DatabaseConstants.colId} = ?',
@@ -102,6 +125,7 @@ class StudentRepository {
 
   Future<int> updateStudent(StudentModel student) async {
     final db = await _dbHelper.database;
+    if (db == null) return 0;
     final data = Map<String, dynamic>.from(student.toMap())..remove('id');
     return await db.update(
       DatabaseConstants.tableStudents,
@@ -113,6 +137,7 @@ class StudentRepository {
 
   Future<int> deleteStudent(int id) async {
     final db = await _dbHelper.database;
+    if (db == null) return 0;
     return await db.delete(
       DatabaseConstants.tableStudents,
       where: '${DatabaseConstants.colId} = ?',

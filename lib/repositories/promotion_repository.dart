@@ -1,4 +1,3 @@
-import 'package:sqflite/sqflite.dart';
 import '../database/database_helper.dart';
 import '../database/database_constants.dart';
 import '../models/promotion_model.dart';
@@ -8,11 +7,13 @@ class PromotionRepository {
 
   Future<int> insertPromotion(PromotionModel promotion) async {
     final db = await _dbHelper.database;
+    if (db == null) return 0;
     return await db.insert(DatabaseConstants.tablePromotions, promotion.toMap());
   }
 
   Future<List<PromotionModel>> getPromotionsByStudent(int studentId) async {
     final db = await _dbHelper.database;
+    if (db == null) return [];
     final List<Map<String, dynamic>> maps = await db.query(
       DatabaseConstants.tablePromotions,
       where: '${DatabaseConstants.colPromotionStudentId} = ?',

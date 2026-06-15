@@ -14,6 +14,7 @@ import '../../database/database_helper.dart';
 import '../../repositories/settings_repository.dart';
 import '../../services/model_mappers.dart';
 
+
 class ProjectSettingsScreen extends StatefulWidget {
   const ProjectSettingsScreen({super.key});
 
@@ -55,8 +56,8 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
         _examPassPercentageController.text = settings.examPassPercentage
             .toString();
         setState(() {
-          _selectedLogoPath = settings.schoolLogoPath;
-          _selectedLogoName = settings.schoolLogoPath;
+          _selectedLogoPath = settings.logoPath;
+          _selectedLogoName = settings.logoPath;
         });
       }
     });
@@ -104,14 +105,17 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
       schoolAddress: _schoolAddressController.text.trim(),
       schoolEmail: _schoolEmailController.text.trim(),
       schoolPhone: _schoolPhoneController.text.trim(),
+      schoolWebsite: '',
+      principalName: '',
+      schoolMotto: '',
+      registrationNo: '',
+      academicSession: '',
       examPassPercentage: int.parse(_examPassPercentageController.text),
-      schoolLogoPath: _selectedLogoPath,
+      logoPath: _selectedLogoPath,
     );
 
     try {
-      await SettingsRepository().updateSettings(
-        settings.toSettingsModel(existingId: int.tryParse(settings.id)),
-      );
+      await SettingsRepository().updateSettings(settings);
       if (!mounted) return;
       settingsProvider.updateSettings(settings);
       settingsProvider.updateSchoolLogoBytes(_selectedLogoBytes);

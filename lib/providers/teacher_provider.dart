@@ -150,5 +150,19 @@ class TeacherProvider with ChangeNotifier {
     }
   }
 
+  Future<void> fetchAllTeachers() async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+    try {
+      _teachers = await _repository.getAllTeachers(limit: 1000);
+    } catch (e) {
+      _errorMessage = 'Failed to fetch all teachers: $e';
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
   List<TeacherModel> filterTeachers(String query, {int? statusFilter}) => _teachers;
 }

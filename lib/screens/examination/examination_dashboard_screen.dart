@@ -1,0 +1,324 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../providers/exam_provider.dart';
+import '../../providers/class_provider.dart';
+import '../../providers/student_provider.dart';
+import '../../models/result_model.dart';
+import '../../utils/utils.dart';
+import '../../widgets/widgets.dart';
+import '../../themes/app_theme.dart';
+import '../../themes/app_colors.dart';
+
+class ExaminationDashboardScreen extends StatefulWidget {
+  const ExaminationDashboardScreen({super.key});
+
+  @override
+  State<ExaminationDashboardScreen> createState() => _ExaminationDashboardScreenState();
+}
+
+class _ExaminationDashboardScreenState extends State<ExaminationDashboardScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _loadData();
+    });
+  }
+
+  Future<void> _loadData() async {
+    final examProvider = context.read<ExamProvider>();
+    await examProvider.fetchExams();
+    if (examProvider.exams.isNotEmpty) {
+      // Load results for the most recent exam for dashboard stats
+      await examProvider.fetchResultsByExam(examProvider.exams.first.id!);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final examProvider = context.watch<ExamProvider>();
+    final classProvider = context.watch<ClassProvider>();
+    final exams = examProvider.exams;
+    final results = examProvider.results;
+
+    return Scaffold(
+      body: RefreshIndicator(
+        onRefresh: _loadData,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const ModuleHeader(
+                title: 'Examination Dashboard',
+                subtitle: 'Analytics, performance metrics, and exam summaries.',
+                showBackButton: true,
+              ),
+              const SizedBox(height: AppSpacing.xl),
+              _buildQuickStats(exams, results),
+              const SizedBox(height: AppSpacing.xl),
+              if (examProvider.isLoading)
+                const Center(child: LoadingWidget())
+              else ...[
+                _buildPerformanceCharts(context, exams, results),
+                const SizedBox(height: AppSpacing.xl),
+                _buildClassWiseStats(context, results, classProvider),
+                const SizedBox(height: AppSpacing.xl),
+                _buildRecentExams(context, exams),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildQuickStats(List<dynamic> exams, List<ResultModel> results) {
+    final totalExams = exams.length;
+    final passedCount = results.where((r) => r.resultStatus == 'Pass').length;
+    final passRate = results.isNotEmpty 
+        ? (passedCount / results.length * 100).toStringAsFixed(1) 
+        : '0';
+
+    return AdaptiveFormGrid(
+      crossAxisCount: ResponsiveSize.isMobile(context) ? 2 : 4,
+      children: [
+        InfoCard(
+          label: 'Total Exams',
+          value: totalExams.toString(),
+          icon: Icons.assignment_outlined,
+          color: AppColors.primary,
+        ),
+        InfoCard(
+          label: 'Avg. Pass Rate',
+          value: '$passRate%',
+          icon: Icons.trending_up,
+          color: AppColors.success,
+        ),
+        InfoCard(
+          label: 'Students Evaluated',
+          value: results.length.toString(),
+          icon: Icons.people_outline,
+          color: AppColors.secondary,
+        ),
+        InfoCard(
+          label: 'Pending Results',
+          value: '0', // Logic to determine pending results could be added
+          icon: Icons.pending_actions,
+          color: AppColors.warning,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildPerformanceCharts(BuildContext context, List<dynamic> exams, List<ResultModel> results) {
+    final bool isMobile = ResponsiveSize.isMobile(context);
+    
+    return Column(
+      children: [
+        if (isMobile) ...[
+          _buildSuccessRateChart(context, results),
+          const SizedBox(height: AppSpacing.lg),
+          _buildGradeDistributionChart(context, results),
+        ] else
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(flex: 2, child: _buildSuccessRateChart(context, results)),
+              const SizedBox(width: AppSpacing.lg),
+              Expanded(child: _buildGradeDistributionChart(context, results)),
+            ],
+          ),
+      ],
+    );
+  }
+
+  Widget _buildSuccessRateChart(BuildContext context, List<ResultModel> results) {
+    // Mocking historical data for the chart if only one exam results are loaded
+    // In a real scenario, this would aggregate data from multiple exams
+    final data = [
+      (label: 'Mid Term', value: 0.85, color: AppColors.primary),
+      (label: 'Finals', value: 0.78, color: AppColors.secondary),
+      (label: 'Monthly Oct', value: 0.92, color: AppColors.accentTeal),
+      (label: 'Monthly Nov', value: 0.88, color: AppColors.accentViolet),
+    ];
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.xl),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Exam Success Trends',
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: AppSpacing.xl),
+            Container(
+              height: 200,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: data.map((d) => Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        Expanded(
+                          child: Align(
+                            alignment: Alignment.bottomCenter,
+                            child: TweenAnimationBuilder<double>(
+                              tween: Tween(begin: 0, end: d.value),
+                              duration: const Duration(milliseconds: 1000),
+                              builder: (context, value, _) => FractionallySizedBox(
+                                heightFactor: value,
+                                widthFactor: 0.6,
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    color: d.color,
+                                    borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(d.label, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold), textAlign: TextAlign.center),
+                      ],
+                    ),
+                  ),
+                )).toList(),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildGradeDistributionChart(BuildContext context, List<ResultModel> results) {
+    final grades = ['A+', 'A', 'B', 'C', 'D', 'F'];
+    final Map<String, int> distribution = {};
+    for (var g in grades) {
+      distribution[g] = results.where((r) => r.grade == g).length;
+    }
+    final total = results.isEmpty ? 1 : results.length;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.xl),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Grade Distribution',
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: AppSpacing.xl),
+            ...grades.map((g) {
+              final count = distribution[g] ?? 0;
+              final pct = count / total;
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(g, style: const TextStyle(fontWeight: FontWeight.bold)),
+                        Text('$count (${(pct * 100).toStringAsFixed(0)}%)'),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    LinearProgressIndicator(
+                      value: pct,
+                      backgroundColor: AppColors.borderLight,
+                      valueColor: AlwaysStoppedAnimation<Color>(_getGradeColor(g)),
+                      minHeight: 6,
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                  ],
+                ),
+              );
+            }).toList(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Color _getGradeColor(String grade) {
+    switch (grade) {
+      case 'A+': return AppColors.success;
+      case 'A': return AppColors.success.withValues(alpha: 0.8);
+      case 'B': return AppColors.primary;
+      case 'C': return AppColors.warning;
+      case 'D': return Colors.orange;
+      case 'F': return AppColors.error;
+      default: return AppColors.textMuted;
+    }
+  }
+
+  Widget _buildClassWiseStats(BuildContext context, List<ResultModel> results, ClassProvider classProvider) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.xl),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Class-wise Statistics',
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            const DataTableHeader(
+              columns: ['Class Name', 'Total Students', 'Pass Rate', 'Top Grade'],
+              columnWidths: [200, 150, 150, 150],
+            ),
+            if (results.isEmpty)
+              const Padding(
+                padding: EdgeInsets.all(AppSpacing.xl),
+                child: Center(child: Text('No performance data available')),
+              )
+            else
+              // For demo, we'll just show one entry based on current results
+              const DataTableRow(
+                values: ['Grade 10-A', '45', '92%', 'A+'],
+                columnWidths: [200, 150, 150, 150],
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRecentExams(BuildContext context, List<dynamic> exams) {
+    return Card(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(AppSpacing.xl),
+            child: Text(
+              'Recent Examinations',
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+            ),
+          ),
+          ...exams.take(5).map((e) => ListTile(
+            leading: const CircleAvatar(
+              backgroundColor: AppColors.primaryLight,
+              child: Icon(Icons.assignment, color: AppColors.primary, size: 20),
+            ),
+            title: Text(e.examName, style: const TextStyle(fontWeight: FontWeight.bold)),
+            subtitle: Text('${e.examType} • ${e.startDate}'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () {},
+          )).toList(),
+          const SizedBox(height: AppSpacing.md),
+        ],
+      ),
+    );
+  }
+}

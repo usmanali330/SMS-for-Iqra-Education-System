@@ -102,4 +102,12 @@ class NoticeProvider with ChangeNotifier {
       notifyListeners();
     }
   }
+
+  void clear() {
+    _notices = [];
+    _isLoading = false;
+    _errorMessage = null;
+    _pagination.reset();
+    notifyListeners();
+  }
 }

@@ -77,9 +77,13 @@ class _ReminderScreenState extends State<ReminderScreen> {
         final reminder = Reminder(
           id: DateTime.now().millisecondsSinceEpoch.toString(),
           title: _titleController.text,
-          message: _messageController.text,
-          target: _selectedTarget,
-          remindAt: _selectedDateTime!,
+          description: _messageController.text,
+          reminderDate: _selectedDateTime!.toIso8601String().split('T')[0],
+          reminderTime: '${_selectedDateTime!.hour.toString().padLeft(2, '0')}:${_selectedDateTime!.minute.toString().padLeft(2, '0')}',
+          reminderType: _selectedTarget,
+          priority: 'Medium',
+          assignedUser: 'All',
+          isCompleted: false,
           createdAt: DateTime.now(),
         );
 
@@ -185,7 +189,7 @@ class _ReminderScreenState extends State<ReminderScreen> {
               final visibleReminders = isAdmin
                   ? provider.reminders
                   : provider.reminders.where((r) {
-                      return r.target == 'All' || r.target == 'Teachers';
+                      return r.assignedUser == 'All' || r.assignedUser == 'Teachers';
                     }).toList();
 
               if (visibleReminders.isEmpty) {
@@ -232,7 +236,7 @@ class _ReminderScreenState extends State<ReminderScreen> {
                                   borderRadius: BorderRadius.circular(20),
                                 ),
                                 child: Text(
-                                  reminder.target,
+                                  reminder.assignedUser,
                                   style: TextStyle(
                                     color: theme.colorScheme.primary,
                                     fontSize: 12,
@@ -244,7 +248,7 @@ class _ReminderScreenState extends State<ReminderScreen> {
                           ),
                           const SizedBox(height: 8),
                           Text(
-                            reminder.message,
+                            reminder.description,
                             style: theme.textTheme.bodyMedium?.copyWith(
                               color: theme.colorScheme.onSurfaceVariant,
                             ),
@@ -259,7 +263,7 @@ class _ReminderScreenState extends State<ReminderScreen> {
                               ),
                               const SizedBox(width: 8),
                               Text(
-                                'Remind at: ${DateFormat('dd/MM/yyyy HH:mm').format(reminder.remindAt)}',
+                                'Remind at: ${reminder.reminderDate} ${reminder.reminderTime}',
                                 style: TextStyle(
                                   color: theme.colorScheme.primary,
                                   fontSize: 12,

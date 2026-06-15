@@ -181,29 +181,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               end: Alignment.bottomRight,
                             ),
                           ),
-                          child: ClipRRect(
-                            child: AnimatedSwitcher(
-                              duration: const Duration(milliseconds: 400),
-                              switchInCurve: Curves.easeIn,
-                              switchOutCurve: Curves.easeOut,
-                              transitionBuilder: (child, animation) {
-                                return FadeTransition(
-                                  opacity: animation,
-                                  child: SlideTransition(
-                                    position: Tween<Offset>(
-                                      begin: const Offset(0.02, 0),
-                                      end: Offset.zero,
-                                    ).animate(animation),
-                                    child: child,
-                                  ),
-                                );
-                              },
-                              child: Container(
-                                key: ValueKey(GoRouterState.of(context).uri.toString()),
-                                child: widget.child,
-                              ),
-                            ),
-                          ),
+                          child: widget.child,
                         ),
                       ),
                     ],
@@ -643,7 +621,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               onTap: () {
                 setState(() => _showProfileMenu = false);
-                context.read<UserProvider>().logout();
+                context.read<UserProvider>().logout(context);
                 context.go('/role-selection');
               },
             ),

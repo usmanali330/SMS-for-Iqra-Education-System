@@ -39,6 +39,7 @@ class AppTheme {
   static const Color success = AppColors.success;
   static const Color warning = AppColors.warning;
   static const Color danger = AppColors.error;
+  static const Color error = AppColors.error;
   static const Color info = AppColors.info;
   
   static const Color errorRed = AppColors.error;

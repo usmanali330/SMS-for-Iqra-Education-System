@@ -3,9 +3,8 @@ import 'package:provider/provider.dart';
 import '../utils/utils.dart';
 import '../widgets/pagination_footer.dart';
 import '../widgets/widgets.dart';
-import '../providers/providers.dart' hide NotificationProvider;
-import '../providers/notification_provider.dart';
-import '../models/notification_model.dart';
+import '../providers/providers.dart';
+import '../models/models.dart';
 import '../themes/app_theme.dart';
 
 class NotificationScreen extends StatefulWidget {
@@ -18,22 +17,34 @@ class NotificationScreen extends StatefulWidget {
 class _NotificationScreenState extends State<NotificationScreen> {
   final _formKey = GlobalKey<FormState>();
   final _titleController = TextEditingController();
-  final _messageController = TextEditingController();
+  final _descriptionController = TextEditingController();
   String _selectedTarget = 'All';
+  String _selectedCategory = 'General';
+  String _selectedPriority = 'Low';
   bool _isLoading = false;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<NotificationProvider>().fetchAllNotifications();
+      final user = context.read<UserProvider>().currentUser;
+      final isAdmin = user?.role == 'Admin';
+      if (isAdmin) {
+        context.read<NotificationProvider>().fetchAllNotifications(refresh: true);
+      } else {
+        context.read<NotificationProvider>().fetchNotifications(
+          int.tryParse(user?.id ?? '1') ?? 1,
+          role: user?.role,
+          refresh: true,
+        );
+      }
     });
   }
 
   @override
   void dispose() {
     _titleController.dispose();
-    _messageController.dispose();
+    _descriptionController.dispose();
     super.dispose();
   }
 
@@ -41,33 +52,47 @@ class _NotificationScreenState extends State<NotificationScreen> {
     if (!_formKey.currentState!.validate()) return;
 
     setState(() => _isLoading = true);
-    final notification = NotificationModel(
+    final user = context.read<UserProvider>().currentUser;
+    
+    final notification = AppNotification(
+      id: DateTime.now().millisecondsSinceEpoch.toString(),
       title: _titleController.text.trim(),
-      message: _messageController.text.trim(),
-      type: _selectedTarget,
-      createdAt: DateTime.now().toIso8601String(),
+      description: _descriptionController.text.trim(),
+      category: _selectedCategory,
+      targetUsers: _selectedTarget,
+      priority: _selectedPriority,
+      createdBy: user?.name ?? 'Admin',
+      createdDate: DateTime.now(),
     );
 
-    final ok = await context.read<NotificationProvider>().addNotification(notification);
-    if (!mounted) return;
-
-    setState(() => _isLoading = false);
-    if (ok) {
-      _titleController.clear();
-      _messageController.clear();
+    try {
+      final ok = await context.read<NotificationProvider>().addNotification(notification);
+      if (!mounted) return;
+      
+      if (ok) {
+        _titleController.clear();
+        _descriptionController.clear();
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Notification sent successfully!')),
+        );
+      } else {
+        final provider = context.read<NotificationProvider>();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(provider.error ?? 'Failed to send')),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Notification sent successfully!')),
+        SnackBar(content: Text('Failed to send: $e')),
       );
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(context.read<NotificationProvider>().errorMessage ?? 'Failed to send')),
-      );
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final isMobile = ResponsiveSize.isMobile(context);
     final user = context.watch<UserProvider>().currentUser;
     final isAdmin = user?.role == 'Admin';
 
@@ -104,21 +129,37 @@ class _NotificationScreenState extends State<NotificationScreen> {
                           CustomDropdown<String>(
                             label: 'Target',
                             value: _selectedTarget,
-                            items: AppConstants.notificationTargets,
-                            itemLabelBuilder: (item) => item,
+                            items: const ['All', 'Admin', 'Teacher', 'Student', 'Parent'],
+                            itemLabelBuilder: (item) => item == 'All' ? 'All Roles' : '${item}s',
                             onChanged: (v) => setState(() => _selectedTarget = v ?? 'All'),
+                            required: true,
+                          ),
+                          CustomDropdown<String>(
+                            label: 'Category',
+                            value: _selectedCategory,
+                            items: ['General', 'Examination', 'Attendance', 'Fees', 'Events', 'Academic', 'Emergency'],
+                            itemLabelBuilder: (item) => item,
+                            onChanged: (v) => setState(() => _selectedCategory = v ?? 'General'),
+                            required: true,
+                          ),
+                          CustomDropdown<String>(
+                            label: 'Priority',
+                            value: _selectedPriority,
+                            items: ['Low', 'Medium', 'High', 'Urgent'],
+                            itemLabelBuilder: (item) => item,
+                            onChanged: (v) => setState(() => _selectedPriority = v ?? 'Low'),
                             required: true,
                           ),
                         ],
                       ),
                       const SizedBox(height: AppSpacing.lg),
                       CustomTextField(
-                        label: 'Message',
-                        controller: _messageController,
-                        hint: 'Enter notification message',
+                        label: 'Description',
+                        controller: _descriptionController,
+                        hint: 'Enter notification description',
                         maxLines: 3,
                         required: true,
-                        validator: (v) => v == null || v.isEmpty ? 'Message is required' : null,
+                        validator: (v) => v == null || v.isEmpty ? 'Description is required' : null,
                       ),
                       const SizedBox(height: AppSpacing.xl),
                       PrimaryButton(
@@ -141,15 +182,26 @@ class _NotificationScreenState extends State<NotificationScreen> {
               final visibleNotifications = isAdmin
                   ? provider.notifications
                   : provider.notifications.where((n) {
-                      final target = n.type ?? 'All';
-                      return target == 'All' || target == 'Teachers';
+                      final target = n.targetUsers.toLowerCase();
+                      final userRole = user?.role?.toLowerCase() ?? '';
+                      
+                      // Case-insensitive check and handle pluralization
+                      // e.g. "Teacher" role should see "Teacher", "Teachers", "all"
+                      if (target == 'all') return true;
+                      if (target.contains(userRole)) return true;
+                      
+                      // Check for plural version
+                      if (userRole.isNotEmpty && target.contains('${userRole}s')) return true;
+                      
+                      // If userRole is "Parent", check if target contains "Parents"
+                      return false;
                     }).toList();
 
               if (visibleNotifications.isEmpty) {
                 return const EmptyState(
                   icon: Icons.notifications_none,
                   title: 'No Notifications',
-                  message: 'Sent notifications will appear here',
+                  message: 'Notifications will appear here',
                 );
               }
 
@@ -160,7 +212,6 @@ class _NotificationScreenState extends State<NotificationScreen> {
                 itemBuilder: (context, index) {
                   final notification = visibleNotifications[index];
                   final theme = Theme.of(context);
-                  final target = notification.type ?? 'All';
                   return Card(
                     margin: const EdgeInsets.only(bottom: AppSpacing.md),
                     child: Padding(
@@ -206,7 +257,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
                                         borderRadius: BorderRadius.circular(6),
                                       ),
                                       child: Text(
-                                        target,
+                                        notification.targetUsers,
                                         style: theme.textTheme.labelSmall?.copyWith(
                                           color: theme.colorScheme.onSurfaceVariant,
                                           fontWeight: FontWeight.w600,
@@ -217,18 +268,30 @@ class _NotificationScreenState extends State<NotificationScreen> {
                                 ),
                                 const SizedBox(height: 8),
                                 Text(
-                                  notification.message,
+                                  notification.description,
                                   style: theme.textTheme.bodyMedium?.copyWith(
                                     color: theme.colorScheme.onSurfaceVariant,
                                     height: 1.5,
                                   ),
                                 ),
                                 const SizedBox(height: 12),
-                                Text(
-                                  notification.createdAt?.split('T').first ?? '',
-                                  style: theme.textTheme.labelSmall?.copyWith(
-                                    color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
-                                  ),
+                                Row(
+                                  children: [
+                                    Text(
+                                      notification.createdDate.toIso8601String().split('T').first,
+                                      style: theme.textTheme.labelSmall?.copyWith(
+                                        color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
+                                      ),
+                                    ),
+                                    const SizedBox(width: AppSpacing.md),
+                                    Text(
+                                      notification.category,
+                                      style: theme.textTheme.labelSmall?.copyWith(
+                                        color: theme.colorScheme.primary,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ],
                             ),
@@ -251,7 +314,8 @@ class _NotificationScreenState extends State<NotificationScreen> {
               onRefresh: () => isAdmin
                   ? provider.fetchAllNotifications(refresh: true)
                   : provider.fetchNotifications(
-                      int.tryParse(user?.id ?? '') ?? 1,
+                      int.tryParse(user?.id ?? '1') ?? 1,
+                      role: user?.role,
                       refresh: true,
                     ),
             ),

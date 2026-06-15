@@ -1,4 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../providers/exam_provider.dart';
+import '../../providers/class_provider.dart';
+import '../../providers/subject_provider.dart';
+import '../../providers/student_provider.dart';
+import '../../models/marks_model.dart';
+import '../../models/student_model.dart';
+import '../../models/exam_model.dart';
+import '../../models/subject_model.dart';
+import '../../models/class_model.dart';
 import '../../utils/utils.dart';
 import '../../widgets/widgets.dart';
 
@@ -10,6 +20,59 @@ class TestMarksEntryScreen extends StatefulWidget {
 }
 
 class _TestMarksEntryScreenState extends State<TestMarksEntryScreen> {
+  int? _selectedExamId;
+  int? _selectedClassId;
+  int? _selectedSubjectId;
+  final Map<int, TextEditingController> _marksControllers = {};
+  final Map<int, TextEditingController> _remarksControllers = {};
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<ExamProvider>().fetchExams(refresh: true, query: '');
+      context.read<ClassProvider>().fetchClasses(refresh: true);
+    });
+  }
+
+  @override
+  void dispose() {
+    for (var controller in _marksControllers.values) {
+      controller.dispose();
+    }
+    for (var controller in _remarksControllers.values) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
+
+  void _loadStudents() async {
+    if (_selectedExamId != null && _selectedClassId != null && _selectedSubjectId != null) {
+      await context.read<StudentProvider>().fetchStudents(
+            refresh: true,
+            classId: _selectedClassId,
+            applyFilters: true,
+          );
+      await context.read<ExamProvider>().fetchMarksByExamAndSubject(_selectedExamId!, _selectedSubjectId!);
+      
+      // Initialize controllers with existing marks
+      final students = context.read<StudentProvider>().students;
+      final existingMarks = context.read<ExamProvider>().marks;
+      
+      for (var student in students) {
+        if (student.id == null) continue;
+        final mark = existingMarks.where((m) => m.studentId == student.id).firstOrNull;
+        _marksControllers[student.id!] = TextEditingController(text: mark?.obtainedMarks.toString() ?? '');
+        _remarksControllers[student.id!] = TextEditingController(text: mark?.remarks ?? '');
+      }
+      setState(() {});
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please select Test, Class and Subject')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
@@ -42,25 +105,57 @@ class _TestMarksEntryScreenState extends State<TestMarksEntryScreen> {
           runSpacing: AppSpacing.md,
           crossAxisAlignment: WrapCrossAlignment.end,
           children: [
-            SizedBox(
-              width: isMobile ? double.infinity : 180,
-              child: _buildDropdown('Monthly Test', ['May Test', 'April Test']),
+            Consumer<ExamProvider>(
+              builder: (context, provider, _) {
+                final tests = provider.exams.where((e) => e.examType == 'Monthly Test').toList();
+                return SizedBox(
+                  width: isMobile ? double.infinity : 200,
+                  child: DropdownButtonFormField<int>(
+                    decoration: const InputDecoration(labelText: 'Monthly Test', border: OutlineInputBorder()),
+                    value: _selectedExamId,
+                    items: tests.map((e) => DropdownMenuItem(value: e.id, child: Text(e.examName))).toList(),
+                    onChanged: (v) => setState(() => _selectedExamId = v),
+                  ),
+                );
+              },
             ),
-            SizedBox(
-              width: isMobile
-                  ? (MediaQuery.of(context).size.width - 48 - AppSpacing.md) / 2
-                  : 150,
-              child: _buildDropdown('Class', ['10th']),
+            Consumer<ClassProvider>(
+              builder: (context, provider, _) {
+                return SizedBox(
+                  width: isMobile ? (MediaQuery.of(context).size.width - 48 - AppSpacing.md) / 2 : 150,
+                  child: DropdownButtonFormField<int>(
+                    decoration: const InputDecoration(labelText: 'Class', border: OutlineInputBorder()),
+                    value: _selectedClassId,
+                    items: provider.classes.map((e) => DropdownMenuItem(value: e.id, child: Text(e.className))).toList(),
+                    onChanged: (v) {
+                      setState(() {
+                        _selectedClassId = v;
+                        _selectedSubjectId = null;
+                      });
+                      if (v != null) {
+                        context.read<SubjectProvider>().fetchSubjectsByClass(v);
+                      }
+                    },
+                  ),
+                );
+              },
             ),
-            SizedBox(
-              width: isMobile
-                  ? (MediaQuery.of(context).size.width - 48 - AppSpacing.md) / 2
-                  : 150,
-              child: _buildDropdown('Subject', ['Physics']),
+            Consumer<SubjectProvider>(
+              builder: (context, provider, _) {
+                return SizedBox(
+                  width: isMobile ? (MediaQuery.of(context).size.width - 48 - AppSpacing.md) / 2 : 150,
+                  child: DropdownButtonFormField<int>(
+                    decoration: const InputDecoration(labelText: 'Subject', border: OutlineInputBorder()),
+                    value: _selectedSubjectId,
+                    items: provider.subjects.map((e) => DropdownMenuItem(value: e.id, child: Text(e.subjectName))).toList(),
+                    onChanged: (v) => setState(() => _selectedSubjectId = v),
+                  ),
+                );
+              },
             ),
             PrimaryButton(
               label: 'Load Students',
-              onPressed: () {},
+              onPressed: _loadStudents,
               width: isMobile ? double.infinity : null,
             ),
           ],
@@ -69,85 +164,119 @@ class _TestMarksEntryScreenState extends State<TestMarksEntryScreen> {
     );
   }
 
-  Widget _buildDropdown(String label, List<String> items) {
-    return DropdownButtonFormField<String>(
-      decoration: InputDecoration(
-        labelText: label,
-        border: const OutlineInputBorder(),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      ),
-      items: items
-          .map((e) => DropdownMenuItem(value: e, child: Text(e)))
-          .toList(),
-      onChanged: (v) {},
-      initialValue: items.first,
-    );
-  }
-
   Widget _buildMarksGrid() {
-    return Container(
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey.withValues(alpha: 0.2)),
-      ),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            minWidth: MediaQuery.of(context).size.width - 48,
+    return Consumer<StudentProvider>(
+      builder: (context, provider, _) {
+        if (provider.isLoading) return const Center(child: CircularProgressIndicator());
+        if (provider.students.isEmpty) return const SizedBox.shrink();
+
+        final subjects = context.read<SubjectProvider>().subjects;
+        final selectedSubject = subjects.where((s) => s.id == _selectedSubjectId).firstOrNull;
+        final maxMarks = selectedSubject?.totalMarks ?? 100;
+
+        return Container(
+          decoration: BoxDecoration(
+            color: Theme.of(context).cardColor,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: Colors.grey.withValues(alpha: 0.2)),
           ),
-          child: DataTable(
-            columns: const [
-              DataColumn(label: Text('Roll No')),
-              DataColumn(label: Text('Student Name')),
-              DataColumn(label: Text('Marks (Max: 20)')),
-              DataColumn(label: Text('Remarks')),
-            ],
-            rows: List.generate(
-              5,
-              (index) => DataRow(
-                cells: [
-                  DataCell(Text('${1001 + index}')),
-                  DataCell(Text('Student Name ${index + 1}')),
-                  DataCell(
-                    SizedBox(
-                      width: 80,
-                      child: TextFormField(
-                        decoration: const InputDecoration(
-                          contentPadding: EdgeInsets.symmetric(vertical: 8),
-                        ),
-                      ),
-                    ),
-                  ),
-                  DataCell(
-                    SizedBox(
-                      width: 150,
-                      child: TextFormField(
-                        decoration: const InputDecoration(
-                          hintText: 'Notes',
-                          contentPadding: EdgeInsets.symmetric(vertical: 8),
-                        ),
-                      ),
-                    ),
-                  ),
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minWidth: MediaQuery.of(context).size.width - 48,
+              ),
+              child: DataTable(
+                columns: [
+                  const DataColumn(label: Text('Roll No')),
+                  const DataColumn(label: Text('Student Name')),
+                  DataColumn(label: Text('Marks (Max: $maxMarks)')),
+                  const DataColumn(label: Text('Remarks')),
                 ],
+                rows: provider.students.map((student) {
+                  return DataRow(
+                    cells: [
+                      DataCell(Text(student.rollNo ?? '-')),
+                      DataCell(Text('${student.firstName} ${student.lastName ?? ''}')),
+                      DataCell(
+                        SizedBox(
+                          width: 80,
+                          child: TextFormField(
+                            controller: _marksControllers[student.id],
+                            keyboardType: TextInputType.number,
+                            decoration: const InputDecoration(contentPadding: EdgeInsets.symmetric(vertical: 8)),
+                          ),
+                        ),
+                      ),
+                      DataCell(
+                        SizedBox(
+                          width: 150,
+                          child: TextFormField(
+                            controller: _remarksControllers[student.id],
+                            decoration: const InputDecoration(hintText: 'Notes', contentPadding: EdgeInsets.symmetric(vertical: 8)),
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                }).toList(),
               ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
   Widget _buildSubmitAction() {
     final bool isMobile = ResponsiveSize.isMobile(context);
-    return Center(
-      child: PrimaryButton(
-        label: 'Submit Marks',
-        onPressed: () {},
-        width: isMobile ? double.infinity : null,
-      ),
+    return Consumer<StudentProvider>(
+      builder: (context, provider, _) {
+        if (provider.students.isEmpty) return const SizedBox.shrink();
+        return Center(
+          child: PrimaryButton(
+            label: 'Submit Marks',
+            onPressed: _submitMarks,
+            width: isMobile ? double.infinity : null,
+          ),
+        );
+      },
     );
+  }
+
+  void _submitMarks() async {
+    if (_selectedExamId == null || _selectedSubjectId == null) return;
+
+    final subjects = context.read<SubjectProvider>().subjects;
+    final selectedSubject = subjects.where((s) => s.id == _selectedSubjectId).firstOrNull;
+    final maxMarks = selectedSubject?.totalMarks?.toDouble() ?? 100.0;
+
+    List<MarksModel> marksList = [];
+    final students = context.read<StudentProvider>().students;
+
+    for (var student in students) {
+      if (student.id == null) continue;
+      final obtainedStr = _marksControllers[student.id]?.text ?? '';
+      if (obtainedStr.isNotEmpty) {
+        final obtained = double.tryParse(obtainedStr) ?? 0.0;
+        marksList.add(MarksModel(
+          studentId: student.id!,
+          examId: _selectedExamId!,
+          subjectId: _selectedSubjectId!,
+          obtainedMarks: obtained,
+          totalMarks: maxMarks,
+          remarks: _remarksControllers[student.id]?.text,
+        ));
+      }
+    }
+
+    if (marksList.isNotEmpty) {
+      final success = await context.read<ExamProvider>().saveMarks(marksList);
+      if (success && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Marks saved successfully')),
+        );
+      }
+    }
   }
 }

@@ -1,65 +1,91 @@
 import 'package:flutter/material.dart';
-import '../models/notification_model.dart';
+import '../models/models.dart';
 import '../repositories/notification_repository.dart';
-import '../utils/pagination.dart';
 
-class NotificationProvider with ChangeNotifier {
+
+class NotificationProvider extends ChangeNotifier {
   final NotificationRepository _repository = NotificationRepository();
-  final PaginationState _pagination = PaginationState();
-
-  List<NotificationModel> _notifications = [];
+  List<AppNotification> _notifications = [];
+  List<String> _readIds = [];
   bool _isLoading = false;
-  String? _errorMessage;
-  int? _userIdFilter;
+  bool _isLoadingMore = false;
+  String? _error;
+  int _currentPage = 1;
+  int _totalNotifications = 0;
+  bool _hasMore = true;
+  static const int _pageSize = 20;
 
-  List<NotificationModel> get notifications => _notifications;
+  List<AppNotification> get notifications => _notifications;
+  int get unreadCount => _notifications.where((n) => !_readIds.contains(n.id)).length;
   bool get isLoading => _isLoading;
-  bool get isLoadingMore => _pagination.isLoadingMore;
-  bool get hasMore => _pagination.hasMore;
-  String? get errorMessage => _errorMessage;
-  int get totalNotifications => _pagination.totalCount;
+  bool get isLoadingMore => _isLoadingMore;
+  String? get error => _error;
+  int get totalNotifications => _totalNotifications;
+  bool get hasMore => _hasMore;
 
-  Future<void> fetchSummary() async {
-    try {
-      _pagination.setTotal(await _repository.getNotificationCount(userId: _userIdFilter));
-      notifyListeners();
-    } catch (e) {
-      _errorMessage = 'Failed to load notification summary: $e';
-      notifyListeners();
-    }
-  }
-
-  Future<void> fetchAllNotifications({bool refresh = true}) async {
-    _userIdFilter = null;
-    await _fetchPage(refresh: refresh);
-  }
-
-  Future<void> fetchNotifications(int userId, {bool refresh = true}) async {
-    _userIdFilter = userId;
-    await _fetchPage(refresh: refresh);
-  }
-
-  Future<void> _fetchPage({bool refresh = true}) async {
+  Future<void> fetchNotifications(int userId, {String? role, bool refresh = false}) async {
     if (refresh) {
-      _isLoading = true;
-      _pagination.reset();
+      _currentPage = 1;
       _notifications = [];
+      _hasMore = true;
     }
-    _errorMessage = null;
+
+    _isLoading = _currentPage == 1;
+    _error = null;
     notifyListeners();
+
     try {
-      final page = await _repository.getNotificationsPage(
-        limit: kPageSize,
-        offset: _pagination.loadedCount,
-        userId: _userIdFilter,
+      final userIdStr = userId.toString();
+      final result = await _repository.getNotificationsForUser(
+        userIdStr,
+        role: role,
+        limit: _pageSize,
+        offset: (_currentPage - 1) * _pageSize,
       );
-      _notifications = refresh ? page : [..._notifications, ...page];
-      _pagination.appendPage(page.length);
-      _pagination.setTotal(
-        await _repository.getNotificationCount(userId: _userIdFilter),
-      );
+      
+      if (refresh) {
+        _notifications = result;
+      } else {
+        _notifications.addAll(result);
+      }
+
+      _hasMore = result.length == _pageSize;
+      _totalNotifications = await _repository.getTotalNotificationCount(userIdStr, role: role);
     } catch (e) {
-      _errorMessage = 'Failed to fetch notifications: $e';
+      _error = e.toString();
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> fetchAllNotifications({bool refresh = false}) async {
+    if (refresh) {
+      _currentPage = 1;
+      _notifications = [];
+      _hasMore = true;
+    }
+
+    _isLoading = _currentPage == 1;
+    _error = null;
+    notifyListeners();
+
+    try {
+      final result = await _repository.getAllNotifications(
+        limit: _pageSize,
+        offset: (_currentPage - 1) * _pageSize,
+      );
+      
+      if (refresh) {
+        _notifications = result;
+      } else {
+        _notifications.addAll(result);
+      }
+
+      _hasMore = result.length == _pageSize;
+      _totalNotifications = await _repository.getTotalCount();
+    } catch (e) {
+      _error = e.toString();
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -67,47 +93,86 @@ class NotificationProvider with ChangeNotifier {
   }
 
   Future<void> loadMoreNotifications() async {
-    if (_isLoading || _pagination.isLoadingMore || !_pagination.hasMore) return;
-    _pagination.isLoadingMore = true;
+    if (_isLoadingMore || !_hasMore) return;
+
+    _isLoadingMore = true;
+    _currentPage++;
     notifyListeners();
+
     try {
-      final page = await _repository.getNotificationsPage(
-        limit: kPageSize,
-        offset: _pagination.loadedCount,
-        userId: _userIdFilter,
+      final result = await _repository.getAllNotifications(
+        limit: _pageSize,
+        offset: (_currentPage - 1) * _pageSize,
       );
-      _notifications = [..._notifications, ...page];
-      _pagination.appendPage(page.length);
+
+      _notifications.addAll(result);
+      _hasMore = result.length == _pageSize;
     } catch (e) {
-      _errorMessage = 'Failed to load more notifications: $e';
+      _error = e.toString();
     } finally {
-      _pagination.isLoadingMore = false;
+      _isLoadingMore = false;
       notifyListeners();
     }
   }
 
-  Future<bool> addNotification(NotificationModel notification) async {
+  Future<bool> addNotification(AppNotification notification) async {
     try {
       await _repository.insertNotification(notification);
-      await fetchAllNotifications(refresh: true);
+      _notifications.insert(0, notification);
+      _totalNotifications++;
+      notifyListeners();
       return true;
     } catch (e) {
-      _errorMessage = 'Failed to add notification: $e';
+      _error = e.toString();
       notifyListeners();
       return false;
     }
   }
 
-  Future<void> markAsRead(int id) async {
+  Future<void> markAsRead(String notificationId, String userId) async {
     try {
-      await _repository.markAsRead(id);
-      final index = _notifications.indexWhere((element) => element.id == id);
-      if (index != -1) {
-        _notifications[index] = _notifications[index].copyWith(isRead: 1);
+      await _repository.markAsRead(notificationId, userId);
+      if (!_readIds.contains(notificationId)) {
+        _readIds.add(notificationId);
         notifyListeners();
       }
     } catch (e) {
-      _errorMessage = 'Failed to mark as read: $e';
+      _error = e.toString();
+      notifyListeners();
     }
+  }
+
+  Future<void> fetchSummary() async {
+    try {
+      _totalNotifications = await _repository.getTotalCount();
+      notifyListeners();
+    } catch (e) {
+      _error = e.toString();
+      notifyListeners();
+    }
+  }
+
+  bool isRead(String notificationId) => _readIds.contains(notificationId);
+
+  void setLoading(bool loading) {
+    _isLoading = loading;
+    notifyListeners();
+  }
+
+  void setError(String? error) {
+    _error = error;
+    notifyListeners();
+  }
+
+  void clear() {
+    _notifications = [];
+    _readIds = [];
+    _isLoading = false;
+    _isLoadingMore = false;
+    _error = null;
+    _currentPage = 1;
+    _totalNotifications = 0;
+    _hasMore = true;
+    notifyListeners();
   }
 }

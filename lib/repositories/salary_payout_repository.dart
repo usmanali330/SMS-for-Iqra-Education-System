@@ -9,12 +9,14 @@ class SalaryPayoutRepository {
 
   Future<int> insertPayout(SalaryPayoutModel payout, {DatabaseExecutor? executor}) async {
     final db = executor ?? await _dbHelper.database;
+    if (db == null) return 0;
     final data = Map<String, dynamic>.from(payout.toMap())..remove('id');
     return await db.insert(DatabaseConstants.tableSalaryPayouts, data);
   }
 
   Future<int> updatePayout(SalaryPayoutModel payout) async {
     final db = await _dbHelper.database;
+    if (db == null) return 0;
     final data = Map<String, dynamic>.from(payout.toMap())..remove('id');
     return await db.update(
       DatabaseConstants.tableSalaryPayouts,
@@ -26,6 +28,7 @@ class SalaryPayoutRepository {
 
   Future<List<SalaryPayoutModel>> getRecentPayouts({int limit = 10}) async {
     final db = await _dbHelper.database;
+    if (db == null) return [];
     final maps = await db.query(
       DatabaseConstants.tableSalaryPayouts,
       orderBy: '${DatabaseConstants.colId} DESC',
@@ -36,6 +39,7 @@ class SalaryPayoutRepository {
 
   Future<List<SalaryPayoutModel>> getPayoutsByTeacher(int teacherId) async {
     final db = await _dbHelper.database;
+    if (db == null) return [];
     final maps = await db.query(
       DatabaseConstants.tableSalaryPayouts,
       where: '${DatabaseConstants.colSalaryPayoutTeacherId} = ?',
@@ -47,6 +51,7 @@ class SalaryPayoutRepository {
 
   Future<double> getTotalPaidAmount() async {
     final db = await _dbHelper.database;
+    if (db == null) return 0.0;
     final result = await db.rawQuery(
       "SELECT COALESCE(SUM(${DatabaseConstants.colSalaryPayoutAmount}), 0) as total "
       "FROM ${DatabaseConstants.tableSalaryPayouts} "
@@ -57,6 +62,7 @@ class SalaryPayoutRepository {
 
   Future<double> getPendingSalaryTotal() async {
     final db = await _dbHelper.database;
+    if (db == null) return 0.0;
     final now = DateTime.now();
     final currentMonth = '${now.year}-${now.month.toString().padLeft(2, '0')}';
 
@@ -78,6 +84,7 @@ class SalaryPayoutRepository {
 
   Future<bool> hasPayoutForMonth(int teacherId, String month) async {
     final db = await _dbHelper.database;
+    if (db == null) return false;
     final result = await db.rawQuery(
       "SELECT COUNT(*) as count FROM ${DatabaseConstants.tableSalaryPayouts} "
       "WHERE ${DatabaseConstants.colSalaryPayoutTeacherId} = ? "

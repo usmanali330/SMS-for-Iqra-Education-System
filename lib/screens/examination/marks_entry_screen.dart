@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../models/marks_model.dart';
 import '../../providers/class_provider.dart';
 import '../../providers/exam_provider.dart';
 import '../../providers/student_provider.dart';
@@ -53,10 +54,29 @@ class _MarksEntryScreenState extends State<MarksEntryScreen> {
       c.dispose();
     }
     _markControllers.clear();
-    for (final student in _classStudents) {
+    
+    final examProvider = context.read<ExamProvider>();
+    final students = _classStudents;
+    
+    for (final student in students) {
       if (student.id != null) {
-        _markControllers[student.id!] = TextEditingController();
+        final existingMark = examProvider.marks.where((m) => 
+          m.studentId == student.id && 
+          m.subjectId == _subjectId && 
+          m.examId == _examId
+        ).firstOrNull;
+        
+        _markControllers[student.id!] = TextEditingController(
+          text: existingMark?.obtainedMarks.toString() ?? '',
+        );
       }
+    }
+  }
+
+  Future<void> _loadMarks() async {
+    if (_examId != null && _subjectId != null) {
+      await context.read<ExamProvider>().fetchMarksByExamAndSubject(_examId!, _subjectId!);
+      _syncControllers();
     }
   }
 
@@ -94,7 +114,10 @@ class _MarksEntryScreenState extends State<MarksEntryScreen> {
                       final exam = exams.where((e) => e.id == id);
                       return exam.isEmpty ? '-' : exam.first.examName;
                     },
-                    onChanged: (v) => setState(() => _examId = v),
+                    onChanged: (v) => setState(() {
+                      _examId = v;
+                      _loadMarks();
+                    }),
                   ),
                   CustomDropdown<int?>(
                     label: 'Subject',
@@ -105,7 +128,10 @@ class _MarksEntryScreenState extends State<MarksEntryScreen> {
                       final sub = subjects.where((s) => s.id == id);
                       return sub.isEmpty ? '-' : sub.first.subjectName;
                     },
-                    onChanged: (v) => setState(() => _subjectId = v),
+                    onChanged: (v) => setState(() {
+                      _subjectId = v;
+                      _loadMarks();
+                    }),
                   ),
                   CustomDropdown<int?>(
                     label: 'Class',
@@ -118,7 +144,7 @@ class _MarksEntryScreenState extends State<MarksEntryScreen> {
                     },
                     onChanged: (v) => setState(() {
                       _classId = v;
-                      _syncControllers();
+                      _loadMarks();
                     }),
                   ),
                 ],
@@ -167,46 +193,76 @@ class _MarksEntryScreenState extends State<MarksEntryScreen> {
               style: Theme.of(context).textTheme.titleLarge,
             ),
           ),
-          ListView.separated(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: students.length,
-            separatorBuilder: (_, __) => const Divider(height: 1),
-            itemBuilder: (context, index) {
-              final student = students[index];
-              final controller = _markControllers[student.id];
-              final obtained = int.tryParse(controller?.text ?? '') ?? 0;
-              return Padding(
-                padding: const EdgeInsets.all(16),
-                child: Row(
-                  children: [
-                    SizedBox(width: 60, child: Text(student.rollNo ?? '-')),
-                    Expanded(child: Text(studentProvider.fullName(student))),
-                    SizedBox(
-                      width: 90,
-                      child: TextField(
-                        controller: controller,
-                        keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(isDense: true, hintText: '0'),
-                        onChanged: (_) => setState(() {}),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minWidth: MediaQuery.of(context).size.width - 48),
+              child: DataTable(
+                columns: [
+                  const DataColumn(label: Text('Roll No')),
+                  const DataColumn(label: Text('Student Name')),
+                  const DataColumn(label: Text('Obtained')),
+                  const DataColumn(label: Text('Grade')),
+                ],
+                rows: students.map((student) {
+                  final controller = _markControllers[student.id];
+                  final obtained = int.tryParse(controller?.text ?? '') ?? 0;
+                  return DataRow(
+                    cells: [
+                      DataCell(Text(student.rollNo ?? '-')),
+                      DataCell(Text(studentProvider.fullName(student))),
+                      DataCell(
+                        SizedBox(
+                          width: 80,
+                          child: TextField(
+                            controller: controller,
+                            keyboardType: TextInputType.number,
+                            decoration: const InputDecoration(isDense: true, hintText: '0'),
+                            onChanged: (_) => setState(() {}),
+                          ),
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                    Text(_calculateGrade(obtained, totalMarks)),
-                  ],
-                ),
-              );
-            },
+                      DataCell(Text(_calculateGrade(obtained, totalMarks))),
+                    ],
+                  );
+                }).toList(),
+              ),
+            ),
           ),
           const SizedBox(height: AppSpacing.lg),
           Align(
             alignment: Alignment.centerRight,
             child: PrimaryButton(
               label: 'Save Marks',
-              onPressed: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Marks saved locally — connect exam marks table for persistence')),
-                );
+              onPressed: () async {
+                if (_examId == null || _subjectId == null) return;
+
+                final List<MarksModel> marksList = [];
+                _markControllers.forEach((studentId, controller) {
+                  final obtained = double.tryParse(controller.text);
+                  if (obtained != null) {
+                    marksList.add(MarksModel(
+                      studentId: studentId,
+                      examId: _examId!,
+                      subjectId: _subjectId!,
+                      obtainedMarks: obtained,
+                      totalMarks: totalMarks.toDouble(),
+                    ));
+                  }
+                });
+
+                if (marksList.isEmpty) return;
+
+                final success = await context.read<ExamProvider>().saveMarks(marksList);
+                if (success && mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Marks saved successfully')),
+                  );
+                  // Automatically trigger result calculation for the class
+                  if (_classId != null) {
+                    await context.read<ExamProvider>().calculateResults(_examId!, _classId!);
+                  }
+                }
               },
             ),
           ),

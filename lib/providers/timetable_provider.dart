@@ -48,11 +48,18 @@ class TimetableProvider with ChangeNotifier {
       await _repository.insertTimetable(timetable);
       return true;
     } catch (e) {
-      _errorMessage = "Failed to add timetable: \$e";
+      _errorMessage = "Failed to add timetable: $e";
       return false;
     } finally {
       _isLoading = false;
       notifyListeners();
     }
+  }
+
+  void clear() {
+    _timetable = [];
+    _isLoading = false;
+    _errorMessage = null;
+    notifyListeners();
   }
 }
