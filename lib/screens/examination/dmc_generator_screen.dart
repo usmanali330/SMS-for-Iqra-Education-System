@@ -1,3 +1,7 @@
+import '../../repositories/student_repository.dart';
+import '../../repositories/marks_repository.dart';
+import 'dart:math' as math;
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../models/student_model.dart';
@@ -7,6 +11,7 @@ import '../../models/result_model.dart';
 import '../../providers/exam_provider.dart';
 import '../../providers/student_provider.dart';
 import '../../providers/subject_provider.dart';
+import '../../providers/providers.dart';
 import '../../services/pdf_service.dart';
 import '../../utils/utils.dart';
 import '../../widgets/widgets.dart';
@@ -23,14 +28,19 @@ class DmcGeneratorScreen extends StatefulWidget {
 class _DmcGeneratorScreenState extends State<DmcGeneratorScreen> {
   final TextEditingController _studentSearchController = TextEditingController();
   int? _selectedExamId;
+  int? _selectedClassId;
   StudentModel? _selectedStudent;
   bool _isSearching = false;
+  bool _isGeneratingBulk = false;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<ExamProvider>().fetchExams();
+      context.read<SchoolSettingsProvider>().loadSettings();
+      context.read<SubjectProvider>().fetchAllSubjects();
+      context.read<StudentProvider>().fetchSummary(); // To load classes
     });
   }
 
@@ -90,7 +100,9 @@ class _DmcGeneratorScreenState extends State<DmcGeneratorScreen> {
                 onPressed: () {
                    final exam = exams.firstWhere((e) => e.id == _selectedExamId);
                    final subjects = context.read<SubjectProvider>().subjects;
-                   final classLabel = context.read<StudentProvider>().classLabel(_selectedStudent!);
+                   final studentProvider = context.read<StudentProvider>();
+                   final classLabel = studentProvider.classLabel(_selectedStudent!);
+                   final settings = context.read<SchoolSettingsProvider>();
                    PdfService.generateDmc(
                      student: _selectedStudent!,
                      exam: exam,
@@ -98,6 +110,8 @@ class _DmcGeneratorScreenState extends State<DmcGeneratorScreen> {
                      subjects: subjects,
                      result: result,
                      classLabel: classLabel,
+                     schoolName: settings.schoolName,
+                     logoBytes: settings.schoolLogoBytes,
                    );
                 },
                 tooltip: 'Download PDF',
@@ -133,45 +147,81 @@ class _DmcGeneratorScreenState extends State<DmcGeneratorScreen> {
 
   Widget _buildSearchSection(List<ExamModel> exams) {
     final bool isMobile = ResponsiveSize.isMobile(context);
+    final studentProvider = context.watch<StudentProvider>();
 
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.md),
-        child: Wrap(
-          spacing: AppSpacing.md,
-          runSpacing: AppSpacing.md,
-          crossAxisAlignment: WrapCrossAlignment.end,
+        child: Column(
           children: [
-            SizedBox(
-              width: isMobile ? double.infinity : 300,
-              child: CustomTextField(
-                controller: _studentSearchController,
-                label: 'Student Name or Roll No',
-                prefixIcon: Icons.person_search,
-                onSubmitted: (_) => _searchStudent(),
-              ),
+            Wrap(
+              spacing: AppSpacing.md,
+              runSpacing: AppSpacing.md,
+              crossAxisAlignment: WrapCrossAlignment.end,
+              children: [
+                SizedBox(
+                  width: isMobile ? double.infinity : 300,
+                  child: CustomTextField(
+                    controller: _studentSearchController,
+                    label: 'Student Name or Roll No',
+                    prefixIcon: Icons.person_search,
+                    onSubmitted: (_) => _searchStudent(),
+                  ),
+                ),
+                SizedBox(
+                  width: isMobile ? double.infinity : 200,
+                  child: CustomDropdown<int?>(
+                    label: 'Exam',
+                    value: _selectedExamId,
+                    items: exams.map((e) => e.id).toList(),
+                    itemLabelBuilder: (id) => exams.firstWhere((e) => e.id == id).examName,
+                    onChanged: (v) {
+                      setState(() => _selectedExamId = v);
+                      if (_selectedStudent != null && v != null) {
+                        _loadData(_selectedStudent!.id!, v);
+                      }
+                    },
+                  ),
+                ),
+                PrimaryButton(
+                  label: 'Search',
+                  onPressed: _isSearching ? () {} : () => _searchStudent(),
+                  icon: _isSearching ? null : Icons.search,
+                  isLoading: _isSearching,
+                  width: isMobile ? double.infinity : null,
+                ),
+              ],
             ),
-            SizedBox(
-              width: isMobile ? double.infinity : 200,
-              child: CustomDropdown<int?>(
-                label: 'Exam',
-                value: _selectedExamId,
-                items: exams.map((e) => e.id).toList(),
-                itemLabelBuilder: (id) => exams.firstWhere((e) => e.id == id).examName,
-                onChanged: (v) {
-                  setState(() => _selectedExamId = v);
-                  if (_selectedStudent != null && v != null) {
-                    _loadData(_selectedStudent!.id!, v);
-                  }
-                },
-              ),
-            ),
-            PrimaryButton(
-              label: 'Search',
-              onPressed: _isSearching ? () {} : () => _searchStudent(),
-              icon: _isSearching ? null : Icons.search,
-              isLoading: _isSearching,
-              width: isMobile ? double.infinity : null,
+            const Divider(height: 32),
+            Row(
+              children: [
+                Expanded(
+                  child: CustomDropdown<int?>(
+                    label: 'Select Class for Bulk DMC',
+                    value: _selectedClassId,
+                    items: studentProvider.classes.map((c) => c.id).toList(),
+                    itemLabelBuilder: (id) {
+                      final c = studentProvider.classes.firstWhere((c) => c.id == id);
+                      return c.section != null && c.section!.isNotEmpty 
+                          ? '${c.className} (${c.section})' 
+                          : c.className;
+                    },
+                    onChanged: (v) => setState(() => _selectedClassId = v),
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Padding(
+                  padding: const EdgeInsets.only(top: 24),
+                  child: PrimaryButton(
+                    label: 'Generate Bulk DMC',
+                    onPressed: (_selectedClassId != null && _selectedExamId != null && !_isGeneratingBulk)
+                        ? _generateBulkDmc
+                        : null,
+                    icon: Icons.copy_all,
+                    isLoading: _isGeneratingBulk,
+                  ),
+                ),
+              ],
             ),
           ],
         ),
@@ -179,16 +229,87 @@ class _DmcGeneratorScreenState extends State<DmcGeneratorScreen> {
     );
   }
 
+  Future<void> _generateBulkDmc() async {
+    if (_selectedClassId == null || _selectedExamId == null) return;
+
+    setState(() => _isGeneratingBulk = true);
+    try {
+      final examProvider = context.read<ExamProvider>();
+      final studentProvider = context.read<StudentProvider>();
+      final subjectProvider = context.read<SubjectProvider>();
+      final settingsProvider = context.read<SchoolSettingsProvider>();
+
+      // 1. Fetch all students of the class
+      final students = await StudentRepository().getStudentsByClass(_selectedClassId!, limit: 1000);
+      if (students.isEmpty) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('No students found in this class')),
+          );
+        }
+        return;
+      }
+
+      // 2. Fetch all marks for this class and exam
+      final allMarks = await MarksRepository().getMarksByExamAndClass(_selectedExamId!, _selectedClassId!);
+      
+      // 3. Fetch results for this exam
+      await examProvider.fetchResultsByExam(_selectedExamId!);
+      final results = examProvider.results;
+
+      // 4. Get subjects
+      if (subjectProvider.subjects.isEmpty) {
+        await subjectProvider.fetchAllSubjects();
+      }
+
+      // 5. Build class labels map
+      Map<int, String> classLabels = {};
+      for (var s in students) {
+        if (s.id != null) {
+          classLabels[s.id!] = studentProvider.classLabel(s);
+        }
+      }
+
+      final exam = examProvider.exams.firstWhere((e) => e.id == _selectedExamId);
+
+      await PdfService.generateBulkDmc(
+        students: students,
+        exam: exam,
+        allMarks: allMarks,
+        subjects: subjectProvider.subjects,
+        results: results,
+        classLabels: classLabels,
+        schoolName: settingsProvider.schoolName,
+        logoBytes: settingsProvider.schoolLogoBytes,
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error generating bulk DMCs: $e')),
+        );
+      }
+    } finally {
+      setState(() => _isGeneratingBulk = false);
+    }
+  }
+
   Widget _buildPreviewSection(List<MarksModel> marks, ResultModel? result, ExamModel exam) {
     final bool isMobile = ResponsiveSize.isMobile(context);
     final subjects = context.watch<SubjectProvider>().subjects;
+    final settings = context.watch<SchoolSettingsProvider>();
+
+    // A4 Landscape aspect ratio is 1.414.
+    // Width 1100 => Height ~778
+    const double a4Width = 1122; // 297mm at 96dpi approx
+    const double a4Height = 794; // 210mm at 96dpi approx
 
     return Column(
       children: [
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Container(
-            width: isMobile ? 900 : 1100, // Changed from minWidth to fixed width to bound FlexColumnWidth
+            width: a4Width,
+            height: a4Height,
             margin: const EdgeInsets.symmetric(vertical: 20),
             padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
@@ -196,7 +317,7 @@ class _DmcGeneratorScreenState extends State<DmcGeneratorScreen> {
               border: Border.all(color: Colors.grey.shade300),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.05),
+                  color: Colors.black.withValues(alpha: 0.1),
                   blurRadius: 15,
                   offset: const Offset(0, 5),
                 ),
@@ -205,16 +326,16 @@ class _DmcGeneratorScreenState extends State<DmcGeneratorScreen> {
             child: CustomPaint(
               painter: CertificateBorderPainter(),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 60, vertical: 40),
+                padding: const EdgeInsets.symmetric(horizontal: 50, vertical: 30),
                 child: Column(
                   children: [
-                    _buildDmcHeader(exam.examName),
-                    const SizedBox(height: 40),
+                    _buildDmcHeader(exam.examName, settings.schoolName, settings.schoolLogoBytes),
+                    const SizedBox(height: 30),
                     _buildStudentInfo(result),
                     const SizedBox(height: 30),
                     _buildMarksGrid(marks, subjects, result),
-                    const SizedBox(height: 30),
-                    _buildDmcFooter(result),
+                    const Spacer(),
+                    _buildDmcFooter(result, settings.academicSession),
                   ],
                 ),
               ),
@@ -232,6 +353,7 @@ class _DmcGeneratorScreenState extends State<DmcGeneratorScreen> {
                 label: 'Print DMC',
                 onPressed: () {
                   final classLabel = context.read<StudentProvider>().classLabel(_selectedStudent!);
+                  final settings = context.read<SchoolSettingsProvider>();
                   PdfService.generateDmc(
                     student: _selectedStudent!,
                     exam: exam,
@@ -239,6 +361,8 @@ class _DmcGeneratorScreenState extends State<DmcGeneratorScreen> {
                     subjects: subjects,
                     result: result,
                     classLabel: classLabel,
+                    schoolName: settings.schoolName,
+                    logoBytes: settings.schoolLogoBytes,
                   );
                 },
                 icon: Icons.print,
@@ -249,6 +373,7 @@ class _DmcGeneratorScreenState extends State<DmcGeneratorScreen> {
                 child: OutlinedButton.icon(
                   onPressed: () {
                     final classLabel = context.read<StudentProvider>().classLabel(_selectedStudent!);
+                    final settings = context.read<SchoolSettingsProvider>();
                     PdfService.generateDmc(
                       student: _selectedStudent!,
                       exam: exam,
@@ -256,6 +381,8 @@ class _DmcGeneratorScreenState extends State<DmcGeneratorScreen> {
                       subjects: subjects,
                       result: result,
                       classLabel: classLabel,
+                      schoolName: settings.schoolName,
+                      logoBytes: settings.schoolLogoBytes,
                     );
                   },
                   icon: const Icon(Icons.download),
@@ -270,43 +397,45 @@ class _DmcGeneratorScreenState extends State<DmcGeneratorScreen> {
   }
 
 
-  Widget _buildDmcHeader(String examName) {
+  Widget _buildDmcHeader(String examName, String schoolName, Uint8List? logoBytes) {
     return Column(
       children: [
-        const Text(
-          '* * * * * * * * * * * * * * * * * * * * * * * * *',
-          style: TextStyle(letterSpacing: 8, fontWeight: FontWeight.bold, fontSize: 12),
-        ),
-        const SizedBox(height: 30),
-        Text(
-          'SCHOOL NAME',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-            fontFamily: 'Serif',
-            letterSpacing: 1.5,
-            color: Colors.black.withValues(alpha: 0.8),
-          ),
-        ),
-        const SizedBox(height: 40),
-        const Text(
-          'SCHOOL NAME',
-          style: TextStyle(
-            fontSize: 32,
-            fontWeight: FontWeight.w900,
-            color: Color(0xFF2C3E50),
-            letterSpacing: 1.5,
+        if (logoBytes != null)
+           Padding(
+             padding: const EdgeInsets.only(bottom: 10),
+             child: Image.memory(logoBytes, height: 80),
+           ),
+        SizedBox(
+          height: 100,
+          width: double.infinity,
+          child: CustomPaint(
+            painter: ArchedTextPainter(
+              text: schoolName.toUpperCase(),
+              radius: 400,
+              textStyle: const TextStyle(
+                fontSize: 32,
+                fontWeight: FontWeight.w900,
+                color: Color(0xFF1E293B),
+                letterSpacing: 8,
+              ),
+            ),
           ),
         ),
         const SizedBox(height: 10),
         Text(
           examName,
-          style: const TextStyle(
-            fontSize: 26,
+          style: TextStyle(
+            fontSize: 24,
             fontStyle: FontStyle.italic,
-            fontWeight: FontWeight.w400,
-            color: Colors.black87,
+            fontWeight: FontWeight.w500,
+            color: Colors.black.withValues(alpha: 0.8),
           ),
+        ),
+        const SizedBox(height: 5),
+        Container(
+          height: 2,
+          width: 200,
+          color: Colors.indigo.shade900,
         ),
       ],
     );
@@ -316,64 +445,88 @@ class _DmcGeneratorScreenState extends State<DmcGeneratorScreen> {
     return Column(
       children: [
         Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildInfoItem('Name:', '${_selectedStudent?.firstName} ${_selectedStudent?.lastName ?? ""}', flex: 2),
-            _buildInfoItem('Father name:', _selectedStudent?.fatherName ?? '-', flex: 2),
-            _buildInfoItem('Percentage:', '${result?.percentage.toStringAsFixed(0) ?? "0"}', underline: true, flex: 1),
-          ],
-        ),
-        const SizedBox(height: 20),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildInfoItem('Roll no:', _selectedStudent?.rollNo ?? '-', flex: 2),
-            _buildInfoItem('Class:', Provider.of<StudentProvider>(context, listen: false).classLabel(_selectedStudent!), flex: 2),
-            _buildInfoItem('Position:', result?.rank?.toString() ?? '-', underline: true, flex: 1),
+            Expanded(
+              child: Column(
+                children: [
+                  _buildInfoItem('Name:', '${_selectedStudent?.firstName} ${_selectedStudent?.lastName ?? ""}', underline: true),
+                  const SizedBox(height: 15),
+                  _buildInfoItem('Roll no:', _selectedStudent?.rollNo ?? '-', underline: true),
+                ],
+              ),
+            ),
+            const SizedBox(width: 40),
+            Expanded(
+              child: Column(
+                children: [
+                  _buildInfoItem('Father name:', _selectedStudent?.fatherName ?? '-', underline: true),
+                  const SizedBox(height: 15),
+                  _buildInfoItem('Class:', Provider.of<StudentProvider>(context, listen: false).classLabel(_selectedStudent!), underline: true),
+                ],
+              ),
+            ),
+            const SizedBox(width: 40),
+            Expanded(
+              child: Column(
+                children: [
+                  _buildInfoItem('Percentage:', '${result?.percentage.toStringAsFixed(0) ?? "0"}', underline: true),
+                  const SizedBox(height: 15),
+                  _buildInfoItem('Position:', result?.rank?.toString() ?? '-', underline: true),
+                ],
+              ),
+            ),
           ],
         ),
       ],
     );
   }
 
-  Widget _buildInfoItem(String label, String value, {bool underline = false, int flex = 1}) {
-    return Expanded(
-      flex: flex,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            label,
-            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w400),
-          ),
-          const SizedBox(width: 4),
-          Text(
-            ' $value ',
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.bold,
-              decoration: underline ? TextDecoration.underline : TextDecoration.none,
+  Widget _buildInfoItem(String label, String value, {bool underline = false}) {
+    return Row(
+      children: [
+        Text(
+          label,
+          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+        ),
+        const SizedBox(width: 4),
+        Expanded(
+          child: Container(
+            decoration: underline ? const BoxDecoration(
+              border: Border(bottom: BorderSide(color: Colors.black87, width: 0.5)),
+            ) : null,
+            child: Row(
+              children: [
+                const Text(' ', style: TextStyle(fontSize: 14)),
+                Expanded(
+                  child: Text(
+                    value,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
   Widget _buildMarksGrid(List<MarksModel> marks, List subjects, ResultModel? result) {
-    if (marks.isEmpty) return const SizedBox(height: 100, child: Center(child: Text('No marks recorded for this student')));
-
     return Table(
       columnWidths: const {
-        0: FixedColumnWidth(60),
-        1: FlexColumnWidth(3), // Giving explicit ratios
-        2: FlexColumnWidth(1),
-        3: FlexColumnWidth(1),
+        0: FixedColumnWidth(80),
+        1: FlexColumnWidth(4),
+        2: FlexColumnWidth(2),
+        3: FlexColumnWidth(2),
       },
-      border: TableBorder.all(color: Colors.grey.shade200),
+      border: TableBorder.all(color: Colors.grey.shade300, width: 0.5),
       children: [
         TableRow(
-          decoration: const BoxDecoration(color: Color(0xFFF0F4F8)),
+          decoration: BoxDecoration(color: Colors.indigo.withValues(alpha: 0.05)),
           children: [
             _buildCell('S.NO', isHeader: true),
             _buildCell('SUBJECTS', isHeader: true, align: TextAlign.left),
@@ -394,10 +547,10 @@ class _DmcGeneratorScreenState extends State<DmcGeneratorScreen> {
           );
         }),
         TableRow(
-          decoration: const BoxDecoration(color: Color(0xFFF0F4F8)),
+          decoration: BoxDecoration(color: Colors.indigo.withValues(alpha: 0.05)),
           children: [
             const SizedBox.shrink(),
-            _buildCell('TOTAL', isHeader: true, align: TextAlign.left),
+            _buildCell('TOTAL', isHeader: true, align: TextAlign.center),
             _buildCell(result?.totalMarks.toStringAsFixed(0) ?? '0', isHeader: true),
             _buildCell(result?.totalObtained.toStringAsFixed(0) ?? '0', isHeader: true),
           ],
@@ -422,7 +575,7 @@ class _DmcGeneratorScreenState extends State<DmcGeneratorScreen> {
     );
   }
 
-  Widget _buildDmcFooter(ResultModel? result) {
+  Widget _buildDmcFooter(ResultModel? result, String session) {
     return Column(
       children: [
         Row(
@@ -430,34 +583,36 @@ class _DmcGeneratorScreenState extends State<DmcGeneratorScreen> {
           children: [
             _buildFooterInfo('Grade:', result?.grade ?? '-'),
             const SizedBox(width: 40),
-            _buildFooterInfo('Session:', '2023-24'),
+            _buildFooterInfo('Session:', session),
             const SizedBox(width: 40),
-            _buildFooterInfo('Auto Save:', 'Load Failed'),
+            _buildFooterInfo('Result Status:', result?.resultStatus ?? 'N/A'),
           ],
         ),
-        const SizedBox(height: 50),
+        const SizedBox(height: 30),
         Row(
-          mainAxisAlignment: MainAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text(
-              'Sign of principal: ',
-              style: TextStyle(fontStyle: FontStyle.italic, fontWeight: FontWeight.w400, fontSize: 16),
+            Column(
+              children: [
+                Container(width: 150, height: 1, color: Colors.black),
+                const Text('Class Teacher Signature', style: TextStyle(fontSize: 12, fontStyle: FontStyle.italic)),
+              ],
             ),
-            const SizedBox(width: 5),
-            Expanded(
-              child: Container(
-                height: 1,
-                color: Colors.black87,
-                margin: const EdgeInsets.only(right: 60),
-              ),
+            Column(
+              children: [
+                Container(width: 150, height: 1, color: Colors.black),
+                const Text('Controller of Examination', style: TextStyle(fontSize: 12, fontStyle: FontStyle.italic)),
+              ],
+            ),
+            Column(
+              children: [
+                Container(width: 150, height: 1, color: Colors.black),
+                const Text('Principal Signature', style: TextStyle(fontSize: 12, fontStyle: FontStyle.italic)),
+              ],
             ),
           ],
         ),
-        const SizedBox(height: 60),
-        const Text(
-          '* * * * * * * * * * * * * * * * * * * * * * * * *',
-          style: TextStyle(letterSpacing: 8, fontWeight: FontWeight.bold, fontSize: 12),
-        ),
+        const SizedBox(height: 10),
       ],
     );
   }
@@ -475,51 +630,87 @@ class _DmcGeneratorScreenState extends State<DmcGeneratorScreen> {
 class CertificateBorderPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    final textStyle = TextStyle(
-      color: Colors.black.withValues(alpha: 0.8),
-      fontSize: 12,
-      fontWeight: FontWeight.bold,
-      fontFamily: 'monospace',
-    );
+    final dotPaint = Paint()
+      ..color = Colors.black.withValues(alpha: 0.8)
+      ..strokeWidth = 2
+      ..style = PaintingStyle.fill;
 
-    const pattern = 'x';
-    final textPainter = TextPainter(
-      text: TextSpan(text: pattern, style: textStyle),
-      textDirection: TextDirection.ltr,
-    );
-    textPainter.layout();
+    const double spacing = 18.0;
+    const double dotRadius = 1.8;
 
-    final double charWidth = textPainter.width;
-    final double charHeight = textPainter.height;
-    const double spacing = 15.0;
-
-    // Top edge
-    for (double x = 0; x < size.width; x += spacing) {
-      textPainter.paint(canvas, Offset(x, 0));
+    // Outer dots frame
+    for (double x = 10; x <= size.width - 10; x += spacing) {
+      canvas.drawCircle(Offset(x, 10), dotRadius, dotPaint);
+      canvas.drawCircle(Offset(x, size.height - 10), dotRadius, dotPaint);
     }
-    // Bottom edge
-    for (double x = 0; x < size.width; x += spacing) {
-      textPainter.paint(canvas, Offset(x, size.height - charHeight));
-    }
-    // Left edge
-    for (double y = spacing; y < size.height - spacing; y += spacing) {
-      textPainter.paint(canvas, Offset(0, y));
-    }
-    // Right edge
-    for (double y = spacing; y < size.height - spacing; y += spacing) {
-      textPainter.paint(canvas, Offset(size.width - charWidth, y));
+    for (double y = 10; y <= size.height - 10; y += spacing) {
+      canvas.drawCircle(Offset(10, y), dotRadius, dotPaint);
+      canvas.drawCircle(Offset(size.width - 10, y), dotRadius, dotPaint);
     }
 
     // Inner thin border
-    final paint = Paint()
+    final linePaint = Paint()
       ..color = Colors.black.withValues(alpha: 0.3)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 0.5;
 
     canvas.drawRect(
-      Rect.fromLTWH(charWidth + 5, charHeight + 5, size.width - (charWidth + 5) * 2, size.height - (charHeight + 5) * 2),
-      paint,
+      Rect.fromLTWH(25, 25, size.width - 50, size.height - 50),
+      linePaint,
     );
+
+    // Centered extra dots at top and bottom
+    for (double x = size.width / 2 - 100; x <= size.width / 2 + 100; x += spacing) {
+      canvas.drawCircle(Offset(x, 35), dotRadius * 0.8, dotPaint);
+      canvas.drawCircle(Offset(x, size.height - 35), dotRadius * 0.8, dotPaint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(CustomPainter oldDelegate) => false;
+}
+
+class ArchedTextPainter extends CustomPainter {
+  final String text;
+  final double radius;
+  final TextStyle textStyle;
+
+  ArchedTextPainter({
+    required this.text,
+    this.radius = 400,
+    this.textStyle = const TextStyle(
+      color: Colors.black,
+      fontSize: 24,
+      fontWeight: FontWeight.bold,
+    ),
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.translate(size.width / 2, radius + 20);
+    
+    // Calculate arc length to fit text
+    const double totalAngle = 1.0; // radians (~57 degrees)
+    double startAngle = -3.14159 / 2 - totalAngle / 2;
+    double stepAngle = totalAngle / (text.length - 1);
+
+    for (int i = 0; i < text.length; i++) {
+      double angle = startAngle + (i * stepAngle);
+      double x = radius * math.cos(angle);
+      double y = radius * math.sin(angle);
+
+      canvas.save();
+      canvas.translate(x, y);
+      canvas.rotate(angle + 3.14159 / 2);
+      
+      final textPainter = TextPainter(
+        text: TextSpan(text: text[i], style: textStyle),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      
+      textPainter.paint(canvas, Offset(-textPainter.width / 2, -textPainter.height / 2));
+      canvas.restore();
+    }
   }
 
   @override
