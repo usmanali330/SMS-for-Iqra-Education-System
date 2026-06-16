@@ -26,25 +26,29 @@ class _MonthlyTestScreenState extends State<MonthlyTestScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ModuleHeader(
-            title: 'Monthly Test Management',
-            subtitle: 'Schedule and manage periodic assessments',
-            actions: [
-              PrimaryButton(
-                label: 'New Test',
-                onPressed: () => _showAddTestDialog(context),
-                icon: Icons.add,
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.xl),
-          _buildTestList(),
-        ],
+    return Scaffold(
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ModuleHeader(
+              title: 'Monthly Test Management',
+              subtitle: 'Schedule and manage periodic assessments',
+              showBackButton: true,
+              actions: [
+                PrimaryButton(
+                  label: 'New Test',
+                  onPressed: () => _showAddTestDialog(context),
+                  icon: Icons.add,
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.xl),
+            _buildTestList(),
+          ],
+        ),
       ),
     );
   }
@@ -72,39 +76,61 @@ class _MonthlyTestScreenState extends State<MonthlyTestScreen> {
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: AppTheme.border),
           ),
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                minWidth: MediaQuery.of(context).size.width - 48,
-              ),
-              child: Column(
-                children: [
-                  const DataTableHeader(
-                    columns: ['Test Name', 'Exam Type', 'Start Date', 'End Date', 'Total Marks'],
-                    columnWidths: [200, 150, 150, 150, 150],
-                    showActions: true,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minWidth: MediaQuery.of(context).size.width - (AppSpacing.lg * 2),
                   ),
-                  ...tests.asMap().entries.map((entry) {
-                    final index = entry.key;
-                    final test = entry.value;
-                    return DataTableRow(
-                      isEven: index % 2 != 0,
-                      values: [
-                        test.examName,
-                        test.examType ?? '-',
-                        test.startDate ?? '-',
-                        test.endDate ?? '-',
-                        test.totalMarks?.toString() ?? '-',
-                      ],
-                      columnWidths: const [200, 150, 150, 150, 150],
-                      onEdit: () {},
-                      onDelete: () => _confirmDelete(test),
-                    );
-                  }),
-                ],
+                  child: DataTable(
+                    columns: const [
+                      DataColumn(label: Text('Test Name')),
+                      DataColumn(label: Text('Exam Type')),
+                      DataColumn(label: Text('Start Date')),
+                      DataColumn(label: Text('End Date')),
+                      DataColumn(label: Text('Total Marks')),
+                      DataColumn(label: Text('Actions')),
+                    ],
+                    rows: tests.asMap().entries.map((entry) {
+                      final index = entry.key;
+                      final test = entry.value;
+                      return DataRow(
+                        cells: [
+                          DataCell(Text(test.examName)),
+                          DataCell(Text(test.examType ?? '-')),
+                          DataCell(Text(test.startDate ?? '-')),
+                          DataCell(Text(test.endDate ?? '-')),
+                          DataCell(Text(test.totalMarks?.toString() ?? '-')),
+                          DataCell(Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                icon: const Icon(Icons.edit_outlined, size: 18, color: AppTheme.primaryBlue),
+                                tooltip: 'Edit',
+                                onPressed: () {},
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(),
+                              ),
+                              const SizedBox(width: 8),
+                              IconButton(
+                                icon: const Icon(Icons.delete_outline, size: 18, color: AppTheme.danger),
+                                tooltip: 'Delete',
+                                onPressed: () => _confirmDelete(test),
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(),
+                              ),
+                            ],
+                          )),
+                        ],
+                      );
+                    }).toList(),
+                  ),
+                ),
               ),
-            ),
+            ],
           ),
         );
       },

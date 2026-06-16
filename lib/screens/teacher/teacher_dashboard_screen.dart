@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:go_router/go_router.dart';
 import '../../themes/app_theme.dart';
 import '../../themes/app_colors.dart';
 import '../../utils/utils.dart';
@@ -137,7 +138,7 @@ class TeacherDashboardScreen extends StatelessWidget {
                   icon: Icons.how_to_reg_rounded,
                   gradient: AppColors.successGradient,
                   onTap: () {
-                    // Navigate to attendance screen
+                    context.go('/teacher-attendance');
                   },
                 ),
                 _QuickActionCard(
@@ -145,7 +146,7 @@ class TeacherDashboardScreen extends StatelessWidget {
                   icon: Icons.calendar_today_rounded,
                   gradient: AppColors.infoGradient,
                   onTap: () {
-                    // Navigate to timetable screen
+                    context.go('/timetable');
                   },
                 ),
                 _QuickActionCard(
@@ -153,7 +154,7 @@ class TeacherDashboardScreen extends StatelessWidget {
                   icon: Icons.notifications_rounded,
                   gradient: AppColors.adminGradient,
                   onTap: () {
-                    // Navigate to notifications
+                    context.go('/notification');
                   },
                 ),
                 _QuickActionCard(
@@ -161,7 +162,7 @@ class TeacherDashboardScreen extends StatelessWidget {
                   icon: Icons.schedule_rounded,
                   gradient: AppColors.teacherGradient,
                   onTap: () {
-                    // Navigate to reminders
+                    context.go('/reminder');
                   },
                 ),
               ],

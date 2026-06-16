@@ -16,6 +16,7 @@ import 'providers/exam_provider.dart';
 import 'providers/subject_provider.dart';
 import 'providers/notice_provider.dart';
 import 'providers/timetable_provider.dart';
+import 'providers/promotion_provider.dart';
 import 'services/app_bootstrap_service.dart';
 
 import 'routes/app_router.dart';
@@ -62,6 +63,7 @@ Future<void> main() async {
         ChangeNotifierProvider(create: (_) => NoticeProvider()),
         ChangeNotifierProvider(create: (_) => NotificationProvider()),
         ChangeNotifierProvider(create: (_) => TimetableProvider()),
+        ChangeNotifierProvider(create: (_) => PromotionProvider()),
       ],
       child: const AppRoot(),
     ),

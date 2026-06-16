@@ -36,32 +36,35 @@ class _PromotionScreenState extends State<PromotionScreen> {
     final studentProvider = context.watch<StudentProvider>();
     final promotionProvider = context.watch<PromotionProvider>();
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const ModuleHeader(
-            title: 'Student Promotion',
-            subtitle: 'Promote students to next academic level',
-          ),
-          const SizedBox(height: AppSpacing.xl),
-          _buildSelectionCriteria(classProvider),
-          const SizedBox(height: AppSpacing.lg),
-          if (studentProvider.isLoading || promotionProvider.isLoading)
-            const Center(child: CircularProgressIndicator())
-          else if (_fromClassId != null && studentProvider.students.isNotEmpty)
-            _buildStudentList(studentProvider)
-          else if (_fromClassId != null)
-            const EmptyState(
-              icon: Icons.people_outline,
-              title: 'No Students Found',
-              message: 'No students are enrolled in the selected class.',
+    return Scaffold(
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const ModuleHeader(
+              title: 'Student Promotion',
+              subtitle: 'Promote students to next academic level',
+              showBackButton: true,
             ),
-          const SizedBox(height: AppSpacing.xl),
-          if (_selectedStudentIds.isNotEmpty && _toClassId != null)
-            _buildPromotionAction(classProvider),
-        ],
+            const SizedBox(height: AppSpacing.xl),
+            _buildSelectionCriteria(classProvider),
+            const SizedBox(height: AppSpacing.lg),
+            if (studentProvider.isLoading || promotionProvider.isLoading)
+              const Center(child: CircularProgressIndicator())
+            else if (_fromClassId != null && studentProvider.students.isNotEmpty)
+              _buildStudentList(studentProvider)
+            else if (_fromClassId != null)
+              const EmptyState(
+                icon: Icons.people_outline,
+                title: 'No Students Found',
+                message: 'No students are enrolled in the selected class.',
+              ),
+            const SizedBox(height: AppSpacing.xl),
+            if (_selectedStudentIds.isNotEmpty && _toClassId != null)
+              _buildPromotionAction(classProvider),
+          ],
+        ),
       ),
     );
   }
@@ -71,7 +74,15 @@ class _PromotionScreenState extends State<PromotionScreen> {
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.lg),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            Text(
+              'Select Classes',
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+            ),
+            const SizedBox(height: AppSpacing.md),
             AdaptiveFormGrid(
               children: [
                 CustomDropdown<int?>(
@@ -156,45 +167,50 @@ class _PromotionScreenState extends State<PromotionScreen> {
           ),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
-            child: DataTable(
-              columns: const [
-                DataColumn(label: Text('Select')),
-                DataColumn(label: Text('Roll No')),
-                DataColumn(label: Text('Student Name')),
-                DataColumn(label: Text('Father Name')),
-              ],
-              rows: studentProvider.students.map((student) {
-                final isSelected = _selectedStudentIds.contains(student.id);
-                return DataRow(
-                  selected: isSelected,
-                  onSelectChanged: (v) {
-                    setState(() {
-                      if (v == true) {
-                        _selectedStudentIds.add(student.id!);
-                      } else {
-                        _selectedStudentIds.remove(student.id!);
-                      }
-                    });
-                  },
-                  cells: [
-                    DataCell(Checkbox(
-                      value: isSelected,
-                      onChanged: (v) {
-                        setState(() {
-                          if (v == true) {
-                            _selectedStudentIds.add(student.id!);
-                          } else {
-                            _selectedStudentIds.remove(student.id!);
-                          }
-                        });
-                      },
-                    )),
-                    DataCell(Text(student.rollNo ?? '-')),
-                    DataCell(Text('${student.firstName} ${student.lastName}')),
-                    DataCell(Text(student.fatherName ?? '-')),
-                  ],
-                );
-              }).toList(),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minWidth: MediaQuery.of(context).size.width - (AppSpacing.lg * 2),
+              ),
+              child: DataTable(
+                columns: const [
+                  DataColumn(label: Text('Select')),
+                  DataColumn(label: Text('Roll No')),
+                  DataColumn(label: Text('Student Name')),
+                  DataColumn(label: Text('Father Name')),
+                ],
+                rows: studentProvider.students.map((student) {
+                  final isSelected = _selectedStudentIds.contains(student.id);
+                  return DataRow(
+                    selected: isSelected,
+                    onSelectChanged: (v) {
+                      setState(() {
+                        if (v == true) {
+                          _selectedStudentIds.add(student.id!);
+                        } else {
+                          _selectedStudentIds.remove(student.id!);
+                        }
+                      });
+                    },
+                    cells: [
+                      DataCell(Checkbox(
+                        value: isSelected,
+                        onChanged: (v) {
+                          setState(() {
+                            if (v == true) {
+                              _selectedStudentIds.add(student.id!);
+                            } else {
+                              _selectedStudentIds.remove(student.id!);
+                            }
+                          });
+                        },
+                      )),
+                      DataCell(Text(student.rollNo ?? '-')),
+                      DataCell(Text('${student.firstName} ${student.lastName}')),
+                      DataCell(Text(student.fatherName ?? '-')),
+                    ],
+                  );
+                }).toList(),
+              ),
             ),
           ),
         ],

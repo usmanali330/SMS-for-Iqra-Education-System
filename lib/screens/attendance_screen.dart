@@ -243,7 +243,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                       const SizedBox(height: 16),
                       PrimaryButton(
                         label: 'Mark Attendance',
-                        onPressed: () => context.go('/administrator/add-attendance'),
+                        onPressed: () => context.go('/teacher-attendance'),
                         width: ResponsiveSize.isMobile(context) ? double.infinity : 200,
                       ),
                     ],

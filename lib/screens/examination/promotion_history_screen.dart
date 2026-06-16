@@ -12,20 +12,23 @@ class PromotionHistoryScreen extends StatefulWidget {
 class _PromotionHistoryScreenState extends State<PromotionHistoryScreen> {
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const ModuleHeader(
-            title: 'Promotion History',
-            subtitle: 'View student advancement records',
-          ),
-          const SizedBox(height: AppSpacing.xl),
-          _buildFilters(),
-          const SizedBox(height: AppSpacing.lg),
-          _buildHistoryTable(),
-        ],
+    return Scaffold(
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const ModuleHeader(
+              title: 'Promotion History',
+              subtitle: 'View student advancement records',
+              showBackButton: true,
+            ),
+            const SizedBox(height: AppSpacing.xl),
+            _buildFilters(),
+            const SizedBox(height: AppSpacing.lg),
+            _buildHistoryTable(),
+          ],
+        ),
       ),
     );
   }
@@ -72,31 +75,34 @@ class _PromotionHistoryScreenState extends State<PromotionHistoryScreen> {
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: Theme.of(context).dividerColor),
       ),
-      child: OverflowFix.scrollableTable(
-        child: Column(
-          children: [
-            const DataTableHeader(
-              columns: [
-                'Roll No',
-                'Student Name',
-                'Previous Class',
-                'New Class',
-                'Promotion Date',
-                'Status',
-              ],
-              columnWidths: [100, 200, 150, 150, 150, 120],
-            ),
-            ...List.generate(2, (index) {
-              final isEven = index % 2 != 0;
-              return DataTableRow(
-                isEven: isEven,
-                values: index == 0 
-                  ? ['1001', 'John Doe', '9th', '10th', '2024-03-15', 'Promoted']
-                  : ['1002', 'Jane Smith', '9th', '10th', '2024-03-15', 'Promoted'],
-                columnWidths: const [100, 200, 150, 150, 150, 120],
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            minWidth: MediaQuery.of(context).size.width - (AppSpacing.lg * 2),
+          ),
+          child: DataTable(
+            columns: const [
+              DataColumn(label: Text('Roll No')),
+              DataColumn(label: Text('Student Name')),
+              DataColumn(label: Text('Previous Class')),
+              DataColumn(label: Text('New Class')),
+              DataColumn(label: Text('Promotion Date')),
+              DataColumn(label: Text('Status')),
+            ],
+            rows: List.generate(2, (index) {
+              return DataRow(
+                cells: [
+                  DataCell(Text(index == 0 ? '1001' : '1002')),
+                  DataCell(Text(index == 0 ? 'John Doe' : 'Jane Smith')),
+                  DataCell(Text('9th')),
+                  DataCell(Text('10th')),
+                  DataCell(Text('2024-03-15')),
+                  DataCell(Text('Promoted')),
+                ],
               );
             }),
-          ],
+          ),
         ),
       ),
     );

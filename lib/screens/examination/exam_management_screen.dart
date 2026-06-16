@@ -62,45 +62,48 @@ class _ExamManagementScreenState extends State<ExamManagementScreen> {
     final examProvider = context.watch<ExamProvider>();
     final exams = _filteredExams(examProvider);
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ModuleHeader(
-            title: 'Exam Management',
-            subtitle: 'Setup and manage examination schedules',
-            actions: [
-              PrimaryButton(
-                label: 'Add New Exam',
-                onPressed: () => _showAddExamDialog(context),
-                icon: Icons.add,
+    return Scaffold(
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ModuleHeader(
+              title: 'Exam Management',
+              subtitle: 'Setup and manage examination schedules',
+              showBackButton: true,
+              actions: [
+                PrimaryButton(
+                  label: 'Add New Exam',
+                  onPressed: () => _showAddExamDialog(context),
+                  icon: Icons.add,
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.xl),
+            _buildFilters(),
+            const SizedBox(height: AppSpacing.lg),
+            if (examProvider.isLoading)
+              const LoadingWidget()
+            else if (exams.isEmpty)
+              const EmptyState(
+                icon: Icons.assignment,
+                title: 'No exams',
+                message: 'Add an exam to get started',
+              )
+            else ...[
+              _buildExamTable(exams),
+              PaginationFooter(
+                loadedCount: examProvider.exams.length,
+                totalCount: examProvider.totalExams,
+                hasMore: examProvider.hasMore,
+                isLoadingMore: examProvider.isLoadingMore,
+                onLoadMore: examProvider.loadMoreExams,
+                onRefresh: () => examProvider.fetchExams(refresh: true),
               ),
             ],
-          ),
-          const SizedBox(height: AppSpacing.xl),
-          _buildFilters(),
-          const SizedBox(height: AppSpacing.lg),
-          if (examProvider.isLoading)
-            const LoadingWidget()
-          else if (exams.isEmpty)
-            const EmptyState(
-              icon: Icons.assignment,
-              title: 'No exams',
-              message: 'Add an exam to get started',
-            )
-          else ...[
-            _buildExamTable(exams),
-            PaginationFooter(
-              loadedCount: examProvider.exams.length,
-              totalCount: examProvider.totalExams,
-              hasMore: examProvider.hasMore,
-              isLoadingMore: examProvider.isLoadingMore,
-              onLoadMore: examProvider.loadMoreExams,
-              onRefresh: () => examProvider.fetchExams(refresh: true),
-            ),
           ],
-        ],
+        ),
       ),
     );
   }
@@ -154,51 +157,60 @@ class _ExamManagementScreenState extends State<ExamManagementScreen> {
   }
 
   Widget _buildExamTable(List<ExamModel> exams) {
-    return OverflowFix.scrollableTable(
-      context: context,
-      child: Container(
-        decoration: BoxDecoration(
-          color: AppTheme.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppTheme.border),
-        ),
-        child: SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minWidth: MediaQuery.of(context).size.width - 48),
-            child: Column(
-              children: [
-                const DataTableHeader(
-                  columns: ['Exam Name', 'Type', 'Class', 'Start Date', 'End Date', 'Total Marks'],
-                  columnWidths: [300, 120, 150, 120, 120, 120],
-                  showActions: true,
-                ),
-                ...List.generate(exams.length, (index) {
-                  final exam = exams[index];
-                  return DataTableRow(
-                    isEven: index.isOdd,
-                    values: [
-                      exam.examName,
-                      exam.examType ?? '-',
-                      _classLabel(exam.classId),
-                      exam.startDate ?? '-',
-                      exam.endDate ?? '-',
-                      '${exam.totalMarks ?? '-'}',
-                    ],
-                    columnWidths: const [300, 120, 150, 120, 120, 120],
-                    onDelete: exam.id == null
-                        ? null
-                        : () async {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppTheme.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppTheme.border),
+      ),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            minWidth: MediaQuery.of(context).size.width - (AppSpacing.lg * 2),
+          ),
+          child: DataTable(
+            columns: const [
+              DataColumn(label: Text('Exam Name')),
+              DataColumn(label: Text('Type')),
+              DataColumn(label: Text('Class')),
+              DataColumn(label: Text('Start Date')),
+              DataColumn(label: Text('End Date')),
+              DataColumn(label: Text('Total Marks')),
+              DataColumn(label: Text('Actions')),
+            ],
+            rows: List.generate(exams.length, (index) {
+              final exam = exams[index];
+              return DataRow(
+                cells: [
+                  DataCell(Text(exam.examName)),
+                  DataCell(Text(exam.examType ?? '-')),
+                  DataCell(Text(_classLabel(exam.classId))),
+                  DataCell(Text(exam.startDate ?? '-')),
+                  DataCell(Text(exam.endDate ?? '-')),
+                  DataCell(Text('${exam.totalMarks ?? '-'}')),
+                  DataCell(Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (exam.id != null)
+                        IconButton(
+                          icon: const Icon(Icons.delete_outline, size: 18, color: AppTheme.danger),
+                          tooltip: 'Delete',
+                          onPressed: () async {
                             final ok = await context.read<ExamProvider>().deleteExam(exam.id!);
                             if (!mounted) return;
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(content: Text(ok ? 'Exam deleted' : 'Delete failed')),
                             );
                           },
-                  );
-                }),
-              ],
-            ),
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(),
+                        ),
+                    ],
+                  )),
+                ],
+              );
+            }),
           ),
         ),
       ),
