@@ -9,6 +9,7 @@ import '../../providers/subject_provider.dart';
 import '../../themes/app_colors.dart';
 import '../../models/notice_model.dart';
 import '../../models/timetable_model.dart';
+import '../../widgets/reminder_widget.dart';
 
 class StudentDashboardScreen extends StatelessWidget {
   const StudentDashboardScreen({super.key});
@@ -167,6 +168,10 @@ class StudentDashboardScreen extends StatelessWidget {
 
             // Latest Notices
             _buildLatestNotices(context),
+            const SizedBox(height: 24),
+
+            // Reminders Widget
+            const ReminderWidget(userRole: 'Student'),
           ],
         ),
       ),

@@ -401,6 +401,126 @@ class DatabaseHelper {
       )
     ''');
 
+    // Library Books Table
+    await db.execute('''
+      CREATE TABLE ${DatabaseConstants.tableLibraryBooks} (
+        ${DatabaseConstants.colId} INTEGER PRIMARY KEY AUTOINCREMENT,
+        ${DatabaseConstants.colBookTitle} TEXT NOT NULL,
+        ${DatabaseConstants.colBookAuthor} TEXT,
+        ${DatabaseConstants.colBookISBN} TEXT UNIQUE,
+        ${DatabaseConstants.colBookQuantity} INTEGER DEFAULT 0,
+        ${DatabaseConstants.colBookAvailableQuantity} INTEGER DEFAULT 0,
+        ${DatabaseConstants.colBookCategory} TEXT,
+        ${DatabaseConstants.colBookCreatedAt} TEXT
+      )
+    ''');
+
+    // Book Issues Table
+    await db.execute('''
+      CREATE TABLE ${DatabaseConstants.tableBookIssues} (
+        ${DatabaseConstants.colId} INTEGER PRIMARY KEY AUTOINCREMENT,
+        ${DatabaseConstants.colIssueBookId} INTEGER,
+        ${DatabaseConstants.colIssueStudentId} INTEGER,
+        ${DatabaseConstants.colIssueStudentName} TEXT,
+        ${DatabaseConstants.colIssueDate} TEXT,
+        ${DatabaseConstants.colIssueDueDate} TEXT,
+        ${DatabaseConstants.colIssueReturnDate} TEXT,
+        ${DatabaseConstants.colIssueStatus} TEXT DEFAULT 'issued',
+        ${DatabaseConstants.colIssueFine} REAL DEFAULT 0,
+        FOREIGN KEY (${DatabaseConstants.colIssueBookId}) REFERENCES ${DatabaseConstants.tableLibraryBooks} (${DatabaseConstants.colId}) ON DELETE CASCADE,
+        FOREIGN KEY (${DatabaseConstants.colIssueStudentId}) REFERENCES ${DatabaseConstants.tableStudents} (${DatabaseConstants.colId}) ON DELETE SET NULL
+      )
+    ''');
+
+    // Transport Vehicles Table
+    await db.execute('''
+      CREATE TABLE ${DatabaseConstants.tableTransportVehicles} (
+        ${DatabaseConstants.colId} INTEGER PRIMARY KEY AUTOINCREMENT,
+        ${DatabaseConstants.colVehicleNumber} TEXT UNIQUE NOT NULL,
+        ${DatabaseConstants.colVehicleName} TEXT,
+        ${DatabaseConstants.colVehicleType} TEXT,
+        ${DatabaseConstants.colVehicleDriverName} TEXT,
+        ${DatabaseConstants.colVehicleDriverPhone} TEXT,
+        ${DatabaseConstants.colVehicleCapacity} INTEGER,
+        ${DatabaseConstants.colVehicleRoute} TEXT,
+        ${DatabaseConstants.colVehicleStatus} TEXT DEFAULT 'active'
+      )
+    ''');
+
+    // Student Transport Table
+    await db.execute('''
+      CREATE TABLE ${DatabaseConstants.tableStudentTransport} (
+        ${DatabaseConstants.colId} INTEGER PRIMARY KEY AUTOINCREMENT,
+        ${DatabaseConstants.colStudentTransportStudentId} INTEGER,
+        ${DatabaseConstants.colStudentTransportVehicleId} INTEGER,
+        ${DatabaseConstants.colStudentTransportStartDate} TEXT,
+        ${DatabaseConstants.colStudentTransportEndDate} TEXT,
+        ${DatabaseConstants.colStudentTransportStatus} TEXT DEFAULT 'active',
+        FOREIGN KEY (${DatabaseConstants.colStudentTransportStudentId}) REFERENCES ${DatabaseConstants.tableStudents} (${DatabaseConstants.colId}) ON DELETE CASCADE,
+        FOREIGN KEY (${DatabaseConstants.colStudentTransportVehicleId}) REFERENCES ${DatabaseConstants.tableTransportVehicles} (${DatabaseConstants.colId}) ON DELETE CASCADE,
+        UNIQUE(${DatabaseConstants.colStudentTransportStudentId}, ${DatabaseConstants.colStudentTransportVehicleId})
+      )
+    ''');
+
+    // Vehicle Maintenance Table
+    await db.execute('''
+      CREATE TABLE ${DatabaseConstants.tableVehicleMaintenance} (
+        ${DatabaseConstants.colId} INTEGER PRIMARY KEY AUTOINCREMENT,
+        ${DatabaseConstants.colMaintenanceVehicleId} INTEGER,
+        ${DatabaseConstants.colMaintenanceDate} TEXT,
+        ${DatabaseConstants.colMaintenanceType} TEXT,
+        ${DatabaseConstants.colMaintenanceCost} REAL,
+        ${DatabaseConstants.colMaintenanceDescription} TEXT,
+        ${DatabaseConstants.colMaintenancePerformedBy} TEXT,
+        FOREIGN KEY (${DatabaseConstants.colMaintenanceVehicleId}) REFERENCES ${DatabaseConstants.tableTransportVehicles} (${DatabaseConstants.colId}) ON DELETE CASCADE
+      )
+    ''');
+
+    // Hostels Table
+    await db.execute('''
+      CREATE TABLE ${DatabaseConstants.tableHostels} (
+        ${DatabaseConstants.colId} INTEGER PRIMARY KEY AUTOINCREMENT,
+        ${DatabaseConstants.colHostelName} TEXT NOT NULL,
+        ${DatabaseConstants.colHostelType} TEXT,
+        ${DatabaseConstants.colHostelAddress} TEXT,
+        ${DatabaseConstants.colHostelWardenName} TEXT,
+        ${DatabaseConstants.colHostelWardenPhone} TEXT,
+        ${DatabaseConstants.colHostelTotalRooms} INTEGER,
+        ${DatabaseConstants.colStatus} TEXT DEFAULT 'active',
+        ${DatabaseConstants.colCreatedAt} TEXT
+      )
+    ''');
+
+    // Hostel Rooms Table
+    await db.execute('''
+      CREATE TABLE ${DatabaseConstants.tableHostelRooms} (
+        ${DatabaseConstants.colId} INTEGER PRIMARY KEY AUTOINCREMENT,
+        ${DatabaseConstants.colRoomHostelId} INTEGER,
+        ${DatabaseConstants.colRoomNumber} TEXT NOT NULL,
+        ${DatabaseConstants.colRoomType} TEXT,
+        ${DatabaseConstants.colRoomCapacity} INTEGER,
+        ${DatabaseConstants.colRoomOccupiedBeds} INTEGER DEFAULT 0,
+        ${DatabaseConstants.colRoomFeePerMonth} REAL,
+        ${DatabaseConstants.colStatus} TEXT DEFAULT 'available',
+        FOREIGN KEY (${DatabaseConstants.colRoomHostelId}) REFERENCES ${DatabaseConstants.tableHostels} (${DatabaseConstants.colId}) ON DELETE CASCADE
+      )
+    ''');
+
+    // Student Hostel Table
+    await db.execute('''
+      CREATE TABLE ${DatabaseConstants.tableStudentHostel} (
+        ${DatabaseConstants.colId} INTEGER PRIMARY KEY AUTOINCREMENT,
+        ${DatabaseConstants.colStudentHostelStudentId} INTEGER,
+        ${DatabaseConstants.colStudentHostelRoomId} INTEGER,
+        ${DatabaseConstants.colStudentHostelStartDate} TEXT,
+        ${DatabaseConstants.colStudentHostelEndDate} TEXT,
+        ${DatabaseConstants.colStatus} TEXT DEFAULT 'active',
+        FOREIGN KEY (${DatabaseConstants.colStudentHostelStudentId}) REFERENCES ${DatabaseConstants.tableStudents} (${DatabaseConstants.colId}) ON DELETE CASCADE,
+        FOREIGN KEY (${DatabaseConstants.colStudentHostelRoomId}) REFERENCES ${DatabaseConstants.tableHostelRooms} (${DatabaseConstants.colId}) ON DELETE CASCADE,
+        UNIQUE(${DatabaseConstants.colStudentHostelStudentId}, ${DatabaseConstants.colStudentHostelRoomId})
+      )
+    ''');
+
     // Creating Indexes for performance
     await db.execute('CREATE INDEX idx_student_class ON ${DatabaseConstants.tableStudents} (${DatabaseConstants.colStudentClassId})');
     await db.execute('CREATE INDEX idx_attendance_student ON ${DatabaseConstants.tableAttendance} (${DatabaseConstants.colAttendanceStudentId})');

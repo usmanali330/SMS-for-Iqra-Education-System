@@ -1,6 +1,6 @@
 class DatabaseConstants {
   static const String dbName = 'school_erp.db';
-  static const int dbVersion = 3;
+  static const int dbVersion = 7;
 
   // Table Names
   static const String tableUsers = 'users';
@@ -28,6 +28,14 @@ class DatabaseConstants {
   static const String tableReminders = 'reminders';
   static const String tableNotificationReads = 'notification_reads';
   static const String tableSettings = 'settings';
+  static const String tableLibraryBooks = 'library_books';
+  static const String tableBookIssues = 'book_issues';
+  static const String tableTransportVehicles = 'transport_vehicles';
+  static const String tableStudentTransport = 'student_transport';
+  static const String tableVehicleMaintenance = 'vehicle_maintenance';
+  static const String tableHostels = 'hostels';
+  static const String tableHostelRooms = 'hostel_rooms';
+  static const String tableStudentHostel = 'student_hostel';
 
   // Common Columns
   static const String colId = 'id';
@@ -257,4 +265,70 @@ class DatabaseConstants {
   static const String colSettingsLogoPath = 'logo_path';
   static const String colSettingsStampPath = 'stamp_path';
   static const String colSettingsExamPassPercentage = 'exam_pass_percentage';
+
+  // Library Book Columns
+  static const String colBookTitle = 'title';
+  static const String colBookAuthor = 'author';
+  static const String colBookISBN = 'isbn';
+  static const String colBookQuantity = 'quantity';
+  static const String colBookAvailableQuantity = 'available_quantity';
+  static const String colBookCategory = 'category';
+  static const String colBookCreatedAt = 'created_at';
+
+  // Book Issue Columns
+  static const String colIssueBookId = 'book_id';
+  static const String colIssueStudentId = 'student_id';
+  static const String colIssueStudentName = 'student_name';
+  static const String colIssueDate = 'issue_date';
+  static const String colIssueDueDate = 'due_date';
+  static const String colIssueReturnDate = 'return_date';
+  static const String colIssueStatus = 'status';
+  static const String colIssueFine = 'fine';
+
+  // Transport Vehicle Columns
+  static const String colVehicleNumber = 'vehicle_number';
+  static const String colVehicleName = 'vehicle_name';
+  static const String colVehicleType = 'vehicle_type';
+  static const String colVehicleDriverName = 'driver_name';
+  static const String colVehicleDriverPhone = 'driver_phone';
+  static const String colVehicleCapacity = 'capacity';
+  static const String colVehicleRoute = 'route';
+  static const String colVehicleStatus = 'status';
+
+  // Student Transport Columns
+  static const String colStudentTransportStudentId = 'student_id';
+  static const String colStudentTransportVehicleId = 'vehicle_id';
+  static const String colStudentTransportStartDate = 'start_date';
+  static const String colStudentTransportEndDate = 'end_date';
+  static const String colStudentTransportStatus = 'status';
+
+  // Vehicle Maintenance Columns
+  static const String colMaintenanceVehicleId = 'vehicle_id';
+  static const String colMaintenanceDate = 'maintenance_date';
+  static const String colMaintenanceType = 'maintenance_type';
+  static const String colMaintenanceCost = 'cost';
+  static const String colMaintenanceDescription = 'description';
+  static const String colMaintenancePerformedBy = 'performed_by';
+
+  // Hostel Columns
+  static const String colHostelName = 'name';
+  static const String colHostelType = 'type';
+  static const String colHostelAddress = 'address';
+  static const String colHostelWardenName = 'warden_name';
+  static const String colHostelWardenPhone = 'warden_phone';
+  static const String colHostelTotalRooms = 'total_rooms';
+
+  // Hostel Room Columns
+  static const String colRoomHostelId = 'hostel_id';
+  static const String colRoomNumber = 'room_number';
+  static const String colRoomType = 'room_type';
+  static const String colRoomCapacity = 'capacity';
+  static const String colRoomOccupiedBeds = 'occupied_beds';
+  static const String colRoomFeePerMonth = 'fee_per_month';
+
+  // Student Hostel Columns
+  static const String colStudentHostelStudentId = 'student_id';
+  static const String colStudentHostelRoomId = 'room_id';
+  static const String colStudentHostelStartDate = 'start_date';
+  static const String colStudentHostelEndDate = 'end_date';
 }

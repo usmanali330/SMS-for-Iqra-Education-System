@@ -5,6 +5,8 @@ import '../../themes/app_colors.dart';
 import '../../utils/utils.dart';
 import '../../providers/providers.dart';
 import '../../widgets/widgets.dart';
+import '../../widgets/reminder_widget.dart';
+import '../../providers/notice_provider.dart';
 
 class ParentDashboardScreen extends StatelessWidget {
   const ParentDashboardScreen({super.key});
@@ -142,6 +144,14 @@ class ParentDashboardScreen extends StatelessWidget {
                 ),
               ],
             ),
+            const SizedBox(height: 32),
+
+            // Reminders Widget
+            const ReminderWidget(userRole: 'Parent'),
+            const SizedBox(height: 32),
+
+            // Recent Notices
+            _buildRecentNotices(context),
           ],
         ),
       ),
@@ -361,5 +371,83 @@ class _QuickStatCard extends StatelessWidget {
       ),
     );
   }
+}
+
+Widget _buildRecentNotices(BuildContext context) {
+  final noticeProvider = context.watch<NoticeProvider>();
+  final notices = noticeProvider.notices.take(3).toList();
+
+  return Container(
+    padding: const EdgeInsets.all(20),
+    decoration: BoxDecoration(
+      color: Theme.of(context).colorScheme.surface,
+      borderRadius: BorderRadius.circular(16),
+      boxShadow: [
+        BoxShadow(
+          color: Colors.black.withValues(alpha: 0.05),
+          blurRadius: 10,
+          offset: const Offset(0, 4),
+        ),
+      ],
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(Icons.notifications_rounded, color: AppTheme.primaryBlue),
+            const SizedBox(width: 12),
+            Text(
+              'Recent Notices',
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        if (notices.isEmpty)
+          const Center(
+            child: Text(
+              'No notices available',
+              style: TextStyle(color: AppTheme.textSecondary),
+            ),
+          )
+        else
+          ...notices.map((notice) => Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: AppTheme.primaryBlueLight.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        notice.title ?? 'No Title',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        notice.description ?? 'No Description',
+                        style: const TextStyle(
+                          color: AppTheme.textSecondary,
+                          fontSize: 14,
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+              )),
+      ],
+    ),
+  );
 }
 

@@ -41,6 +41,12 @@ class TimetableProvider with ChangeNotifier {
     }
   }
 
+  Future<void> fetchTimetable({bool refresh = false}) async {
+    if (refresh || _timetable.isEmpty) {
+      await fetchAllTimetable();
+    }
+  }
+
   Future<bool> addTimetable(TimetableModel timetable) async {
     _isLoading = true;
     notifyListeners();
@@ -49,6 +55,36 @@ class TimetableProvider with ChangeNotifier {
       return true;
     } catch (e) {
       _errorMessage = "Failed to add timetable: $e";
+      return false;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<bool> updateTimetable(TimetableModel timetable) async {
+    _isLoading = true;
+    notifyListeners();
+    try {
+      await _repository.updateTimetable(timetable);
+      return true;
+    } catch (e) {
+      _errorMessage = "Failed to update timetable: $e";
+      return false;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<bool> deleteTimetable(int id) async {
+    _isLoading = true;
+    notifyListeners();
+    try {
+      await _repository.deleteTimetable(id);
+      return true;
+    } catch (e) {
+      _errorMessage = "Failed to delete timetable: $e";
       return false;
     } finally {
       _isLoading = false;

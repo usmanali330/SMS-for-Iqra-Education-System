@@ -23,6 +23,7 @@ class NotificationProvider extends ChangeNotifier {
   int get totalNotifications => _totalNotifications;
   bool get hasMore => _hasMore;
 
+  /// Fetch notifications for a specific user with role-based filtering
   Future<void> fetchNotifications(int userId, {String? role, bool refresh = false}) async {
     if (refresh) {
       _currentPage = 1;
@@ -36,6 +37,12 @@ class NotificationProvider extends ChangeNotifier {
 
     try {
       final userIdStr = userId.toString();
+      
+      // Fetch read IDs first if refreshing or empty
+      if (refresh || _readIds.isEmpty) {
+        _readIds = await _repository.getReadNotificationIds(userIdStr);
+      }
+
       final result = await _repository.getNotificationsForUser(
         userIdStr,
         role: role,
@@ -129,6 +136,7 @@ class NotificationProvider extends ChangeNotifier {
     }
   }
 
+  /// Mark notification as read by current user
   Future<void> markAsRead(String notificationId, String userId) async {
     try {
       await _repository.markAsRead(notificationId, userId);
@@ -136,6 +144,54 @@ class NotificationProvider extends ChangeNotifier {
         _readIds.add(notificationId);
         notifyListeners();
       }
+    } catch (e) {
+      _error = e.toString();
+      notifyListeners();
+    }
+  }
+
+  /// Mark all notifications as read
+  Future<void> markAllAsRead(String userId) async {
+    try {
+      for (final notification in _notifications) {
+        if (!_readIds.contains(notification.id)) {
+          await _repository.markAsRead(notification.id, userId);
+          _readIds.add(notification.id);
+        }
+      }
+      notifyListeners();
+    } catch (e) {
+      _error = e.toString();
+      notifyListeners();
+    }
+  }
+
+  /// Delete a notification
+  Future<bool> deleteNotification(String notificationId) async {
+    try {
+      await _repository.deleteNotification(notificationId);
+      _notifications.removeWhere((n) => n.id == notificationId);
+      _readIds.remove(notificationId);
+      _totalNotifications = (_totalNotifications > 0) ? _totalNotifications - 1 : 0;
+      notifyListeners();
+      return true;
+    } catch (e) {
+      _error = e.toString();
+      notifyListeners();
+      return false;
+    }
+  }
+
+  /// Clear all notifications (Admin only)
+  Future<void> clearAllNotifications() async {
+    try {
+      for (final notification in _notifications) {
+        await _repository.deleteNotification(notification.id);
+      }
+      _notifications = [];
+      _readIds = [];
+      _totalNotifications = 0;
+      notifyListeners();
     } catch (e) {
       _error = e.toString();
       notifyListeners();

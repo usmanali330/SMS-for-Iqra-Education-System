@@ -17,6 +17,8 @@ class PdfService {
     required List<SubjectModel> subjects,
     required String classLabel,
     required String schoolName,
+    String? schoolAddress,
+    String? schoolPhone,
     Uint8List? logoBytes,
     ResultModel? result,
   }) async {
@@ -34,6 +36,8 @@ class PdfService {
             subjects: subjects,
             classLabel: classLabel,
             schoolName: schoolName,
+            schoolAddress: schoolAddress,
+            schoolPhone: schoolPhone,
             logoBytes: logoBytes,
             result: result,
           );
@@ -55,6 +59,8 @@ class PdfService {
     required List<ResultModel> results,
     required Map<int, String> classLabels,
     required String schoolName,
+    String? schoolAddress,
+    String? schoolPhone,
     Uint8List? logoBytes,
   }) async {
     final pdf = pw.Document();
@@ -76,6 +82,8 @@ class PdfService {
               subjects: subjects,
               classLabel: classLabel,
               schoolName: schoolName,
+              schoolAddress: schoolAddress,
+              schoolPhone: schoolPhone,
               logoBytes: logoBytes,
               result: result,
             );
@@ -97,6 +105,8 @@ class PdfService {
     required List<SubjectModel> subjects,
     required String classLabel,
     required String schoolName,
+    String? schoolAddress,
+    String? schoolPhone,
     Uint8List? logoBytes,
     ResultModel? result,
   }) {
@@ -124,7 +134,13 @@ class PdfService {
                   children: [
                     pw.SizedBox(width: 60), // Spacer for QR symmetry
                     pw.Expanded(
-                      child: _buildDmcHeaderImproved(schoolName, exam.examName, logoBytes),
+                      child: _buildDmcHeaderImproved(
+                        schoolName,
+                        exam.examName,
+                        logoBytes,
+                        schoolAddress: schoolAddress,
+                        schoolPhone: schoolPhone,
+                      ),
                     ),
                     pw.Container(
                       height: 60,
@@ -155,6 +171,10 @@ class PdfService {
     required String examName,
     required String className,
     required List<StudentModel> students,
+    String? schoolName,
+    String? schoolAddress,
+    String? schoolPhone,
+    Uint8List? logoBytes,
   }) async {
     final pdf = pw.Document();
 
@@ -175,8 +195,18 @@ class PdfService {
                   ),
                   child: pw.Column(
                     children: [
-                      pw.Text('SCHOOL MANAGEMENT SYSTEM',
+                      if (logoBytes != null)
+                        pw.Container(
+                          height: 40,
+                          margin: const pw.EdgeInsets.only(bottom: 5),
+                          child: pw.Image(pw.MemoryImage(logoBytes)),
+                        ),
+                      pw.Text(schoolName ?? 'EXAMINATION SLIP',
                           style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 14)),
+                      if (schoolAddress != null && schoolAddress.isNotEmpty)
+                        pw.Text(schoolAddress, style: const pw.TextStyle(fontSize: 8)),
+                      if (schoolPhone != null && schoolPhone.isNotEmpty)
+                        pw.Text("Contact: $schoolPhone", style: const pw.TextStyle(fontSize: 8)),
                       pw.Text('EXAMINATION ENTRY SLIP - $examName',
                           style: const pw.TextStyle(fontSize: 10)),
                       pw.Divider(),
@@ -227,6 +257,10 @@ class PdfService {
     required String examName,
     required String className,
     required List<Map<String, dynamic>> schedule,
+    String? schoolName,
+    String? schoolAddress,
+    String? schoolPhone,
+    Uint8List? logoBytes,
   }) async {
     final pdf = pw.Document();
 
@@ -237,7 +271,13 @@ class PdfService {
           return pw.Column(
             crossAxisAlignment: pw.CrossAxisAlignment.start,
             children: [
-              _buildHeader('EXAMINATION DATE SHEET'),
+              _buildHeader(
+                'EXAMINATION DATE SHEET',
+                schoolName: schoolName,
+                schoolAddress: schoolAddress,
+                schoolPhone: schoolPhone,
+                logoBytes: logoBytes,
+              ),
               pw.Divider(thickness: 2),
               pw.SizedBox(height: 10),
               pw.Row(
@@ -306,6 +346,10 @@ class PdfService {
     required String subjectName,
     required String className,
     required List<StudentModel> students,
+    String? schoolName,
+    String? schoolAddress,
+    String? schoolPhone,
+    Uint8List? logoBytes,
   }) async {
     final pdf = pw.Document();
 
@@ -314,7 +358,13 @@ class PdfService {
         pageFormat: PdfPageFormat.a4,
         build: (pw.Context context) {
           return [
-            _buildHeader('EXAM ATTENDANCE SHEET'),
+            _buildHeader(
+              'EXAM ATTENDANCE SHEET',
+              schoolName: schoolName,
+              schoolAddress: schoolAddress,
+              schoolPhone: schoolPhone,
+              logoBytes: logoBytes,
+            ),
             pw.Divider(thickness: 2),
             pw.SizedBox(height: 10),
             pw.Row(
@@ -367,6 +417,10 @@ class PdfService {
     required String subjectName,
     required String className,
     required List<StudentModel> students,
+    String? schoolName,
+    String? schoolAddress,
+    String? schoolPhone,
+    Uint8List? logoBytes,
   }) async {
     final pdf = pw.Document();
 
@@ -375,7 +429,13 @@ class PdfService {
         pageFormat: PdfPageFormat.a4,
         build: (pw.Context context) {
           return [
-            _buildHeader('BLANK AWARD LIST'),
+            _buildHeader(
+              'BLANK AWARD LIST',
+              schoolName: schoolName,
+              schoolAddress: schoolAddress,
+              schoolPhone: schoolPhone,
+              logoBytes: logoBytes,
+            ),
             pw.Divider(thickness: 2),
             pw.SizedBox(height: 10),
             pw.Row(
@@ -453,20 +513,36 @@ class PdfService {
     );
   }
 
-  static pw.Widget _buildHeader(String title) {
+  static pw.Widget _buildHeader(String title, {String? schoolName, String? schoolAddress, String? schoolPhone, Uint8List? logoBytes}) {
     return pw.Center(
       child: pw.Column(
         children: [
-          pw.Text('EXAMINATION DEPARTMENT',
+          if (logoBytes != null)
+            pw.Container(
+              height: 50,
+              margin: const pw.EdgeInsets.only(bottom: 10),
+              child: pw.Image(pw.MemoryImage(logoBytes)),
+            ),
+          pw.Text(schoolName ?? 'EXAMINATION DEPARTMENT',
+              textAlign: pw.TextAlign.center,
               style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold)),
+          if (schoolAddress != null && schoolAddress.isNotEmpty)
+            pw.Text(schoolAddress,
+                textAlign: pw.TextAlign.center,
+                style: const pw.TextStyle(fontSize: 10)),
+          if (schoolPhone != null && schoolPhone.isNotEmpty)
+            pw.Text("Contact: $schoolPhone",
+                textAlign: pw.TextAlign.center,
+                style: const pw.TextStyle(fontSize: 10)),
           pw.Text(title.toUpperCase(),
+              textAlign: pw.TextAlign.center,
               style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold)),
         ],
       ),
     );
   }
 
-  static pw.Widget _buildDmcHeaderImproved(String schoolName, String examName, Uint8List? logoBytes) {
+  static pw.Widget _buildDmcHeaderImproved(String schoolName, String examName, Uint8List? logoBytes, {String? schoolAddress, String? schoolPhone}) {
     return pw.Column(
       children: [
         if (logoBytes != null)
@@ -476,7 +552,16 @@ class PdfService {
           ),
         pw.SizedBox(height: 10),
         pw.Text(schoolName.toUpperCase(),
+            textAlign: pw.TextAlign.center,
             style: pw.TextStyle(fontSize: 24, fontWeight: pw.FontWeight.bold, color: PdfColors.indigo900)),
+        if (schoolAddress != null && schoolAddress.isNotEmpty)
+          pw.Text(schoolAddress,
+              textAlign: pw.TextAlign.center,
+              style: const pw.TextStyle(fontSize: 10)),
+        if (schoolPhone != null && schoolPhone.isNotEmpty)
+          pw.Text("Contact: $schoolPhone",
+              textAlign: pw.TextAlign.center,
+              style: const pw.TextStyle(fontSize: 10)),
         pw.SizedBox(height: 5),
         pw.Text('DETAILED MARKS CERTIFICATE',
             style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold, letterSpacing: 2)),

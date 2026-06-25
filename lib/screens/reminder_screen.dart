@@ -23,6 +23,30 @@ class _ReminderScreenState extends State<ReminderScreen> {
   bool _isLoading = false;
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _loadReminders();
+    });
+  }
+
+  Future<void> _loadReminders() async {
+    if (!mounted) return;
+    try {
+      final user = context.read<UserProvider>().currentUser;
+      final userId = user?.id;
+      await context.read<ReminderProvider>().loadReminders(userId: userId);
+    } catch (e) {
+      debugPrint('Error loading reminders: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to load reminders: $e')),
+        );
+      }
+    }
+  }
+
+  @override
   void dispose() {
     _titleController.dispose();
     _messageController.dispose();
@@ -57,54 +81,61 @@ class _ReminderScreenState extends State<ReminderScreen> {
     }
   }
 
-  void _saveReminder() {
-    if (_formKey.currentState!.validate()) {
-      if (_selectedDateTime == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Please select a reminder date and time'),
-          ),
-        );
-        return;
+  Future<void> _saveReminder() async {
+    if (!_formKey.currentState!.validate()) return;
+    
+    if (_selectedDateTime == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please select a reminder date and time'),
+        ),
+      );
+      return;
+    }
+
+    setState(() => _isLoading = true);
+
+    try {
+      final user = context.read<UserProvider>().currentUser;
+      
+      final reminder = Reminder(
+        id: DateTime.now().millisecondsSinceEpoch.toString(),
+        title: _titleController.text.trim(),
+        description: _messageController.text.trim(),
+        reminderDate: _selectedDateTime!.toIso8601String().split('T')[0],
+        reminderTime: '${_selectedDateTime!.hour.toString().padLeft(2, '0')}:${_selectedDateTime!.minute.toString().padLeft(2, '0')}',
+        reminderType: _selectedTarget,
+        priority: 'Medium',
+        assignedUser: user?.name ?? 'Admin',
+        isCompleted: false,
+        createdAt: DateTime.now(),
+      );
+
+      await context.read<ReminderProvider>().addReminder(reminder);
+      
+      if (!mounted) return;
+
+      // Reset form
+      _titleController.clear();
+      _messageController.clear();
+      _selectedTarget = 'All';
+      _selectedDateTime = null;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Reminder saved successfully!')),
+      );
+      
+      // Reload reminders
+      await _loadReminders();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to save reminder: $e')),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
       }
-
-      setState(() {
-        _isLoading = true;
-      });
-
-      // Simulate API call
-      Future.delayed(const Duration(seconds: 1), () {
-        final reminder = Reminder(
-          id: DateTime.now().millisecondsSinceEpoch.toString(),
-          title: _titleController.text,
-          description: _messageController.text,
-          reminderDate: _selectedDateTime!.toIso8601String().split('T')[0],
-          reminderTime: '${_selectedDateTime!.hour.toString().padLeft(2, '0')}:${_selectedDateTime!.minute.toString().padLeft(2, '0')}',
-          reminderType: _selectedTarget,
-          priority: 'Medium',
-          assignedUser: 'All',
-          isCompleted: false,
-          createdAt: DateTime.now(),
-        );
-
-        if (!mounted) return;
-        context.read<ReminderProvider>().addReminder(reminder);
-
-        setState(() {
-          _isLoading = false;
-        });
-
-        _titleController.clear();
-        _messageController.clear();
-        _selectedTarget = 'All';
-        _selectedDateTime = null;
-
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Reminder saved successfully!')),
-          );
-        }
-      });
     }
   }
 
@@ -124,6 +155,14 @@ class _ReminderScreenState extends State<ReminderScreen> {
             subtitle: isAdmin
                 ? 'Schedule and manage automated reminders'
                 : 'View your upcoming reminders and tasks',
+            showBackButton: true,
+            onBackTap: () {
+              if (Navigator.of(context).canPop()) {
+                Navigator.of(context).pop();
+              } else {
+                Navigator.of(context).pushReplacementNamed('/');
+              }
+            },
           ),
           const SizedBox(height: AppSpacing.xl),
           if (isAdmin)
@@ -189,7 +228,11 @@ class _ReminderScreenState extends State<ReminderScreen> {
               final visibleReminders = isAdmin
                   ? provider.reminders
                   : provider.reminders.where((r) {
-                      return r.assignedUser == 'All' || r.assignedUser == 'Teachers';
+                      // Fixed: Check reminderType (used when saving) instead of assignedUser
+                      return r.reminderType == 'All' || 
+                             r.reminderType == user?.role ||
+                             r.assignedUser == 'All' ||
+                             r.assignedUser == user?.name;
                     }).toList();
 
               if (visibleReminders.isEmpty) {

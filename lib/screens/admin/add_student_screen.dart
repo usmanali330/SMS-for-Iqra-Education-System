@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../../themes/app_theme.dart';
 import '../../utils/utils.dart';
 import '../../widgets/widgets.dart';
+import '../../providers/providers.dart';
 
 class AddStudentScreen extends StatefulWidget {
   const AddStudentScreen({super.key});
@@ -13,6 +15,15 @@ class AddStudentScreen extends StatefulWidget {
 class _AddStudentScreenState extends State<AddStudentScreen> {
   final _formKey = GlobalKey<FormState>();
   bool _isLoading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Load vehicles for transport dropdown
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<TransportProvider>().loadVehicles();
+    });
+  }
 
   // Form Controllers
   final _nameController = TextEditingController();
@@ -36,6 +47,7 @@ class _AddStudentScreenState extends State<AddStudentScreen> {
   String? _selectedSection;
   String? _selectedBloodGroup;
   String? _selectedReligion;
+  int? _selectedVehicleId;
   DateTime? _selectedDob;
   DateTime? _selectedAdmissionDate;
   String _status = 'Active';
@@ -288,20 +300,39 @@ class _AddStudentScreenState extends State<AddStudentScreen> {
                       const SizedBox(height: AppSpacing.xl),
                       _buildSectionHeader('Fees & Transport'),
                       const SizedBox(height: AppSpacing.md),
-                      AdaptiveFormGrid(
-                        children: [
-                          CustomTextField(
-                            label: 'Fee Details (Monthly)',
-                            controller: _feeDetailsController,
-                            keyboardType: TextInputType.number,
-                            prefixIcon: Icons.payments_outlined,
-                          ),
-                          CustomTextField(
-                            label: 'Transport Route/Details',
-                            controller: _transportDetailsController,
-                            prefixIcon: Icons.directions_bus_outlined,
-                          ),
-                        ],
+                      Consumer<TransportProvider>(
+                        builder: (context, transportProvider, _) {
+                          final vehicles = transportProvider.vehicles.where((v) => v.status == 'active').toList();
+                          
+                          return AdaptiveFormGrid(
+                            children: [
+                              CustomTextField(
+                                label: 'Fee Details (Monthly)',
+                                controller: _feeDetailsController,
+                                keyboardType: TextInputType.number,
+                                prefixIcon: Icons.payments_outlined,
+                              ),
+                              if (vehicles.isNotEmpty)
+                                CustomDropdown<int>(
+                                  label: 'Transport Vehicle',
+                                  value: _selectedVehicleId,
+                                  items: vehicles.map((v) => v.id).toList(),
+                                  itemLabelBuilder: (id) {
+                                    final vehicle = vehicles.firstWhere((v) => v.id == id);
+                                    return '${vehicle.vehicleNumber} - ${vehicle.route ?? 'No Route'}';
+                                  },
+                                  onChanged: (id) => setState(() => _selectedVehicleId = id),
+                                  prefixIcon: Icons.directions_bus_outlined,
+                                )
+                              else
+                                CustomTextField(
+                                  label: 'Transport Route/Details',
+                                  controller: _transportDetailsController,
+                                  prefixIcon: Icons.directions_bus_outlined,
+                                ),
+                            ],
+                          );
+                        },
                       ),
                       const SizedBox(height: AppSpacing.xl),
                       _buildSectionHeader('Security'),

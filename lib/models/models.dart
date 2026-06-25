@@ -261,79 +261,143 @@ class TransportRoute {
 
 // Library Book model
 class LibraryBook {
-  final String id;
+  final String? id;
   final String title;
   final String author;
   final String isbn;
   final int quantity;
   final int availableQuantity;
+  final String? category;
+  final DateTime? createdAt;
 
   LibraryBook({
-    required this.id,
+    this.id,
     required this.title,
     required this.author,
     required this.isbn,
     required this.quantity,
     required this.availableQuantity,
+    this.category,
+    this.createdAt,
   });
 
   factory LibraryBook.fromJson(Map<String, dynamic> json) {
     return LibraryBook(
-      id: json['id'] ?? '',
+      id: json['id']?.toString(),
       title: json['title'] ?? '',
       author: json['author'] ?? '',
       isbn: json['isbn'] ?? '',
       quantity: json['quantity'] ?? 0,
-      availableQuantity: json['availableQuantity'] ?? 0,
+      availableQuantity: json['available_quantity'] ?? json['availableQuantity'] ?? 0,
+      category: json['category'],
+      createdAt: json['created_at'] != null ? DateTime.parse(json['created_at']) : null,
     );
   }
 
   Map<String, dynamic> toJson() {
     return {
-      'id': id,
+      if (id != null) 'id': id,
       'title': title,
       'author': author,
       'isbn': isbn,
       'quantity': quantity,
-      'availableQuantity': availableQuantity,
+      'available_quantity': availableQuantity,
+      if (category != null) 'category': category,
+      if (createdAt != null) 'created_at': createdAt!.toIso8601String(),
     };
+  }
+
+  LibraryBook copyWith({
+    String? id,
+    String? title,
+    String? author,
+    String? isbn,
+    int? quantity,
+    int? availableQuantity,
+    String? category,
+    DateTime? createdAt,
+  }) {
+    return LibraryBook(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      author: author ?? this.author,
+      isbn: isbn ?? this.isbn,
+      quantity: quantity ?? this.quantity,
+      availableQuantity: availableQuantity ?? this.availableQuantity,
+      category: category ?? this.category,
+      createdAt: createdAt ?? this.createdAt,
+    );
   }
 }
 
 // Book Issue model
 class BookIssue {
-  final String id;
-  final String bookId;
+  final String? id;
+  final int? bookId;
+  final String? bookTitle; // Added for display purposes
+  final int? studentId;
   final String studentName;
   final DateTime issueDate;
   final DateTime dueDate;
+  final DateTime? returnDate;
+  final String status; // issued, returned, overdue
+  final double fine;
 
   BookIssue({
-    required this.id,
-    required this.bookId,
+    this.id,
+    this.bookId,
+    this.bookTitle,
+    this.studentId,
     required this.studentName,
     required this.issueDate,
     required this.dueDate,
+    this.returnDate,
+    this.status = 'issued',
+    this.fine = 0.0,
   });
 
   factory BookIssue.fromJson(Map<String, dynamic> json) {
     return BookIssue(
-      id: json['id'] ?? '',
-      bookId: json['bookId'] ?? '',
-      studentName: json['studentName'] ?? '',
-      issueDate: DateTime.parse(json['issueDate'] ?? DateTime.now().toString()),
-      dueDate: DateTime.parse(json['dueDate'] ?? DateTime.now().toString()),
+      id: json['id']?.toString(),
+      bookId: json['book_id'],
+      bookTitle: json['book_title'] ?? json['bookTitle'],
+      studentId: json['student_id'],
+      studentName: json['student_name'] ?? '',
+      issueDate: DateTime.parse(json['issue_date'] ?? json['issueDate'] ?? DateTime.now().toString()),
+      dueDate: DateTime.parse(json['due_date'] ?? json['dueDate'] ?? DateTime.now().toString()),
+      returnDate: json['return_date'] != null ? DateTime.parse(json['return_date']) : null,
+      status: json['status'] ?? 'issued',
+      fine: (json['fine'] ?? 0.0).toDouble(),
     );
   }
 
   Map<String, dynamic> toJson() {
     return {
-      'id': id,
-      'bookId': bookId,
-      'studentName': studentName,
-      'issueDate': issueDate.toIso8601String(),
-      'dueDate': dueDate.toIso8601String(),
+      if (id != null) 'id': id,
+      if (bookId != null) 'book_id': bookId,
+      if (bookTitle != null) 'book_title': bookTitle,
+      if (studentId != null) 'student_id': studentId,
+      'student_name': studentName,
+      'issue_date': issueDate.toIso8601String(),
+      'due_date': dueDate.toIso8601String(),
+      if (returnDate != null) 'return_date': returnDate!.toIso8601String(),
+      'status': status,
+      'fine': fine,
     };
+  }
+  
+  /// Check if book is overdue
+  bool get isOverdue => status == 'issued' && DateTime.now().isAfter(dueDate);
+  
+  /// Days remaining until due date (negative if overdue)
+  int get daysRemaining => dueDate.difference(DateTime.now()).inDays;
+
+  /// Calculate estimated fine for active issues or get final fine for returned ones
+  double get calculatedFine {
+    if (status == 'returned') return fine;
+    if (!isOverdue) return 0.0;
+    final daysLate = DateTime.now().difference(dueDate).inDays;
+    return daysLate * 1.0; // Standard 1.0 per day fine
   }
 }
 
@@ -1125,6 +1189,155 @@ class ReportCard {
       'overallGrade': overallGrade,
       'rank': rank,
       'remarks': remarks,
+    };
+  }
+}
+
+// Transport Vehicle Model
+class TransportVehicle {
+  final String? id;
+  final String vehicleNumber;
+  final String vehicleName;
+  final String vehicleType; // Bus, Van, Car
+  final String driverName;
+  final String driverPhone;
+  final int capacity;
+  final String route;
+  final String status; // active, maintenance, inactive
+  final DateTime? createdAt;
+
+  TransportVehicle({
+    this.id,
+    required this.vehicleNumber,
+    required this.vehicleName,
+    this.vehicleType = 'Bus',
+    required this.driverName,
+    this.driverPhone = '',
+    this.capacity = 40,
+    required this.route,
+    this.status = 'active',
+    this.createdAt,
+  });
+
+  factory TransportVehicle.fromJson(Map<String, dynamic> json) {
+    return TransportVehicle(
+      id: json['id']?.toString(),
+      vehicleNumber: json['vehicle_number'] ?? '',
+      vehicleName: json['vehicle_name'] ?? '',
+      vehicleType: json['vehicle_type'] ?? 'Bus',
+      driverName: json['driver_name'] ?? '',
+      driverPhone: json['driver_phone'] ?? '',
+      capacity: json['capacity'] ?? 40,
+      route: json['route'] ?? '',
+      status: json['status'] ?? 'active',
+      createdAt: json['created_at'] != null ? DateTime.parse(json['created_at']) : null,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      if (id != null) 'id': id,
+      'vehicle_number': vehicleNumber,
+      'vehicle_name': vehicleName,
+      'vehicle_type': vehicleType,
+      'driver_name': driverName,
+      'driver_phone': driverPhone,
+      'capacity': capacity,
+      'route': route,
+      'status': status,
+      if (createdAt != null) 'created_at': createdAt!.toIso8601String(),
+    };
+  }
+}
+
+// Vehicle Maintenance Model
+class VehicleMaintenance {
+  final String? id;
+  final int vehicleId;
+  final DateTime maintenanceDate;
+  final String maintenanceType;
+  final double cost;
+  final String description;
+  final String performedBy;
+
+  VehicleMaintenance({
+    this.id,
+    required this.vehicleId,
+    required this.maintenanceDate,
+    required this.maintenanceType,
+    required this.cost,
+    required this.description,
+    required this.performedBy,
+  });
+
+  factory VehicleMaintenance.fromJson(Map<String, dynamic> json) {
+    return VehicleMaintenance(
+      id: json['id']?.toString(),
+      vehicleId: json['vehicle_id'] ?? 0,
+      maintenanceDate: json['maintenance_date'] != null
+          ? DateTime.parse(json['maintenance_date'])
+          : DateTime.now(),
+      maintenanceType: json['maintenance_type'] ?? '',
+      cost: (json['cost'] ?? 0.0).toDouble(),
+      description: json['description'] ?? '',
+      performedBy: json['performed_by'] ?? '',
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      if (id != null) 'id': id,
+      'vehicle_id': vehicleId,
+      'maintenance_date': maintenanceDate.toIso8601String(),
+      'maintenance_type': maintenanceType,
+      'cost': cost,
+      'description': description,
+      'performed_by': performedBy,
+    };
+  }
+}
+
+// Student Transport Assignment Model
+class StudentTransport {
+  final String? id;
+  final int studentId;
+  final String? studentName; // Added for display purposes
+  final int vehicleId;
+  final DateTime startDate;
+  final DateTime? endDate;
+  final String status; // active, inactive
+
+  StudentTransport({
+    this.id,
+    required this.studentId,
+    this.studentName,
+    required this.vehicleId,
+    required this.startDate,
+    this.endDate,
+    this.status = 'active',
+  });
+
+  factory StudentTransport.fromJson(Map<String, dynamic> json) {
+    return StudentTransport(
+      id: json['id']?.toString(),
+      studentId: json['student_id'] ?? 0,
+      studentName: json['student_name'] ?? json['studentName'],
+      vehicleId: json['vehicle_id'] ?? 0,
+      startDate: json['start_date'] != null ? DateTime.parse(json['start_date']) : DateTime.now(),
+      endDate: json['end_date'] != null ? DateTime.parse(json['end_date']) : null,
+      status: json['status'] ?? 'active',
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      if (id != null) 'id': id,
+      'student_id': studentId,
+      if (studentName != null) 'student_name': studentName,
+      'vehicle_id': vehicleId,
+      'start_date': startDate.toIso8601String(),
+      if (endDate != null) 'end_date': endDate!.toIso8601String(),
+      'status': status,
     };
   }
 }

@@ -43,6 +43,22 @@ class EventProvider with ChangeNotifier {
     }
   }
 
+  Future<bool> updateEvent(EventModel event) async {
+    _isLoading = true;
+    notifyListeners();
+    try {
+      await _repository.updateEvent(event);
+      await fetchEvents();
+      return true;
+    } catch (e) {
+      _errorMessage = "Failed to update event: $e";
+      return false;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
   Future<bool> deleteEvent(int id) async {
     _isLoading = true;
     notifyListeners();

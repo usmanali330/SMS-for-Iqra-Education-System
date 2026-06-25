@@ -4,6 +4,7 @@ import '../../themes/app_theme.dart';
 import '../../utils/utils.dart';
 import '../../widgets/widgets.dart';
 import '../../providers/providers.dart';
+import '../../providers/student_provider.dart';
 import '../../models/models.dart';
 
 class TransportRoutesScreen extends StatefulWidget {
@@ -13,211 +14,860 @@ class TransportRoutesScreen extends StatefulWidget {
   State<TransportRoutesScreen> createState() => _TransportRoutesScreenState();
 }
 
-class _TransportRoutesScreenState extends State<TransportRoutesScreen> {
+class _TransportRoutesScreenState extends State<TransportRoutesScreen>
+    with SingleTickerProviderStateMixin {
   final _formKey = GlobalKey<FormState>();
   final _vehicleNoController = TextEditingController();
-  final _routeNameController = TextEditingController();
-  final _feeController = TextEditingController();
+  final _vehicleNameController = TextEditingController();
+  final _driverNameController = TextEditingController();
+  final _routeController = TextEditingController();
+  final _capacityController = TextEditingController();
   bool _isLoading = false;
+  late TabController _tabController;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabController = TabController(length: 3, vsync: this);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<TransportProvider>().loadVehicles();
+      context.read<TransportProvider>().loadAssignments();
+    });
+  }
 
   @override
   void dispose() {
+    _tabController.dispose();
     _vehicleNoController.dispose();
-    _routeNameController.dispose();
-    _feeController.dispose();
+    _vehicleNameController.dispose();
+    _driverNameController.dispose();
+    _routeController.dispose();
+    _capacityController.dispose();
     super.dispose();
   }
 
-  void _addRoute() {
-    if (_formKey.currentState!.validate()) {
-      setState(() {
-        _isLoading = true;
-      });
+  Future<void> _showMaintenanceLogs(BuildContext context, TransportVehicle vehicle) async {
+    final provider = context.read<TransportProvider>();
+    await provider.fetchMaintenanceLogs(int.parse(vehicle.id!));
+    
+    if (!mounted) return;
 
-      // Simulate API call
-      Future.delayed(const Duration(seconds: 1), () {
-        final route = TransportRoute(
-          id: DateTime.now().millisecondsSinceEpoch.toString(),
-          vehicleNo: _vehicleNoController.text,
-          routeName: _routeNameController.text,
-          fee: double.parse(_feeController.text),
-        );
-
-        if (!mounted) return;
-        context.read<TransportProvider>().addRoute(route);
-
-        setState(() {
-          _isLoading = false;
-        });
-
-        _vehicleNoController.clear();
-        _routeNameController.clear();
-        _feeController.clear();
-
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Route added successfully!')),
-          );
-        }
-      });
-    }
-  }
-
-  void _deleteRoute(String id) {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Delete Route'),
-        content: const Text('Are you sure you want to delete this route?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
+        title: Text('Maintenance Logs: ${vehicle.vehicleName}'),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Align(
+                alignment: Alignment.topRight,
+                child: ElevatedButton.icon(
+                  onPressed: () {
+                    Navigator.pop(context);
+                    _showAddMaintenanceDialog(context, vehicle);
+                  },
+                  icon: const Icon(Icons.add_circle_outline),
+                  label: const Text('Add Repair'),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Flexible(
+                child: Consumer<TransportProvider>(
+                  builder: (context, provider, _) {
+                    if (provider.isLoading) return const LoadingWidget();
+                    if (provider.maintenanceLogs.isEmpty) {
+                      return const Padding(
+                        padding: EdgeInsets.all(AppSpacing.xl),
+                        child: Text('No maintenance records found.'),
+                      );
+                    }
+                    return ListView.builder(
+                      shrinkWrap: true,
+                      itemCount: provider.maintenanceLogs.length,
+                      itemBuilder: (context, index) {
+                        final log = provider.maintenanceLogs[index];
+                        return ListTile(
+                          title: Text(log.maintenanceType),
+                          subtitle: Text('${log.maintenanceDate.toString().split(' ')[0]} - ${log.description}'),
+                          trailing: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Text(
+                                '\$${log.cost.toStringAsFixed(2)}',
+                                style: const TextStyle(fontWeight: FontWeight.bold, color: AppTheme.errorRed),
+                              ),
+                              GestureDetector(
+                                onTap: () => provider.deleteMaintenance(log.id!, int.parse(vehicle.id!)),
+                                child: const Icon(Icons.delete_outline, size: 16, color: AppTheme.textMuted),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    );
+                  },
+                ),
+              ),
+            ],
           ),
-          TextButton(
-            onPressed: () {
-              context.read<TransportProvider>().deleteRoute(id);
-              Navigator.pop(context);
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Route deleted successfully!')),
-              );
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close')),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showAddMaintenanceDialog(BuildContext context, TransportVehicle vehicle) async {
+    final typeController = TextEditingController();
+    final costController = TextEditingController();
+    final descController = TextEditingController();
+    final perfController = TextEditingController();
+    final formKey = GlobalKey<FormState>();
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Log Repair/Maintenance'),
+        content: Form(
+          key: formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CustomTextField(
+                label: 'Type',
+                hint: 'e.g., Oil Change, Tire Replacement',
+                controller: typeController,
+                required: true,
+              ),
+              const SizedBox(height: AppSpacing.md),
+              CustomTextField(
+                label: 'Cost',
+                hint: '0.00',
+                controller: costController,
+                keyboardType: TextInputType.number,
+                required: true,
+              ),
+              const SizedBox(height: AppSpacing.md),
+              CustomTextField(
+                label: 'Description',
+                hint: 'Enter details',
+                controller: descController,
+              ),
+              const SizedBox(height: AppSpacing.md),
+              CustomTextField(
+                label: 'Performed By',
+                hint: 'Mechanic name or Shop',
+                controller: perfController,
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          ElevatedButton(
+            onPressed: () async {
+              if (formKey.currentState!.validate()) {
+                final maintenance = VehicleMaintenance(
+                  vehicleId: int.parse(vehicle.id!),
+                  maintenanceDate: DateTime.now(),
+                  maintenanceType: typeController.text,
+                  cost: double.parse(costController.text),
+                  description: descController.text,
+                  performedBy: perfController.text,
+                );
+                await context.read<TransportProvider>().addMaintenance(maintenance);
+                if (context.mounted) Navigator.pop(context);
+              }
             },
-            child: const Text(
-              'Delete',
-              style: TextStyle(color: AppTheme.errorRed),
-            ),
+            child: const Text('Save Log'),
           ),
         ],
       ),
     );
   }
 
+  Future<void> _addVehicle() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      final vehicle = TransportVehicle(
+        vehicleNumber: _vehicleNoController.text,
+        vehicleName: _vehicleNameController.text,
+        driverName: _driverNameController.text,
+        route: _routeController.text,
+        capacity: int.tryParse(_capacityController.text) ?? 40,
+      );
+
+      if (!mounted) return;
+      await context.read<TransportProvider>().addVehicle(vehicle);
+
+      _vehicleNoController.clear();
+      _vehicleNameController.clear();
+      _driverNameController.clear();
+      _routeController.clear();
+      _capacityController.clear();
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Vehicle added successfully!')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to add vehicle: $e')),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _deleteVehicle(String id) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete Vehicle'),
+        content: const Text('Are you sure you want to delete this vehicle?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(
+              foregroundColor: AppTheme.errorRed,
+            ),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    try {
+      await context.read<TransportProvider>().deleteVehicle(id);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Vehicle deleted successfully!')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to delete vehicle: $e')),
+        );
+      }
+    }
+  }
+
+  Future<void> _updateVehicleStatus(TransportVehicle vehicle, String newStatus) async {
+    try {
+      final updatedVehicle = TransportVehicle(
+        id: vehicle.id,
+        vehicleNumber: vehicle.vehicleNumber,
+        vehicleName: vehicle.vehicleName,
+        vehicleType: vehicle.vehicleType,
+        driverName: vehicle.driverName,
+        driverPhone: vehicle.driverPhone,
+        capacity: vehicle.capacity,
+        route: vehicle.route,
+        status: newStatus,
+        createdAt: vehicle.createdAt,
+      );
+      await context.read<TransportProvider>().updateVehicle(updatedVehicle);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Vehicle status updated to $newStatus')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to update status: $e')),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final isMobile = ResponsiveSize.isMobile(context);
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const ModuleHeader(
-            title: 'Transport Routes',
-            subtitle: 'Manage vehicle routes and transportation fees',
-          ),
-          const SizedBox(height: AppSpacing.xl),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.lg),
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  children: [
-          AdaptiveFormGrid(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              CustomTextField(
-                label: 'Vehicle No',
-                hint: 'Enter vehicle number',
-                controller: _vehicleNoController,
-                required: true,
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'Vehicle No is required';
-                  }
-                  return null;
-                },
+              const ModuleHeader(
+                title: 'Transport Management',
+                subtitle: 'Manage vehicles, drivers, and routes',
               ),
-              CustomTextField(
-                label: 'Route Name',
-                hint: 'Enter route name',
-                controller: _routeNameController,
-                required: true,
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'Route Name is required';
-                  }
-                  return null;
-                },
-              ),
-              CustomTextField(
-                label: 'Fee',
-                hint: 'Enter fee amount',
-                controller: _feeController,
-                keyboardType: TextInputType.number,
-                required: true,
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'Fee is required';
-                  }
-                  if (double.tryParse(value) == null) {
-                    return 'Enter a valid amount';
-                  }
-                  return null;
-                },
+              const SizedBox(height: AppSpacing.lg),
+              TabBar(
+                controller: _tabController,
+                labelColor: AppTheme.primaryBlue,
+                unselectedLabelColor: AppTheme.secondaryGray,
+                indicatorColor: AppTheme.primaryBlue,
+                tabs: const [
+                  Tab(text: 'All Vehicles'),
+                  Tab(text: 'Vehicle Groups'),
+                  Tab(text: 'Add Vehicle'),
+                ],
               ),
             ],
           ),
-          const SizedBox(height: AppSpacing.xl),
-          PrimaryButton(
-            label: 'Add Route',
-            onPressed: _addRoute,
-            isLoading: _isLoading,
+        ),
+        Expanded(
+          child: TabBarView(
+            controller: _tabController,
+            children: [
+              // Tab 1: All Vehicles
+              _buildVehiclesList(context),
+              // Tab 2: Vehicle Groups with Students
+              _buildVehicleGroups(context),
+              // Tab 3: Add Vehicle Form
+              _buildAddVehicleForm(context),
+            ],
           ),
-                  ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildVehiclesList(BuildContext context) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.only(top: AppSpacing.xl),
+      child: Consumer<TransportProvider>(
+        builder: (context, provider, _) {
+          if (provider.isLoading) {
+            return const LoadingWidget();
+          }
+
+          if (provider.vehicles.isEmpty) {
+            return const EmptyState(
+              icon: Icons.directions_bus,
+              title: 'No Vehicles',
+              message: 'Add a vehicle to see it here',
+            );
+          }
+
+          return ListView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: provider.vehicles.length,
+            itemBuilder: (context, index) {
+              final vehicle = provider.vehicles[index];
+              
+              return Card(
+                margin: const EdgeInsets.only(bottom: AppSpacing.md),
+                elevation: 2,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
                 ),
-              ),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xl),
-          Consumer<TransportProvider>(
-            builder: (context, provider, _) {
-              if (provider.isLoading) {
-                return const LoadingWidget();
-              }
-
-              if (provider.routes.isEmpty) {
-                return const EmptyState(
-                  icon: Icons.directions_bus,
-                  title: 'No Routes',
-                  message: 'Add a transport route to see it here',
-                );
-              }
-
-              return OverflowFix.scrollableTable(
-                context: context,
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).cardColor,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Theme.of(context).dividerColor),
-                  ),
-                  child: Column(
-                    children: [
-                      const DataTableHeader(
-                        columns: ['Vehicle', 'Route', 'Fee', 'Actions'],
-                        columnWidths: [150, 150, 100, 80],
+                child: ListTile(
+                  contentPadding: const EdgeInsets.all(AppSpacing.lg),
+                  leading: Container(
+                    width: 50,
+                    height: 50,
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: vehicle.status == 'active'
+                            ? [AppTheme.primaryBlue, Colors.green]
+                            : [AppTheme.secondaryGray, AppTheme.errorRed],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
                       ),
-                      ...provider.routes.asMap().entries.map((entry) {
-                        final index = entry.key;
-                        final route = entry.value;
-                        return DataTableRow(
-                          values: [
-                            route.vehicleNo,
-                            route.routeName,
-                            '₹${route.fee.toStringAsFixed(2)}',
-                          ],
-                          columnWidths: [150, 150, 100],
-                          onDelete: () => _deleteRoute(route.id),
-                          isEven: index % 2 == 0,
-                        );
-                      }),
+                      borderRadius: BorderRadius.circular(AppRadius.md),
+                    ),
+                    child: Icon(
+                      Icons.directions_bus_rounded,
+                      color: Colors.white,
+                      size: 28,
+                    ),
+                  ),
+                  title: Text(
+                    '${vehicle.vehicleName} (${vehicle.vehicleNumber})',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  subtitle: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const SizedBox(height: AppSpacing.xs),
+                      Text('Driver: ${vehicle.driverName}'),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text('Route: ${vehicle.route}'),
+                      const SizedBox(height: AppSpacing.xs),
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.people_outline,
+                            size: 16,
+                            color: AppTheme.primaryBlue,
+                          ),
+                          const SizedBox(width: AppSpacing.xs),
+                          Text('Capacity: ${vehicle.capacity}'),
+                          const SizedBox(width: AppSpacing.md),
+                          Icon(
+                            vehicle.status == 'active' ? Icons.check_circle : Icons.cancel,
+                            size: 16,
+                            color: vehicle.status == 'active' ? Colors.green : Colors.red,
+                          ),
+                          const SizedBox(width: AppSpacing.xs),
+                          Text(
+                            vehicle.status.toUpperCase(),
+                            style: TextStyle(
+                              color: vehicle.status == 'active' ? Colors.green : Colors.red,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        icon: const Icon(Icons.build_circle_outlined),
+                        color: AppTheme.primaryBlue,
+                        tooltip: 'Maintenance Logs',
+                        onPressed: () => _showMaintenanceLogs(context, vehicle),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.delete_outline),
+                        color: AppTheme.errorRed,
+                        onPressed: () => _deleteVehicle(vehicle.id!),
+                      ),
                     ],
                   ),
                 ),
               );
             },
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildVehicleGroups(BuildContext context) {
+    return Consumer<TransportProvider>(
+      builder: (context, provider, _) {
+        if (provider.isLoading) {
+          return const LoadingWidget();
+        }
+
+        final vehicles = provider.vehicles.where((v) => v.status == 'active').toList();
+        
+        if (vehicles.isEmpty) {
+          return const Center(
+            child: EmptyState(
+              icon: Icons.group_off,
+              title: 'No Active Vehicles',
+              message: 'Add vehicles to see groups here',
+            ),
+          );
+        }
+
+        return ListView.builder(
+          padding: const EdgeInsets.only(top: AppSpacing.xl),
+          itemCount: vehicles.length,
+          itemBuilder: (context, index) {
+            final vehicle = vehicles[index];
+            final students = provider.assignments
+                .where((a) => a.vehicleId.toString() == vehicle.id)
+                .toList();
+
+            return Card(
+              margin: const EdgeInsets.only(bottom: AppSpacing.lg),
+              elevation: 3,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppRadius.xl),
+              ),
+              child: ExpansionTile(
+                leading: Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [AppTheme.primaryBlue, Colors.deepPurple],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(
+                    Icons.directions_bus_rounded,
+                    color: Colors.white,
+                    size: 28,
+                  ),
+                ),
+                title: Text(
+                  vehicle.vehicleName,
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: 4),
+                    Text('${vehicle.vehicleNumber} • ${vehicle.route}'),
+                    Text('Driver: ${vehicle.driverName}'),
+                  ],
+                ),
+                trailing: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: AppTheme.primaryBlue.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    '${students.length} Students',
+                    style: const TextStyle(
+                      color: AppTheme.primaryBlue,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+                children: [
+                  const Divider(height: 1),
+                  // Assign Student Button
+                  Padding(
+                    padding: const EdgeInsets.all(AppSpacing.md),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        ElevatedButton.icon(
+                          onPressed: () => _showAssignStudentDialog(context, vehicle),
+                          icon: const Icon(Icons.person_add, size: 18),
+                          label: const Text('Assign Student'),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppTheme.primaryBlue,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.md,
+                              vertical: AppSpacing.sm,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Divider(height: 1),
+                  if (students.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.all(AppSpacing.xl),
+                      child: Column(
+                        children: [
+                          Icon(
+                            Icons.person_off,
+                            size: 48,
+                            color: AppTheme.textMuted,
+                          ),
+                          const SizedBox(height: AppSpacing.md),
+                          Text(
+                            'No students assigned',
+                            style: TextStyle(
+                              color: AppTheme.textSecondary,
+                              fontSize: 14,
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.sm),
+                          Text(
+                            'Click "Assign Student" to add students',
+                            style: TextStyle(
+                              color: AppTheme.textMuted,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  else
+                    ...students.map((assignment) {
+                      return ListTile(
+                        leading: CircleAvatar(
+                          backgroundColor: AppTheme.primaryBlue.withValues(alpha: 0.1),
+                          child: const Icon(
+                            Icons.person,
+                            color: AppTheme.primaryBlue,
+                            size: 20,
+                          ),
+                        ),
+                        title: Text(assignment.studentName ?? 'Student #${assignment.studentId}'),
+                        subtitle: Text(
+                          'Since: ${assignment.startDate.toString().split(' ')[0]}',
+                        ),
+                        trailing: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: assignment.status == 'active'
+                                ? Colors.green.withValues(alpha: 0.1)
+                                : Colors.orange.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            assignment.status.toUpperCase(),
+                            style: TextStyle(
+                              color: assignment.status == 'active'
+                                  ? Colors.green
+                                  : Colors.orange,
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildAddVehicleForm(BuildContext context) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: Form(
+            key: _formKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Add New Vehicle',
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                AdaptiveFormGrid(
+                  children: [
+                    CustomTextField(
+                      label: 'Vehicle Number',
+                      hint: 'e.g., ABC-1234',
+                      controller: _vehicleNoController,
+                      required: true,
+                      validator: (value) {
+                        if (value == null || value.isEmpty) {
+                          return 'Vehicle number is required';
+                        }
+                        return null;
+                      },
+                    ),
+                    CustomTextField(
+                      label: 'Vehicle Name',
+                      hint: 'e.g., School Bus 1',
+                      controller: _vehicleNameController,
+                      required: true,
+                      validator: (value) {
+                        if (value == null || value.isEmpty) {
+                          return 'Vehicle name is required';
+                        }
+                        return null;
+                      },
+                    ),
+                    CustomTextField(
+                      label: 'Driver Name',
+                      hint: 'Enter driver name',
+                      controller: _driverNameController,
+                      required: true,
+                      validator: (value) {
+                        if (value == null || value.isEmpty) {
+                          return 'Driver name is required';
+                        }
+                        return null;
+                      },
+                    ),
+                    CustomTextField(
+                      label: 'Route',
+                      hint: 'e.g., Route A - City Center',
+                      controller: _routeController,
+                      required: true,
+                      validator: (value) {
+                        if (value == null || value.isEmpty) {
+                          return 'Route is required';
+                        }
+                        return null;
+                      },
+                    ),
+                    CustomTextField(
+                      label: 'Capacity',
+                      hint: 'e.g., 40',
+                      controller: _capacityController,
+                      keyboardType: TextInputType.number,
+                      required: true,
+                      validator: (value) {
+                        if (value == null || value.isEmpty) {
+                          return 'Capacity is required';
+                        }
+                        if (int.tryParse(value) == null) {
+                          return 'Enter a valid number';
+                        }
+                        return null;
+                      },
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.xl),
+                PrimaryButton(
+                  label: 'Add Vehicle',
+                  onPressed: _addVehicle,
+                  isLoading: _isLoading,
+                ),
+              ],
+            ),
           ),
-        ],
+        ),
+      ),
+    );
+  }
+
+  /// Show dialog to assign student to vehicle
+  Future<void> _showAssignStudentDialog(BuildContext context, TransportVehicle vehicle) async {
+    final studentProvider = context.read<StudentProvider>();
+    final transportProvider = context.read<TransportProvider>();
+    
+    // Load students if not already loaded
+    if (studentProvider.students.isEmpty) {
+      await studentProvider.fetchStudents(refresh: true);
+    }
+    
+    if (!mounted) return;
+    
+    // Get already assigned student IDs for this vehicle
+    final assignedStudentIds = transportProvider.assignments
+        .where((a) => a.vehicleId.toString() == vehicle.id)
+        .map((a) => a.studentId)
+        .toSet();
+    
+    // Filter out already assigned students
+    final availableStudents = studentProvider.students
+        .where((s) => s.id != null && !assignedStudentIds.contains(s.id))
+        .toList();
+    
+    if (!mounted) return;
+    
+    int? selectedStudentId;
+    
+    await showDialog(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: const Text('Assign Student to Vehicle'),
+          content: SizedBox(
+            width: double.maxFinite,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Vehicle: ${vehicle.vehicleName} (${vehicle.vehicleNumber})',
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                if (availableStudents.isEmpty)
+                  const Text(
+                    'No students available to assign.\nAll students are already assigned or no students exist.',
+                    style: TextStyle(color: AppTheme.textSecondary),
+                  )
+                else
+                  DropdownButtonFormField<int>(
+                    decoration: const InputDecoration(
+                      labelText: 'Select Student',
+                      border: OutlineInputBorder(),
+                      prefixIcon: Icon(Icons.person),
+                    ),
+                    hint: const Text('Choose a student'),
+                    value: selectedStudentId,
+                    items: availableStudents.map((student) {
+                      return DropdownMenuItem<int>(
+                        value: student.id!,
+                        child: Text('${student.firstName} ${student.lastName ?? ''}'.trim()),
+                      );
+                    }).toList(),
+                    onChanged: (value) {
+                      setDialogState(() {
+                        selectedStudentId = value;
+                      });
+                    },
+                  ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: selectedStudentId == null
+                  ? null
+                  : () async {
+                      Navigator.pop(dialogContext);
+                      if (!mounted) return;
+                      
+                      try {
+                        await transportProvider.assignStudent(
+                          studentId: selectedStudentId!,
+                          vehicleId: int.parse(vehicle.id!),
+                          startDate: DateTime.now(),
+                        );
+                        
+                        if (mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Student assigned successfully!'),
+                              backgroundColor: Colors.green,
+                            ),
+                          );
+                        }
+                      } catch (e) {
+                        if (mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text('Failed to assign student: $e'),
+                              backgroundColor: Colors.red,
+                            ),
+                          );
+                        }
+                      }
+                    },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppTheme.primaryBlue,
+                foregroundColor: Colors.white,
+              ),
+              child: const Text('Assign'),
+            ),
+          ],
+        ),
       ),
     );
   }

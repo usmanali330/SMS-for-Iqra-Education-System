@@ -138,11 +138,38 @@ class StudentRepository {
   Future<int> deleteStudent(int id) async {
     final db = await _dbHelper.database;
     if (db == null) return 0;
-    return await db.delete(
-      DatabaseConstants.tableStudents,
-      where: '${DatabaseConstants.colId} = ?',
-      whereArgs: [id],
-    );
+    
+    return await db.transaction((txn) async {
+      // 1. Delete from transport assignments
+      await txn.delete(
+        DatabaseConstants.tableStudentTransport,
+        where: '${DatabaseConstants.colStudentTransportStudentId} = ?',
+        whereArgs: [id],
+      );
+      
+      // 2. Delete from hostel assignments
+      await txn.delete(
+        DatabaseConstants.tableStudentHostel,
+        where: '${DatabaseConstants.colStudentHostelStudentId} = ?',
+        whereArgs: [id],
+      );
+      
+      // 3. Clear active book issues (or set student_id to NULL depending on policy)
+      // Here we set to NULL so history remains but link is broken
+      await txn.update(
+        DatabaseConstants.tableBookIssues,
+        {'student_id': null, 'student_name': 'Deleted Student'},
+        where: '${DatabaseConstants.colIssueStudentId} = ?',
+        whereArgs: [id],
+      );
+      
+      // 4. Finally delete student
+      return await txn.delete(
+        DatabaseConstants.tableStudents,
+        where: '${DatabaseConstants.colId} = ?',
+        whereArgs: [id],
+      );
+    });
   }
 
   Future<List<StudentModel>> searchStudents(String query, {int limit = kPageSize, int offset = 0}) =>

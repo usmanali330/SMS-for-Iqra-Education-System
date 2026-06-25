@@ -11,6 +11,7 @@ import '../screens/notification_screen.dart';
 import '../screens/reminder_screen.dart';
 import '../screens/transport_routes_screen.dart';
 import '../screens/library_books_screen.dart';
+import '../screens/hostel/hostel_management_screen.dart';
 import '../screens/timetable_screen.dart';
 import '../screens/project_settings_screen.dart';
 import '../screens/admin/add_subject_screen.dart';
@@ -22,11 +23,16 @@ import '../screens/classes/class_management_screen.dart';
 import '../screens/classes/class_form_screen.dart';
 import '../screens/fees/fee_management_screen.dart';
 import '../screens/fees/fee_form_screen.dart';
+import '../screens/admin/add_timetable_screen.dart';
+import '../screens/admin/add_event_screen.dart';
 import '../screens/admin/add_staff_screen.dart';
 import '../screens/admin/add_exam_screen.dart';
 import '../screens/admin/add_attendance_screen.dart';
 import '../screens/admin/add_notice_screen.dart';
 import '../screens/admin/add_result_screen.dart';
+import '../screens/admin/add_hostel_screen.dart';
+import '../screens/admin/add_library_book_screen.dart';
+import '../screens/admin/add_transport_vehicle_screen.dart';
 import '../screens/accounting/record_payment_screen.dart';
 import '../screens/accounting/monthly_fee_receipt_screen.dart';
 import '../screens/accounting/student_dues_screen.dart';
@@ -282,7 +288,7 @@ class AppRouter {
                 path: 'add-timetable',
                 pageBuilder: (context, state) => _buildPageWithTransition(
                   state: state,
-                  child: const PlaceholderScreen(title: 'Add Timetable'),
+                  child: const AddTimetableScreen(),
                 ),
               ),
               GoRoute(
@@ -303,28 +309,28 @@ class AppRouter {
                 path: 'add-event',
                 pageBuilder: (context, state) => _buildPageWithTransition(
                   state: state,
-                  child: const PlaceholderScreen(title: 'Add Event'),
+                  child: const AddEventScreen(),
                 ),
               ),
               GoRoute(
                 path: 'add-library',
                 pageBuilder: (context, state) => _buildPageWithTransition(
                   state: state,
-                  child: const PlaceholderScreen(title: 'Add Library'),
+                  child: const AddLibraryBookScreen(),
                 ),
               ),
               GoRoute(
                 path: 'add-transport',
                 pageBuilder: (context, state) => _buildPageWithTransition(
                   state: state,
-                  child: const PlaceholderScreen(title: 'Add Transport'),
+                  child: const AddTransportVehicleScreen(),
                 ),
               ),
               GoRoute(
                 path: 'add-hostel',
                 pageBuilder: (context, state) => _buildPageWithTransition(
                   state: state,
-                  child: const PlaceholderScreen(title: 'Add Hostel'),
+                  child: const AddHostelScreen(),
                 ),
               ),
             ],
@@ -559,6 +565,13 @@ class AppRouter {
             pageBuilder: (context, state) => _buildPageWithTransition(
               state: state,
               child: const TransportRoutesScreen(),
+            ),
+          ),
+          GoRoute(
+            path: '/hostel',
+            pageBuilder: (context, state) => _buildPageWithTransition(
+              state: state,
+              child: const HostelManagementScreen(),
             ),
           ),
           GoRoute(

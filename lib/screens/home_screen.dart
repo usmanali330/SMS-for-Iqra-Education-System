@@ -517,13 +517,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 tooltip: 'Toggle Theme',
               ),
               const SizedBox(width: 12),
-              _buildHeaderIconButton(
-                context: context,
-                icon: Icons.notifications_none_rounded,
-                onPressed: () => context.go('/notification'),
-                tooltip: 'Notifications',
-                hasBadge: true,
-              ),
+              _buildNotificationButton(context),
               const SizedBox(width: 20),
               Container(
                 height: 40,
@@ -541,6 +535,60 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildNotificationButton(BuildContext context) {
+    final notificationProvider = context.watch<NotificationProvider>();
+    final unreadCount = notificationProvider.unreadCount;
+    final theme = Theme.of(context);
+
+    return Stack(
+      children: [
+        Container(
+          decoration: BoxDecoration(
+            color: theme.colorScheme.onSurface.withValues(alpha: 0.06),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: IconButton(
+            icon: Icon(
+              Icons.notifications_none_rounded,
+              color: theme.colorScheme.onSurface,
+              size: 20,
+            ),
+            onPressed: () => context.go('/notification'),
+            tooltip: 'Notifications',
+          ),
+        ),
+        if (unreadCount > 0)
+          Positioned(
+            right: 6,
+            top: 6,
+            child: Container(
+              constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+              decoration: BoxDecoration(
+                color: AppTheme.danger,
+                shape: unreadCount < 10 ? BoxShape.circle : BoxShape.rectangle,
+                borderRadius: unreadCount >= 10 ? BorderRadius.circular(8) : null,
+                border: Border.all(
+                  color: theme.colorScheme.surface,
+                  width: 1.5,
+                ),
+              ),
+              child: Text(
+                unreadCount > 99 ? '99+'
+                    : unreadCount.toString(),
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: unreadCount < 10 ? 9 : 8,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
 

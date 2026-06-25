@@ -22,15 +22,16 @@ class NotificationRepository {
     List<dynamic> whereArgs = [];
     
     if (role != null || classId != null) {
-      whereClause = "WHERE target_users = 'All'";
+      whereClause = "WHERE (LOWER(target_users) = 'all'";
       if (role != null) {
-        whereClause += " OR target_users LIKE ?";
-        whereArgs.add('%$role%');
+        whereClause += " OR LOWER(target_users) LIKE ?";
+        whereArgs.add('%${role.toLowerCase()}%');
       }
       if (classId != null) {
-        whereClause += " OR target_users LIKE ?";
-        whereArgs.add('%$classId%');
+        whereClause += " OR LOWER(target_users) LIKE ?";
+        whereArgs.add('%${classId.toLowerCase()}%');
       }
+      whereClause += ")";
     }
 
     final result = await db.rawQuery(
@@ -53,15 +54,16 @@ class NotificationRepository {
     List<dynamic> whereArgs = [];
 
     if (role != null || classId != null) {
-      whereClause = "target_users = 'All'";
+      whereClause = "(LOWER(target_users) = 'all'";
       if (role != null) {
-        whereClause += " OR target_users LIKE ?";
-        whereArgs.add('%$role%');
+        whereClause += " OR LOWER(target_users) LIKE ?";
+        whereArgs.add('%${role.toLowerCase()}%');
       }
       if (classId != null) {
-        whereClause += " OR target_users LIKE ?";
-        whereArgs.add('%$classId%');
+        whereClause += " OR LOWER(target_users) LIKE ?";
+        whereArgs.add('%${classId.toLowerCase()}%');
       }
+      whereClause += ")";
     }
 
     final List<Map<String, dynamic>> maps = await db.query(
@@ -182,17 +184,17 @@ class NotificationRepository {
     if (db == null) return 0;
     
     final readIds = await getReadNotificationIds(userId);
-    final readClause = readIds.isEmpty ? '' : 'AND id NOT IN (${readIds.join(',')})';
+    final readClause = readIds.isEmpty ? '' : 'AND id NOT IN (${readIds.map((id) => "'$id'").join(',')})';
     
-    String whereClause = "(target_users = 'All'";
+    String whereClause = "(LOWER(target_users) = 'all'";
     List<dynamic> whereArgs = [];
     
-    whereClause += " OR target_users LIKE ?";
-    whereArgs.add('%$role%');
+    whereClause += " OR LOWER(target_users) LIKE ?";
+    whereArgs.add('%${role.toLowerCase()}%');
     
     if (classId != null) {
-      whereClause += " OR target_users LIKE ?";
-      whereArgs.add('%$classId%');
+      whereClause += " OR LOWER(target_users) LIKE ?";
+      whereArgs.add('%${classId.toLowerCase()}%');
     }
     
     whereClause += ") $readClause";
@@ -218,17 +220,17 @@ class NotificationRepository {
 
     final readIds = await getReadNotificationIds(userId);
     
-    String whereClause = "(target_users = 'All'";
+    String whereClause = "(LOWER(target_users) = 'all'";
     List<dynamic> whereArgs = [];
     
     if (role != null) {
-      whereClause += " OR target_users LIKE ?";
-      whereArgs.add('%$role%');
+      whereClause += " OR LOWER(target_users) LIKE ?";
+      whereArgs.add('%${role.toLowerCase()}%');
     }
     
     if (classId != null) {
-      whereClause += " OR target_users LIKE ?";
-      whereArgs.add('%$classId%');
+      whereClause += " OR LOWER(target_users) LIKE ?";
+      whereArgs.add('%${classId.toLowerCase()}%');
     }
     
     whereClause += ")";

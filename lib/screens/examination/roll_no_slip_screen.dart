@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../providers/class_provider.dart';
 import '../../providers/exam_provider.dart';
 import '../../providers/student_provider.dart';
+import '../../providers/providers.dart' show SchoolSettingsProvider;
 import '../../services/pdf_service.dart';
 import '../../utils/utils.dart';
 import '../../widgets/widgets.dart';
@@ -40,6 +41,7 @@ class _RollNoSlipScreenState extends State<RollNoSlipScreen> {
     final exams = context.watch<ExamProvider>().exams;
     final classes = context.watch<ClassProvider>().classes;
     final studentProvider = context.watch<StudentProvider>();
+    final settingsProvider = context.watch<SchoolSettingsProvider>();
     final students = _students;
 
     return SingleChildScrollView(
@@ -61,6 +63,8 @@ class _RollNoSlipScreenState extends State<RollNoSlipScreen> {
                       examName: exam.examName,
                       className: context.read<ClassProvider>().classLabel(cls),
                       students: students.cast(),
+                      schoolName: settingsProvider.schoolName,
+                      logoBytes: settingsProvider.schoolLogoBytes,
                     );
                   },
                   icon: Icons.print,
@@ -128,6 +132,7 @@ class _RollNoSlipScreenState extends State<RollNoSlipScreen> {
                     studentProvider.fullName(s),
                     s.rollNo ?? s.admissionNo ?? '-',
                     studentProvider.classLabel(s),
+                    settingsProvider,
                   );
                 }).toList(),
               ),
@@ -147,7 +152,7 @@ class _RollNoSlipScreenState extends State<RollNoSlipScreen> {
     );
   }
 
-  Widget _buildSingleSlip(String name, String roll, String cls) {
+  Widget _buildSingleSlip(String name, String roll, String cls, SchoolSettingsProvider settings) {
     return Container(
       width: double.infinity,
       constraints: const BoxConstraints(maxWidth: 400),
@@ -158,12 +163,17 @@ class _RollNoSlipScreenState extends State<RollNoSlipScreen> {
       ),
       child: Column(
         children: [
-          const Text(
-            'SCHOOL MANAGEMENT SYSTEM',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.black),
+          if (settings.schoolLogoBytes != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8.0),
+              child: Image.memory(settings.schoolLogoBytes!, height: 40),
+            ),
+          Text(
+            settings.schoolName.toUpperCase(),
+            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.black),
             textAlign: TextAlign.center,
           ),
-          const Text('EXAMINATION ENTRY SLIP', style: TextStyle(fontSize: 12)),
+          const Text('EXAMINATION ENTRY SLIP', style: TextStyle(fontSize: 12, color: Colors.black)),
           const Divider(thickness: 2, color: Colors.black),
           const SizedBox(height: 8),
           _buildInfoRow('Name:', name),

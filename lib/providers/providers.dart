@@ -1,5 +1,7 @@
 import 'dart:typed_data';
 import 'dart:io';
+import 'package:path_provider/path_provider.dart';
+import 'package:path/path.dart' as path;
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -7,14 +9,23 @@ import '../models/models.dart';
 import '../repositories/user_repository.dart';
 import '../repositories/settings_repository.dart';
 import '../repositories/reminder_repository.dart';
+import '../repositories/library_repository.dart';
+import '../repositories/transport_repository.dart';
 import '../services/model_mappers.dart';
+import '../services/settings_service.dart';
 import 'notification_provider.dart';
 import 'notice_provider.dart';
 import 'timetable_provider.dart';
+import 'transport_provider.dart';
+import 'library_provider.dart';
 
+// NOTICES AND TIMETABLE EXPORTED FROM THEIR OWN FILES
+export '../models/models.dart';
 export 'notification_provider.dart';
 export 'notice_provider.dart';
 export 'timetable_provider.dart';
+export 'transport_provider.dart';
+export 'library_provider.dart';
 
 
 // Theme Provider
@@ -55,24 +66,14 @@ class UserProvider extends ChangeNotifier {
     _currentUser = null;
     _error = null;
     
-    // Clear all providers to prevent data leakage
-    context.read<ExaminationProvider>().clear();
-    context.read<ReminderProvider>().clear();
-    context.read<TransportProvider>().clear();
-    context.read<LibraryProvider>().clear();
-    context.read<SchoolSettingsProvider>().clear();
-    context.read<AdminProvider>().clear();
-    context.read<TeacherPortalProvider>().clear();
-    context.read<StudentPortalProvider>().clear();
-    context.read<ParentPortalProvider>().clear();
-    context.read<NotificationProvider>().clear();
-    
-    // Additional specialized providers
+    // NOTE: We do NOT clear all providers on logout to maintain data persistence
+    // Data will be reloaded from SQLite on next login
+    // Only clear sensitive authentication-related data
     try {
-      context.read<TimetableProvider>().clear();
-      context.read<NoticeProvider>().clear();
+      context.read<NotificationProvider>().clear();
+      context.read<ReminderProvider>().clear();
     } catch (e) {
-      debugPrint('Error clearing specialized providers: $e');
+      debugPrint('Error clearing auth providers during logout: $e');
     }
 
     notifyListeners();
@@ -118,6 +119,49 @@ class UserProvider extends ChangeNotifier {
     } finally {
       _isLoading = false;
       notifyListeners();
+    }
+  }
+
+  /// Refresh all data after successful login - KEY FOR SESSION PERSISTENCE
+  Future<void> refreshAllData(BuildContext context) async {
+    try {
+      // Load school settings first (needed for branding)
+      await context.read<SchoolSettingsProvider>().loadSettings();
+      
+      // Load ALL reminders (not filtered by userId) - filtering happens in UI
+      // This ensures reminders assigned to 'All', 'Student', 'Parent', 'Teacher', 'Admin' are all loaded
+      await context.read<ReminderProvider>().loadReminders();
+      
+      // Load notifications for current user
+      if (_currentUser != null) {
+        final userId = int.tryParse(_currentUser!.id) ?? 1;
+        await context.read<NotificationProvider>().fetchNotifications(
+          userId,
+          role: _currentUser!.role,
+          refresh: true,
+        );
+      }
+      
+      // Load core data via individual providers (they load from SQLite)
+      // AdminProvider acts as a coordinator, data is managed by:
+      // - StudentProvider, TeacherProvider, ClassProvider, etc.
+      // These are automatically loaded when their screens are accessed
+      
+      // Load transport data (persisted)
+      await context.read<TransportProvider>().loadVehicles();
+      await context.read<TransportProvider>().loadAssignments();
+      
+      // Load library data (persisted)
+      await context.read<LibraryProvider>().fetchBooks();
+      await context.read<LibraryProvider>().fetchActiveIssues();
+      
+      // Load timetable and notices
+      await context.read<NoticeProvider>().fetchNotices(refresh: true);
+      await context.read<TimetableProvider>().fetchTimetable(refresh: true);
+      
+      debugPrint('All data refreshed successfully after login');
+    } catch (e) {
+      debugPrint('Error refreshing data after login: $e');
     }
   }
 }
@@ -185,6 +229,38 @@ class ReminderProvider extends ChangeNotifier {
 
   List<Reminder> get reminders => _reminders;
   List<Reminder> get pendingReminders => _reminders.where((r) => !r.isCompleted).toList();
+  List<Reminder> get completedReminders => _reminders.where((r) => r.isCompleted).toList();
+  List<Reminder> get todayReminders {
+    final today = DateTime.now();
+    return _reminders.where((r) {
+      try {
+        final reminderDate = DateTime.parse(r.reminderDate);
+        return reminderDate.year == today.year &&
+               reminderDate.month == today.month &&
+               reminderDate.day == today.day;
+      } catch (e) {
+        return false;
+      }
+    }).toList();
+  }
+  List<Reminder> get upcomingReminders {
+    final today = DateTime.now();
+    return _reminders.where((r) {
+      if (r.isCompleted) return false;
+      try {
+        final reminderDate = DateTime.parse(r.reminderDate);
+        return reminderDate.isAfter(today);
+      } catch (e) {
+        return false;
+      }
+    }).toList();
+  }
+  List<Reminder> get priorityReminders {
+    return _reminders.where((r) {
+      if (r.isCompleted) return false;
+      return r.priority.toLowerCase() == 'high' || r.priority.toLowerCase() == 'urgent';
+    }).toList();
+  }
   bool get isLoading => _isLoading;
   String? get error => _error;
 
@@ -254,6 +330,42 @@ class ReminderProvider extends ChangeNotifier {
     }
   }
 
+  /// Snooze a reminder (move to next day)
+  Future<void> snoozeReminder(String id) async {
+    try {
+      final index = _reminders.indexWhere((r) => r.id == id);
+      if (index != -1) {
+        final r = _reminders[index];
+        try {
+          final currentDate = DateTime.parse(r.reminderDate);
+          final newDate = currentDate.add(const Duration(days: 1));
+          
+          final updatedReminder = Reminder(
+            id: r.id,
+            title: r.title,
+            description: r.description,
+            reminderDate: newDate.toIso8601String().split('T').first,
+            reminderTime: r.reminderTime,
+            reminderType: r.reminderType,
+            priority: r.priority,
+            assignedUser: r.assignedUser,
+            isCompleted: r.isCompleted,
+            createdAt: r.createdAt,
+          );
+          
+          await _repository.updateReminder(updatedReminder);
+          _reminders[index] = updatedReminder;
+          notifyListeners();
+        } catch (e) {
+          debugPrint('Error parsing reminder date: $e');
+        }
+      }
+    } catch (e) {
+      _error = e.toString();
+      notifyListeners();
+    }
+  }
+
   Future<void> deleteReminder(String id) async {
     try {
       await _repository.deleteReminder(id);
@@ -284,125 +396,13 @@ class ReminderProvider extends ChangeNotifier {
 }
 
 // Transport Route Provider
-class TransportProvider extends ChangeNotifier {
-  List<TransportRoute> _routes = [];
-  bool _isLoading = false;
-  String? _error;
+// REMOVED - Exported from standalone file
 
-  List<TransportRoute> get routes => _routes;
-  bool get isLoading => _isLoading;
-  String? get error => _error;
-
-  void setRoutes(List<TransportRoute> routes) {
-    _routes = routes;
-    _error = null;
-    notifyListeners();
-  }
-
-  void addRoute(TransportRoute route) {
-    _routes.add(route);
-    notifyListeners();
-  }
-
-  void updateRoute(TransportRoute route) {
-    final index = _routes.indexWhere((r) => r.id == route.id);
-    if (index != -1) {
-      _routes[index] = route;
-      notifyListeners();
-    }
-  }
-
-  void deleteRoute(String id) {
-    _routes.removeWhere((r) => r.id == id);
-    notifyListeners();
-  }
-
-  void setLoading(bool loading) {
-    _isLoading = loading;
-    notifyListeners();
-  }
-
-  void setError(String? error) {
-    _error = error;
-    notifyListeners();
-  }
-
-  void clear() {
-    _routes = [];
-    _isLoading = false;
-    _error = null;
-    notifyListeners();
-  }
-}
-
-// Library Provider
-class LibraryProvider extends ChangeNotifier {
-  List<LibraryBook> _books = [];
-  List<BookIssue> _issues = [];
-  bool _isLoading = false;
-  String? _error;
-
-  List<LibraryBook> get books => _books;
-  List<BookIssue> get issues => _issues;
-  bool get isLoading => _isLoading;
-  String? get error => _error;
-
-  void setBooks(List<LibraryBook> books) {
-    _books = books;
-    _error = null;
-    notifyListeners();
-  }
-
-  void addBook(LibraryBook book) {
-    _books.add(book);
-    notifyListeners();
-  }
-
-  void updateBook(LibraryBook book) {
-    final index = _books.indexWhere((b) => b.id == book.id);
-    if (index != -1) {
-      _books[index] = book;
-      notifyListeners();
-    }
-  }
-
-  void deleteBook(String id) {
-    _books.removeWhere((b) => b.id == id);
-    notifyListeners();
-  }
-
-  void setIssues(List<BookIssue> issues) {
-    _issues = issues;
-    notifyListeners();
-  }
-
-  void addIssue(BookIssue issue) {
-    _issues.add(issue);
-    notifyListeners();
-  }
-
-  void setLoading(bool loading) {
-    _isLoading = loading;
-    notifyListeners();
-  }
-
-  void setError(String? error) {
-    _error = error;
-    notifyListeners();
-  }
-
-  void clear() {
-    _books = [];
-    _issues = [];
-    _isLoading = false;
-    _error = null;
-    notifyListeners();
-  }
-}
 
 // School Settings Provider
 class SchoolSettingsProvider extends ChangeNotifier {
   final SettingsRepository _repository = SettingsRepository();
+  final SettingsService _settingsService = SettingsService();
   SchoolSettings? _settings;
   Uint8List? _schoolLogoBytes;
   Uint8List? _schoolStampBytes;
@@ -433,6 +433,12 @@ class SchoolSettingsProvider extends ChangeNotifier {
 
     try {
       _settings = await _repository.getSettings();
+      
+      // Sync with centralized SettingsService
+      if (_settings != null) {
+        await _settingsService.updateSettings(_settings!);
+      }
+      
       if (_settings != null) {
         if (_settings!.logoPath != null && _settings!.logoPath!.isNotEmpty) {
           final file = File(_settings!.logoPath!);
@@ -460,26 +466,67 @@ class SchoolSettingsProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      await _repository.updateSettings(settings);
-      _settings = settings;
-      
-      // Reload bytes if paths changed
-      if (settings.logoPath != null && settings.logoPath!.isNotEmpty) {
-        final file = File(settings.logoPath!);
-        if (await file.exists()) {
-          _schoolLogoBytes = await file.readAsBytes();
+      // Save logo/stamp bytes to file if provided
+      String? logoPath = settings.logoPath;
+      String? stampPath = settings.stampPath;
+
+      if (settings.logoBytes != null) {
+        final dir = await getApplicationDocumentsDirectory();
+        final logoDir = Directory(path.join(dir.path, 'school_assets'));
+        if (!await logoDir.exists()) {
+          await logoDir.create(recursive: true);
         }
-      } else {
+        final logoFile = File(path.join(logoDir.path, 'school_logo.png'));
+        await logoFile.writeAsBytes(settings.logoBytes!);
+        logoPath = logoFile.path;
         _schoolLogoBytes = settings.logoBytes;
       }
 
-      if (settings.stampPath != null && settings.stampPath!.isNotEmpty) {
-        final file = File(settings.stampPath!);
+      if (settings.stampBytes != null) {
+        final dir = await getApplicationDocumentsDirectory();
+        final stampDir = Directory(path.join(dir.path, 'school_assets'));
+        if (!await stampDir.exists()) {
+          await stampDir.create(recursive: true);
+        }
+        final stampFile = File(path.join(stampDir.path, 'school_stamp.png'));
+        await stampFile.writeAsBytes(settings.stampBytes!);
+        stampPath = stampFile.path;
+        _schoolStampBytes = settings.stampBytes;
+      }
+
+      // Create final settings object with file paths
+      final finalSettings = settings.copyWith(
+        logoPath: logoPath,
+        stampPath: stampPath,
+        logoBytes: null, // Don't store bytes in DB, only path
+        stampBytes: null,
+      );
+
+      await _repository.updateSettings(finalSettings);
+      
+      // Fixed: Reload settings from database to ensure all fields are updated
+      _settings = finalSettings;
+      
+      // Load bytes from file paths
+      if (logoPath != null && logoPath.isNotEmpty) {
+        final file = File(logoPath);
+        if (await file.exists()) {
+          _schoolLogoBytes = await file.readAsBytes();
+        }
+      }
+
+      if (stampPath != null && stampPath.isNotEmpty) {
+        final file = File(stampPath);
         if (await file.exists()) {
           _schoolStampBytes = await file.readAsBytes();
         }
-      } else {
-        _schoolStampBytes = settings.stampBytes;
+      }
+      
+      // Also update the centralized SettingsService
+      try {
+        await _settingsService.updateSettings(finalSettings);
+      } catch (e) {
+        debugPrint('Error updating SettingsService: $e');
       }
     } catch (e) {
       _error = e.toString();
@@ -694,6 +741,24 @@ class AdminProvider extends ChangeNotifier {
     _isLoading = false;
     _error = null;
     notifyListeners();
+  }
+
+  Future<void> fetchSummary() async {
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+
+    try {
+      // TODO: Implement repository calls to fetch data from SQLite
+      // For now, this just triggers a UI refresh
+      // Actual data loading happens when individual modules are accessed
+    } catch (e) {
+      _error = e.toString();
+      debugPrint('Error fetching admin summary: $e');
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
   }
 }
 

@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
 import '../themes/app_theme.dart';
 
+// Export new widgets
+export 'reminder_widget.dart';
+export 'notification_badge_widget.dart';
+export 'school_info_header.dart';
+
 // Loading Widget
 class LoadingWidget extends StatelessWidget {
   final double size;
@@ -267,6 +272,8 @@ class CustomTextField extends StatefulWidget {
   final VoidCallback? onSuffixIconPressed;
   final bool required;
   final bool enabled;
+  final bool readOnly;
+  final VoidCallback? onTap;
 
   const CustomTextField({
     this.label,
@@ -284,6 +291,8 @@ class CustomTextField extends StatefulWidget {
     this.onSuffixIconPressed,
     this.required = false,
     this.enabled = true,
+    this.readOnly = false,
+    this.onTap,
     super.key,
   });
 
@@ -341,6 +350,8 @@ class _CustomTextFieldState extends State<CustomTextField> {
             onChanged: widget.onChanged,
             onFieldSubmitted: widget.onSubmitted,
             enabled: widget.enabled,
+            readOnly: widget.readOnly,
+            onTap: widget.onTap,
             style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
             decoration: InputDecoration(
               hintText: widget.hint,
@@ -549,6 +560,7 @@ class CustomDropdown<T> extends StatelessWidget {
   final ValueChanged<T?> onChanged;
   final bool required;
   final String? hint;
+  final String? Function(T?)? validator;
 
   const CustomDropdown({
     required this.label,
@@ -558,6 +570,7 @@ class CustomDropdown<T> extends StatelessWidget {
     required this.onChanged,
     this.required = false,
     this.hint,
+    this.validator,
     super.key,
   });
 
@@ -601,6 +614,7 @@ class CustomDropdown<T> extends StatelessWidget {
               )
               .toList(),
           onChanged: onChanged,
+          validator: validator,
           style: TextStyle(
             fontSize: 15, 
             fontWeight: FontWeight.w600, 

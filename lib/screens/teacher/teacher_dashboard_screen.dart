@@ -9,6 +9,7 @@ import '../../providers/subject_provider.dart';
 import '../../providers/class_provider.dart';
 import '../../providers/timetable_provider.dart';
 import '../../models/timetable_model.dart';
+import '../../widgets/reminder_widget.dart';
 
 class TeacherDashboardScreen extends StatelessWidget {
   const TeacherDashboardScreen({super.key});
@@ -180,7 +181,13 @@ class TeacherDashboardScreen extends StatelessWidget {
                   ),
                   const SizedBox(width: 24),
                   Expanded(
-                    child: _buildAttendanceSummary(context, teacherProvider),
+                    child: Column(
+                      children: [
+                        _buildAttendanceSummary(context, teacherProvider),
+                        const SizedBox(height: 24),
+                        const ReminderWidget(userRole: 'Teacher'),
+                      ],
+                    ),
                   ),
                 ],
               )
@@ -190,6 +197,8 @@ class TeacherDashboardScreen extends StatelessWidget {
                   _buildTodayClasses(context, todayClasses),
                   const SizedBox(height: 24),
                   _buildAttendanceSummary(context, teacherProvider),
+                  const SizedBox(height: 24),
+                  const ReminderWidget(userRole: 'Teacher'),
                 ],
               ),
           ],

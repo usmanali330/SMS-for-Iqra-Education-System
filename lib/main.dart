@@ -17,6 +17,9 @@ import 'providers/subject_provider.dart';
 import 'providers/notice_provider.dart';
 import 'providers/timetable_provider.dart';
 import 'providers/promotion_provider.dart';
+import 'providers/hostel_provider.dart';
+import 'providers/library_provider.dart';
+import 'providers/transport_provider.dart';
 import 'services/app_bootstrap_service.dart';
 
 import 'routes/app_router.dart';
@@ -64,6 +67,7 @@ Future<void> main() async {
         ChangeNotifierProvider(create: (_) => NotificationProvider()),
         ChangeNotifierProvider(create: (_) => TimetableProvider()),
         ChangeNotifierProvider(create: (_) => PromotionProvider()),
+        ChangeNotifierProvider(create: (_) => HostelProvider()),
       ],
       child: const AppRoot(),
     ),
@@ -96,10 +100,17 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final themeProvider = context.watch<ThemeProvider>();
+    final settingsProvider = context.watch<SchoolSettingsProvider>();
+    final settings = settingsProvider.settings;
+    
+    // Use school name from settings, or default title
+    final appTitle = settings?.schoolName?.isNotEmpty == true 
+        ? settings!.schoolName! 
+        : 'Enterprise School Management';
 
     return MaterialApp.router(
       debugShowCheckedModeBanner: false,
-      title: 'Enterprise School Management',
+      title: appTitle,
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
       themeMode: themeProvider.isDarkMode ? ThemeMode.dark : ThemeMode.light,

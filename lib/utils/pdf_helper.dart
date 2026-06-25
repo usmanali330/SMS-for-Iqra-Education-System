@@ -15,6 +15,10 @@ class PdfHelper {
     required double received,
     required double remainingDues,
     required String date,
+    String? schoolName,
+    String? schoolAddress,
+    String? schoolPhone,
+    Uint8List? logoBytes,
   }) async {
     final pdf = pw.Document();
 
@@ -37,6 +41,10 @@ class PdfHelper {
                   received: received,
                   remainingDues: remainingDues,
                   date: date,
+                  schoolName: schoolName,
+                  schoolAddress: schoolAddress,
+                  schoolPhone: schoolPhone,
+                  logoBytes: logoBytes,
                 ),
                 pw.SizedBox(height: 40),
                 pw.Divider(borderStyle: pw.BorderStyle.dashed),
@@ -52,6 +60,10 @@ class PdfHelper {
                   received: received,
                   remainingDues: remainingDues,
                   date: date,
+                  schoolName: schoolName,
+                  schoolAddress: schoolAddress,
+                  schoolPhone: schoolPhone,
+                  logoBytes: logoBytes,
                 ),
               ],
             ),
@@ -74,18 +86,43 @@ class PdfHelper {
     required double received,
     required double remainingDues,
     required String date,
+    String? schoolName,
+    String? schoolAddress,
+    String? schoolPhone,
+    Uint8List? logoBytes,
   }) {
     return pw.Column(
       crossAxisAlignment: pw.CrossAxisAlignment.center,
       children: [
+        if (logoBytes != null)
+          pw.Container(
+            height: 50,
+            margin: const pw.EdgeInsets.only(bottom: 10),
+            child: pw.Image(pw.MemoryImage(logoBytes)),
+          ),
         pw.Text(
-          "School's Fee Receipt",
+          schoolName ?? "FEE RECEIPT",
+          textAlign: pw.TextAlign.center,
           style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold),
         ),
-        pw.Text(
-          "SCHOOL MANAGEMENT SYSTEM",
-          style: const pw.TextStyle(fontSize: 12),
-        ),
+        if (schoolName != null)
+          pw.Text(
+            "Fee Receipt",
+            textAlign: pw.TextAlign.center,
+            style: const pw.TextStyle(fontSize: 12),
+          ),
+        if (schoolAddress != null && schoolAddress.isNotEmpty)
+          pw.Text(
+            schoolAddress,
+            textAlign: pw.TextAlign.center,
+            style: const pw.TextStyle(fontSize: 10),
+          ),
+        if (schoolPhone != null && schoolPhone.isNotEmpty)
+          pw.Text(
+            "Contact: $schoolPhone",
+            textAlign: pw.TextAlign.center,
+            style: const pw.TextStyle(fontSize: 10),
+          ),
         pw.SizedBox(height: 20),
         pw.Row(
           mainAxisAlignment: pw.MainAxisAlignment.end,
@@ -167,6 +204,10 @@ class PdfHelper {
     required String className,
     required String examName,
     required List<Map<String, dynamic>> subjects, // { 'name': 'Math', 'total': 100, 'obtained': 85 }
+    String? schoolName,
+    String? schoolAddress,
+    String? schoolPhone,
+    Uint8List? logoBytes,
   }) async {
     final pdf = pw.Document();
 
@@ -190,14 +231,38 @@ class PdfHelper {
                 pw.Center(
                   child: pw.Column(
                     children: [
+                      if (logoBytes != null)
+                        pw.Container(
+                          height: 60,
+                          margin: const pw.EdgeInsets.only(bottom: 10),
+                          child: pw.Image(pw.MemoryImage(logoBytes)),
+                        ),
                       pw.Text(
-                        "STUDENT REPORT CARD",
+                        schoolName ?? "STUDENT REPORT CARD",
+                        textAlign: pw.TextAlign.center,
                         style: pw.TextStyle(
                           fontSize: 22,
                           fontWeight: pw.FontWeight.bold,
                         ),
                       ),
-                      pw.Text("SCHOOL MANAGEMENT SYSTEM", style: const pw.TextStyle(fontSize: 12)),
+                      if (schoolName != null)
+                        pw.Text(
+                          "STUDENT REPORT CARD",
+                          textAlign: pw.TextAlign.center,
+                          style: const pw.TextStyle(fontSize: 14),
+                        ),
+                      if (schoolAddress != null && schoolAddress.isNotEmpty)
+                        pw.Text(
+                          schoolAddress,
+                          textAlign: pw.TextAlign.center,
+                          style: const pw.TextStyle(fontSize: 10),
+                        ),
+                      if (schoolPhone != null && schoolPhone.isNotEmpty)
+                        pw.Text(
+                          "Contact: $schoolPhone",
+                          textAlign: pw.TextAlign.center,
+                          style: const pw.TextStyle(fontSize: 10),
+                        ),
                     ],
                   ),
                 ),
@@ -299,6 +364,10 @@ class PdfHelper {
     required String subject,
     required String content,
     required String date,
+    String? schoolName,
+    String? schoolAddress,
+    String? schoolPhone,
+    Uint8List? logoBytes,
   }) async {
     final pdf = pw.Document();
 
@@ -312,19 +381,43 @@ class PdfHelper {
               crossAxisAlignment: pw.CrossAxisAlignment.start,
               children: [
                 pw.Center(
-                  child: pw.Text(
-                    "WARNING LETTER",
-                    style: pw.TextStyle(
-                      fontSize: 24,
-                      fontWeight: pw.FontWeight.bold,
-                    ),
-                  ),
-                ),
-                pw.SizedBox(height: 10),
-                pw.Center(
-                  child: pw.Text(
-                    "SCHOOL MANAGEMENT SYSTEM",
-                    style: const pw.TextStyle(fontSize: 14),
+                  child: pw.Column(
+                    children: [
+                      if (logoBytes != null)
+                        pw.Container(
+                          height: 60,
+                          margin: const pw.EdgeInsets.only(bottom: 10),
+                          child: pw.Image(pw.MemoryImage(logoBytes)),
+                        ),
+                      pw.Text(
+                        schoolName ?? "OFFICIAL WARNING LETTER",
+                        textAlign: pw.TextAlign.center,
+                        style: pw.TextStyle(
+                          fontSize: 20,
+                          fontWeight: pw.FontWeight.bold,
+                        ),
+                      ),
+                      if (schoolAddress != null && schoolAddress.isNotEmpty)
+                        pw.Text(
+                          schoolAddress,
+                          textAlign: pw.TextAlign.center,
+                          style: const pw.TextStyle(fontSize: 10),
+                        ),
+                      if (schoolPhone != null && schoolPhone.isNotEmpty)
+                        pw.Text(
+                          "Contact: $schoolPhone",
+                          textAlign: pw.TextAlign.center,
+                          style: const pw.TextStyle(fontSize: 10),
+                        ),
+                      pw.SizedBox(height: 10),
+                      pw.Text(
+                        "WARNING LETTER",
+                        style: pw.TextStyle(
+                          fontSize: 24,
+                          fontWeight: pw.FontWeight.bold,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 pw.SizedBox(height: 40),

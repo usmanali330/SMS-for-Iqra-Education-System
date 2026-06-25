@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:go_router/go_router.dart';
 import '../providers/providers.dart' hide NoticeProvider;
 import '../providers/class_provider.dart';
 import '../providers/fee_provider.dart';
@@ -41,7 +42,7 @@ class DashboardScreen extends StatelessWidget {
           const SizedBox(height: AppSpacing.xl),
           isAdmin ? _buildAdminStatsGrid(context) : _buildTeacherStatsGrid(context),
           const SizedBox(height: AppSpacing.xl),
-          isAdmin ? _buildAdminMainContent(context) : _buildTeacherMainContent(context),
+          isAdmin ? _buildAdminMainContent(context, user) : _buildTeacherMainContent(context, user),
         ],
       ),
     );
@@ -123,7 +124,7 @@ class DashboardScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildAdminMainContent(BuildContext context) {
+  Widget _buildAdminMainContent(BuildContext context, User? user) {
     final isMobile = ResponsiveSize.isMobile(context);
     final isTablet = ResponsiveSize.isTablet(context);
     
@@ -135,7 +136,7 @@ class DashboardScreen extends StatelessWidget {
     final secondaryWidgets = [
       _buildNoticesCard(context),
       const SizedBox(height: AppSpacing.xl),
-      _buildRemindersCard(context),
+      ReminderWidget(userRole: user?.role, userId: user?.id),
     ];
 
     if (isMobile) {
@@ -168,7 +169,7 @@ class DashboardScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildTeacherMainContent(BuildContext context) {
+  Widget _buildTeacherMainContent(BuildContext context, User? user) {
     final isMobile = ResponsiveSize.isMobile(context);
     final isTablet = ResponsiveSize.isTablet(context);
     
@@ -180,7 +181,7 @@ class DashboardScreen extends StatelessWidget {
     final secondaryWidgets = [
       _buildNoticesCard(context),
       const SizedBox(height: AppSpacing.xl),
-      _buildRemindersCard(context),
+      ReminderWidget(userRole: user?.role, userId: user?.id),
     ];
 
     if (isMobile) {
@@ -478,47 +479,8 @@ class DashboardScreen extends StatelessWidget {
   }
 
   Widget _buildRemindersCard(BuildContext context) {
-    final pendingFees = context.watch<SchoolFeeProvider>().pendingFeeCount;
-    final upcomingExams = context.watch<ExamProvider>().exams.take(3).toList();
-    final notices = context.watch<NoticeProvider>().notices.take(2).toList();
-
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Reminders',
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            if (pendingFees > 0)
-              _buildReminderItem(context, '$pendingFees pending fee records', 'Action needed', true),
-            if (upcomingExams.isEmpty && notices.isEmpty && pendingFees == 0)
-              const Text('No reminders', style: TextStyle(color: AppTheme.textSecondary))
-            else ...[
-              ...upcomingExams.map(
-                (e) => _buildReminderItem(
-                  context,
-                  e.examName,
-                  e.startDate ?? 'Scheduled',
-                  false,
-                ),
-              ),
-              ...notices.map(
-                (n) => _buildReminderItem(
-                  context,
-                  n.title ?? 'Notice',
-                  n.createdDate?.split('T').first ?? '',
-                  false,
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
+    final user = context.read<UserProvider>().currentUser;
+    return ReminderWidget(userRole: user?.role, userId: user?.id);
   }
 
   Widget _buildRecentActivity(BuildContext context) {
@@ -623,21 +585,24 @@ class DashboardScreen extends StatelessWidget {
     BuildContext context,
     String title,
     String deadline,
-    bool isUrgent,
-  ) {
+    bool isUrgent, {
+    String? priority,
+  }) {
     final theme = Theme.of(context);
+    final priorityColor = _getPriorityColor(priority);
+    
     return Container(
       margin: const EdgeInsets.only(bottom: AppSpacing.md),
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
         color: isUrgent
             ? AppTheme.danger.withValues(alpha: 0.06)
-            : theme.colorScheme.onSurface.withValues(alpha: 0.04),
+            : priorityColor.withValues(alpha: 0.04),
         borderRadius: BorderRadius.circular(8),
         border: Border.all(
           color: isUrgent
               ? AppTheme.danger.withValues(alpha: 0.2)
-              : AppTheme.border,
+              : priorityColor.withValues(alpha: 0.2),
         ),
       ),
       child: Row(
@@ -645,7 +610,7 @@ class DashboardScreen extends StatelessWidget {
           Icon(
             Icons.circle,
             size: 8,
-            color: isUrgent ? AppTheme.danger : AppTheme.success,
+            color: isUrgent ? AppTheme.danger : priorityColor,
           ),
           const SizedBox(width: AppSpacing.md),
           Expanded(
@@ -670,8 +635,38 @@ class DashboardScreen extends StatelessWidget {
               ],
             ),
           ),
+          if (priority != null && priority.isNotEmpty)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(
+                color: priorityColor.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: Text(
+                priority,
+                style: TextStyle(
+                  color: priorityColor,
+                  fontSize: 10,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
         ],
       ),
     );
+  }
+
+  Color _getPriorityColor(String? priority) {
+    if (priority == null) return AppTheme.info;
+    switch (priority.toLowerCase()) {
+      case 'high':
+        return AppTheme.danger;
+      case 'medium':
+        return AppTheme.warning;
+      case 'low':
+        return AppTheme.success;
+      default:
+        return AppTheme.info;
+    }
   }
 }

@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../providers/accounting_provider.dart';
 import '../../providers/student_provider.dart';
+import '../../providers/providers.dart' show SchoolSettingsProvider;
 import '../../themes/app_theme.dart';
 import '../../utils/pdf_helper.dart';
 import '../../utils/utils.dart';
@@ -54,6 +55,7 @@ class _MonthlyFeeReceiptScreenState extends State<MonthlyFeeReceiptScreen> {
     final finance = accounting.selectedStudentFinance;
     final student = accounting.lookedUpStudent;
     final studentProvider = context.read<StudentProvider>();
+    final settingsProvider = context.read<SchoolSettingsProvider>();
 
     if (student == null || finance == null) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -80,6 +82,8 @@ class _MonthlyFeeReceiptScreenState extends State<MonthlyFeeReceiptScreen> {
       received: received,
       remainingDues: remaining.toDouble(),
       date: DateTimeHelper.formatDate(DateTime.now()),
+      schoolName: settingsProvider.schoolName,
+      logoBytes: settingsProvider.schoolLogoBytes,
     );
     await PdfHelper.printReceipt(pdfData);
   }
@@ -98,6 +102,7 @@ class _MonthlyFeeReceiptScreenState extends State<MonthlyFeeReceiptScreen> {
     final finance = accounting.selectedStudentFinance;
     final student = accounting.lookedUpStudent;
     final studentProvider = context.watch<StudentProvider>();
+    final settingsProvider = context.watch<SchoolSettingsProvider>();
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(AppSpacing.lg),
@@ -130,7 +135,7 @@ class _MonthlyFeeReceiptScreenState extends State<MonthlyFeeReceiptScreen> {
             ),
           ),
           const SizedBox(height: AppSpacing.xl),
-          _buildReceiptPreview(context, student, studentProvider, finance),
+          _buildReceiptPreview(context, student, studentProvider, finance, settingsProvider),
           const SizedBox(height: AppSpacing.xl),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -161,6 +166,7 @@ class _MonthlyFeeReceiptScreenState extends State<MonthlyFeeReceiptScreen> {
     student,
     StudentProvider studentProvider,
     finance,
+    SchoolSettingsProvider settingsProvider,
   ) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
@@ -186,8 +192,15 @@ class _MonthlyFeeReceiptScreenState extends State<MonthlyFeeReceiptScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (settingsProvider.schoolLogoBytes != null)
+              Center(
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 12.0),
+                  child: Image.memory(settingsProvider.schoolLogoBytes!, height: 60),
+                ),
+              ),
             Text(
-              "School's Fee Receipt",
+              settingsProvider.schoolName,
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 20,
@@ -196,7 +209,7 @@ class _MonthlyFeeReceiptScreenState extends State<MonthlyFeeReceiptScreen> {
               ),
             ),
             Text(
-              'SCHOOL MANAGEMENT SYSTEM',
+              "School's Fee Receipt",
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 12, color: secondaryTextColor),
             ),

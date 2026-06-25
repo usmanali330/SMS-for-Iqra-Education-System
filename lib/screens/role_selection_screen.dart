@@ -136,6 +136,10 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
   }
   
   Widget _buildHeader(BuildContext context, bool isMobile) {
+    final settingsProvider = context.watch<SchoolSettingsProvider>();
+    final schoolName = settingsProvider.schoolName.toUpperCase();
+    final logoBytes = settingsProvider.schoolLogoBytes;
+
     return Column(
       children: [
         // Animated Logo
@@ -166,11 +170,18 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
                     ),
                   ],
                 ),
-                child: Icon(
-                  Icons.school_rounded,
-                  size: isMobile ? 56 : 70,
-                  color: AppColors.white,
-                ),
+                child: logoBytes != null
+                    ? Image.memory(
+                        logoBytes,
+                        width: isMobile ? 56 : 70,
+                        height: isMobile ? 56 : 70,
+                        fit: BoxFit.contain,
+                      )
+                    : Icon(
+                        Icons.school_rounded,
+                        size: isMobile ? 56 : 70,
+                        color: AppColors.white,
+                      ),
               ),
             );
           },
@@ -195,7 +206,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
             colors: [AppColors.white, Color(0xFFBFDBFE)],
           ).createShader(bounds),
           child: Text(
-            'EDUCORE',
+            schoolName,
             style: TextStyle(
               fontSize: isMobile ? 32 : (ResponsiveSize.isTablet(context) ? 38 : 44),
               fontWeight: FontWeight.bold,
@@ -208,15 +219,21 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
         SizedBox(height: isMobile ? 8 : 12),
         
         // Subtitle
-        Text(
-          'Enterprise School Management System',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: isMobile ? 14 : 16,
-            color: AppColors.white.withValues(alpha: 0.75),
-            letterSpacing: 0.5,
-            fontWeight: FontWeight.w400,
-          ),
+        Consumer<SchoolSettingsProvider>(
+          builder: (context, settings, _) {
+            return Text(
+              settings.schoolMotto.isNotEmpty 
+                  ? settings.schoolMotto 
+                  : 'Management and Information System',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: isMobile ? 14 : 16,
+                color: AppColors.white.withValues(alpha: 0.75),
+                letterSpacing: 0.5,
+                fontWeight: FontWeight.w400,
+              ),
+            );
+          },
         ),
         SizedBox(height: isMobile ? 16 : 24),
         
@@ -428,7 +445,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
         
         // Copyright
         Text(
-          '© 2026 EDUCORE. All rights reserved.',
+          '© ${DateTime.now().year} ${context.watch<SchoolSettingsProvider>().schoolName.toUpperCase()}. All rights reserved.',
           style: TextStyle(
             fontSize: isMobile ? 11 : 12,
             color: AppColors.white.withValues(alpha: 0.5),
@@ -495,7 +512,10 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
     }
 
     final user = userProvider.currentUser!;
-    await AppBootstrapService.loadForUser(context, user);
+    
+    // Refresh all data after login
+    await userProvider.refreshAllData(context);
+    
     if (!context.mounted) return;
 
     switch (role) {

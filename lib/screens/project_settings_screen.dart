@@ -28,11 +28,19 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
   late TextEditingController _schoolAddressController;
   late TextEditingController _schoolEmailController;
   late TextEditingController _schoolPhoneController;
+  late TextEditingController _schoolWebsiteController;
+  late TextEditingController _principalNameController;
+  late TextEditingController _schoolMottoController;
+  late TextEditingController _registrationNoController;
+  late TextEditingController _academicSessionController;
   late TextEditingController _examPassPercentageController;
 
   String? _selectedLogoPath;
   String? _selectedLogoName;
   Uint8List? _selectedLogoBytes;
+  String? _selectedStampPath;
+  String? _selectedStampName;
+  Uint8List? _selectedStampBytes;
   bool _isSaving = false;
   bool _isDbActionLoading = false;
 
@@ -43,6 +51,11 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
     _schoolAddressController = TextEditingController();
     _schoolEmailController = TextEditingController();
     _schoolPhoneController = TextEditingController();
+    _schoolWebsiteController = TextEditingController();
+    _principalNameController = TextEditingController();
+    _schoolMottoController = TextEditingController();
+    _registrationNoController = TextEditingController();
+    _academicSessionController = TextEditingController();
     _examPassPercentageController = TextEditingController(text: '40');
 
     // Load current settings if available
@@ -53,33 +66,97 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
         _schoolAddressController.text = settings.schoolAddress;
         _schoolEmailController.text = settings.schoolEmail;
         _schoolPhoneController.text = settings.schoolPhone;
+        _schoolWebsiteController.text = settings.schoolWebsite;
+        _principalNameController.text = settings.principalName;
+        _schoolMottoController.text = settings.schoolMotto;
+        _registrationNoController.text = settings.registrationNo;
+        _academicSessionController.text = settings.academicSession;
         _examPassPercentageController.text = settings.examPassPercentage
             .toString();
         setState(() {
           _selectedLogoPath = settings.logoPath;
-          _selectedLogoName = settings.logoPath;
+          _selectedLogoName = settings.logoPath != null ? 'Current Logo' : null;
+          _selectedStampPath = settings.stampPath;
+          _selectedStampName = settings.stampPath != null ? 'Current Stamp' : null;
         });
       }
     });
   }
 
   Future<void> _pickLogo() async {
-    final result = await FilePicker.platform.pickFiles(
-      type: FileType.image,
-      allowMultiple: false,
-      withData: true,
-    );
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.image,
+        allowMultiple: false,
+        withData: true,
+      );
 
-    if (result == null || result.files.isEmpty) return;
-    if (!mounted) return;
+      if (result == null || result.files.isEmpty) return;
+      if (!mounted) return;
 
-    final file = result.files.single;
-    setState(() {
-      _selectedLogoPath = file.path ?? file.name;
-      _selectedLogoName = file.name;
-      _selectedLogoBytes = file.bytes;
-    });
-    context.read<SchoolSettingsProvider>().updateSchoolLogoBytes(file.bytes);
+      final file = result.files.single;
+      setState(() {
+        _selectedLogoPath = file.path ?? file.name;
+        _selectedLogoName = file.name;
+        _selectedLogoBytes = file.bytes;
+      });
+      
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Logo selected successfully!'),
+            backgroundColor: Colors.green,
+          ),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to pick image: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      debugPrint('File picker error: $e');
+    }
+  }
+
+  Future<void> _pickStamp() async {
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.image,
+        allowMultiple: false,
+        withData: true,
+      );
+
+      if (result == null || result.files.isEmpty) return;
+      if (!mounted) return;
+
+      final file = result.files.single;
+      setState(() {
+        _selectedStampPath = file.path ?? file.name;
+        _selectedStampName = file.name;
+        _selectedStampBytes = file.bytes;
+      });
+      
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Stamp selected successfully!'),
+            backgroundColor: Colors.green,
+          ),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to pick image: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      debugPrint('File picker error: $e');
+    }
   }
 
   @override
@@ -88,6 +165,11 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
     _schoolAddressController.dispose();
     _schoolEmailController.dispose();
     _schoolPhoneController.dispose();
+    _schoolWebsiteController.dispose();
+    _principalNameController.dispose();
+    _schoolMottoController.dispose();
+    _registrationNoController.dispose();
+    _academicSessionController.dispose();
     _examPassPercentageController.dispose();
     super.dispose();
   }
@@ -105,20 +187,21 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
       schoolAddress: _schoolAddressController.text.trim(),
       schoolEmail: _schoolEmailController.text.trim(),
       schoolPhone: _schoolPhoneController.text.trim(),
-      schoolWebsite: '',
-      principalName: '',
-      schoolMotto: '',
-      registrationNo: '',
-      academicSession: '',
-      examPassPercentage: int.parse(_examPassPercentageController.text),
+      schoolWebsite: _schoolWebsiteController.text.trim(),
+      principalName: _principalNameController.text.trim(),
+      schoolMotto: _schoolMottoController.text.trim(),
+      registrationNo: _registrationNoController.text.trim(),
+      academicSession: _academicSessionController.text.trim(),
+      examPassPercentage: int.tryParse(_examPassPercentageController.text) ?? 40,
       logoPath: _selectedLogoPath,
+      stampPath: _selectedStampPath,
+      logoBytes: _selectedLogoBytes,
+      stampBytes: _selectedStampBytes,
     );
 
     try {
-      await SettingsRepository().updateSettings(settings);
+      await settingsProvider.saveSettings(settings);
       if (!mounted) return;
-      settingsProvider.updateSettings(settings);
-      settingsProvider.updateSchoolLogoBytes(_selectedLogoBytes);
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Settings saved successfully!')),
       );
@@ -169,12 +252,17 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
           }
           break;
         case 'restore':
-          FilePickerResult? result = await FilePicker.platform.pickFiles();
-          if (result != null) {
-            bool success = await dbHelper.restoreDatabase(result.files.single.path!);
-            message = success ? "Database restored successfully!" : "Restore failed!";
-          } else {
-            message = "Restore cancelled";
+          try {
+            FilePickerResult? result = await FilePicker.platform.pickFiles();
+            if (result != null) {
+              bool success = await dbHelper.restoreDatabase(result.files.single.path!);
+              message = success ? "Database restored successfully!" : "Restore failed!";
+            } else {
+              message = "Restore cancelled";
+            }
+          } catch (e) {
+            message = "File picker not available on this platform. Please use mobile or web version.";
+            debugPrint('File picker error during restore: $e');
           }
           break;
       }
@@ -217,6 +305,7 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final isMobile = ResponsiveSize.isMobile(context);
+    final isDesktop = !ResponsiveSize.isMobile(context) && !ResponsiveSize.isTablet(context);
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(AppSpacing.lg),
@@ -227,9 +316,39 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
             title: 'Project Settings',
             subtitle: 'Configure school and system preferences',
             showBackButton: true,
-            onBackTap: () => Navigator.of(context).pop(),
+            onBackTap: () {
+              // Safe navigation - check if we can pop
+              if (Navigator.of(context).canPop()) {
+                Navigator.of(context).pop();
+              } else {
+                // If can't pop, navigate to home
+                Navigator.of(context).pushReplacementNamed('/');
+              }
+            },
           ),
-          const SizedBox(height: AppSpacing.xl),
+          const SizedBox(height: AppSpacing.md),
+          if (!Platform.isWindows) ...[
+            Container(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              decoration: BoxDecoration(
+                color: Colors.orange.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(AppRadius.md),
+                border: Border.all(color: Colors.orange.withValues(alpha: 0.3)),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.info_outline, color: Colors.orange, size: 20),
+                  const SizedBox(width: AppSpacing.sm),
+                  const Expanded(
+                    child: Text(
+                      'File picker is not supported on Windows desktop. Use mobile or web version to upload logo/stamp.',
+                      style: TextStyle(color: Colors.orange, fontSize: 12),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
           
           // School Settings Section
           _buildSectionTitle('School Information'),
@@ -296,6 +415,31 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
                           },
                         ),
                         CustomTextField(
+                          label: 'Principal Name',
+                          hint: 'Enter principal name',
+                          controller: _principalNameController,
+                        ),
+                        CustomTextField(
+                          label: 'Registration Number',
+                          hint: 'Enter registration number',
+                          controller: _registrationNoController,
+                        ),
+                        CustomTextField(
+                          label: 'Academic Session',
+                          hint: 'e.g. 2023-2024',
+                          controller: _academicSessionController,
+                        ),
+                        CustomTextField(
+                          label: 'School Website',
+                          hint: 'Enter school website',
+                          controller: _schoolWebsiteController,
+                        ),
+                        CustomTextField(
+                          label: 'School Motto',
+                          hint: 'Enter school motto',
+                          controller: _schoolMottoController,
+                        ),
+                        CustomTextField(
                           label: 'Exam Pass Percentage',
                           hint: 'Enter pass percentage',
                           controller: _examPassPercentageController,
@@ -315,6 +459,9 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
                           },
                         ),
                         _buildLogoPicker(context),
+                        _buildStampPicker(context),
+                        // Note: File upload is disabled on Windows desktop
+                        // Logo and Stamp will be set via database seeding or configuration
                       ],
                     ),
                     const SizedBox(height: AppSpacing.xl),
@@ -464,12 +611,16 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
                     borderRadius: BorderRadius.circular(8),
                   ),
                   clipBehavior: Clip.antiAlias,
-                  child: _selectedLogoBytes == null
-                      ? Icon(
-                          Icons.upload_file_rounded,
-                          color: theme.colorScheme.primary,
-                        )
-                      : Image.memory(_selectedLogoBytes!, fit: BoxFit.cover),
+                  child: _selectedLogoBytes != null
+                      ? Image.memory(_selectedLogoBytes!, fit: BoxFit.cover)
+                      : (_selectedLogoPath != null && _selectedLogoPath!.startsWith('http'))
+                          ? Image.network(_selectedLogoPath!, fit: BoxFit.cover)
+                          : (_selectedLogoPath != null && File(_selectedLogoPath!).existsSync())
+                              ? Image.file(File(_selectedLogoPath!), fit: BoxFit.cover)
+                              : Icon(
+                                  Icons.upload_file_rounded,
+                                  color: theme.colorScheme.primary,
+                                ),
                 ),
                 const SizedBox(width: AppSpacing.md),
                 Expanded(
@@ -491,6 +642,93 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
                       Text(
                         hasLogo
                             ? 'Tap to replace logo'
+                            : 'PNG, JPG, or WebP image',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(
+                  Icons.edit_rounded,
+                  size: 18,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildStampPicker(BuildContext context) {
+    final theme = Theme.of(context);
+    final hasStamp = _selectedStampPath != null || _selectedStampBytes != null;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('School Stamp', style: theme.textTheme.labelLarge),
+        const SizedBox(height: 8),
+        InkWell(
+          onTap: _pickStamp,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          child: Container(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.surface,
+              borderRadius: BorderRadius.circular(AppRadius.md),
+              border: Border.all(
+                color: hasStamp
+                    ? theme.colorScheme.primary.withValues(alpha: 0.5)
+                    : theme.dividerColor,
+              ),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.primary.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: _selectedStampBytes != null
+                      ? Image.memory(_selectedStampBytes!, fit: BoxFit.cover)
+                      : (_selectedStampPath != null && _selectedStampPath!.startsWith('http'))
+                          ? Image.network(_selectedStampPath!, fit: BoxFit.cover)
+                          : (_selectedStampPath != null && File(_selectedStampPath!).existsSync())
+                              ? Image.file(File(_selectedStampPath!), fit: BoxFit.cover)
+                              : Icon(
+                                  Icons.approval_rounded,
+                                  color: theme.colorScheme.primary,
+                                ),
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        hasStamp
+                            ? (_selectedStampName ?? 'Stamp selected')
+                            : 'Choose school stamp',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.onSurface,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        hasStamp
+                            ? 'Tap to replace stamp'
                             : 'PNG, JPG, or WebP image',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,

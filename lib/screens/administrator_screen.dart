@@ -94,6 +94,24 @@ class AdministratorScreen extends StatelessWidget {
         description: 'Create new fee records.',
         route: '/fees/add',
       ),
+      (
+        icon: Icons.directions_bus_rounded,
+        title: 'Transport',
+        description: 'Manage vehicles and routes.',
+        route: '/transport',
+      ),
+      (
+        icon: Icons.library_books_rounded,
+        title: 'Library',
+        description: 'Manage books and issued items.',
+        route: '/library',
+      ),
+      (
+        icon: Icons.hotel_rounded,
+        title: 'Hostel',
+        description: 'Manage hostels and room assignments.',
+        route: '/hostel',
+      ),
     ];
 
     return AdaptiveFormGrid(
