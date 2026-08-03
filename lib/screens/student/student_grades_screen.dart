@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 import '../../themes/app_theme.dart';
 import '../../utils/utils.dart';
 import '../../providers/providers.dart';
-import '../../models/models.dart';
 
 class StudentGradesScreen extends StatelessWidget {
   const StudentGradesScreen({super.key});
@@ -190,26 +189,20 @@ class _GradeCard extends StatelessWidget {
     final isExcellent = percentage >= 90;
     final isGood = percentage >= 75 && percentage < 90;
     final isAverage = percentage >= 60 && percentage < 75;
-    final isAtRisk = percentage < 60;
 
-    Color cardColor;
     Color iconColor;
     IconData statusIcon;
 
     if (isExcellent) {
-      cardColor = const Color(0xFF43e97b);
       iconColor = const Color(0xFF43e97b);
       statusIcon = Icons.check_circle_rounded;
     } else if (isGood) {
-      cardColor = const Color(0xFF4facfe);
       iconColor = const Color(0xFF4facfe);
       statusIcon = Icons.thumb_up_rounded;
     } else if (isAverage) {
-      cardColor = AppTheme.warningOrange;
       iconColor = AppTheme.warningOrange;
       statusIcon = Icons.remove_circle_rounded;
     } else {
-      cardColor = AppTheme.danger;
       iconColor = AppTheme.danger;
       statusIcon = Icons.warning_rounded;
     }

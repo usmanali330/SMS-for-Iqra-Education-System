@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import '../../themes/app_theme.dart';
 import '../../utils/utils.dart';
-import '../../providers/providers.dart' hide NoticeProvider;
 import '../../providers/notice_provider.dart';
 import '../../models/notice_model.dart';
 

@@ -55,10 +55,10 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       return const Center(child: LoadingWidget());
     }
 
-    if (isAdmin) {
-      return _buildAdminView(context);
-    }
-    return _buildTeacherDashboard(context);
+    return Scaffold(
+      appBar: const CustomAppBar(title: 'Attendance'),
+      body: isAdmin ? _buildAdminView(context) : _buildTeacherDashboard(context),
+    );
   }
 
   Widget _buildAdminView(BuildContext context) {
@@ -83,6 +83,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
           const ModuleHeader(
             title: 'Attendance Management',
             subtitle: 'Track student attendance across all classes.',
+            showBackButton: false,
           ),
           const SizedBox(height: AppSpacing.lg),
           Card(
@@ -202,6 +203,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
           const ModuleHeader(
             title: 'Teacher Attendance Dashboard',
             subtitle: 'Manage today\'s attendance for your assigned classes.',
+            showBackButton: false,
           ),
           const SizedBox(height: AppSpacing.lg),
           InfoCard(

@@ -14,6 +14,7 @@ class AttendanceProvider with ChangeNotifier {
   String? _errorMessage;
   String? _currentDate;
   int? _currentClassId;
+  int _loadToken = 0;
 
   List<AttendanceModel> get attendanceList => _attendanceList;
   List<StudentModel> get classStudents => _classStudents;
@@ -21,6 +22,7 @@ class AttendanceProvider with ChangeNotifier {
   String? get errorMessage => _errorMessage;
 
   Future<void> loadClassAttendance(String date, int classId) async {
+    final token = ++_loadToken;
     _isLoading = true;
     _errorMessage = null;
     _currentDate = date;
@@ -28,14 +30,22 @@ class AttendanceProvider with ChangeNotifier {
     notifyListeners();
 
     try {
-      _classStudents = await _studentRepository.getStudentsByClass(classId);
-      _attendanceList =
-          await _repository.getAttendanceByDateAndClass(date, classId);
+      final students = await _studentRepository.getStudentsByClass(classId);
+      final attendance = await _repository.getAttendanceByDateAndClass(
+        date,
+        classId,
+      );
+      if (token != _loadToken) return;
+      _classStudents = students;
+      _attendanceList = attendance;
     } catch (e) {
+      if (token != _loadToken) return;
       _errorMessage = 'Failed to load attendance: $e';
     } finally {
-      _isLoading = false;
-      notifyListeners();
+      if (token == _loadToken) {
+        _isLoading = false;
+        notifyListeners();
+      }
     }
   }
 
@@ -46,11 +56,9 @@ class AttendanceProvider with ChangeNotifier {
   }
 
   void setStudentStatus(int studentId, String status) {
-    final index =
-        _attendanceList.indexWhere((a) => a.studentId == studentId);
+    final index = _attendanceList.indexWhere((a) => a.studentId == studentId);
     if (index >= 0) {
-      _attendanceList[index] =
-          _attendanceList[index].copyWith(status: status);
+      _attendanceList[index] = _attendanceList[index].copyWith(status: status);
     } else if (_currentDate != null && _currentClassId != null) {
       _attendanceList.add(
         AttendanceModel(
@@ -64,6 +72,33 @@ class AttendanceProvider with ChangeNotifier {
     notifyListeners();
   }
 
+  void setAllStudentStatuses(Iterable<int> studentIds, String status) {
+    final ids = studentIds.toSet();
+    if (ids.isEmpty) return;
+
+    final updatedIds = <int>{};
+    _attendanceList = _attendanceList.map((attendance) {
+      if (!ids.contains(attendance.studentId)) return attendance;
+      updatedIds.add(attendance.studentId);
+      return attendance.copyWith(status: status);
+    }).toList();
+
+    if (_currentDate != null && _currentClassId != null) {
+      for (final studentId in ids.difference(updatedIds)) {
+        _attendanceList.add(
+          AttendanceModel(
+            studentId: studentId,
+            classId: _currentClassId!,
+            date: _currentDate!,
+            status: status,
+          ),
+        );
+      }
+    }
+
+    notifyListeners();
+  }
+
   Future<bool> saveClassAttendance() async {
     if (_currentDate == null || _currentClassId == null) return false;
     _isLoading = true;
@@ -71,19 +106,22 @@ class AttendanceProvider with ChangeNotifier {
     notifyListeners();
 
     try {
-      final records = _classStudents.map((student) {
-        final existing = _attendanceList
-            .where((a) => a.studentId == student.id)
-            .toList();
-        final status =
-            existing.isNotEmpty ? existing.first.status : 'Present';
-        return AttendanceModel(
-          studentId: student.id!,
-          classId: _currentClassId!,
-          date: _currentDate!,
-          status: status,
-        );
-      }).toList();
+      final records = _classStudents.where((student) => student.id != null).map(
+        (student) {
+          final existing = _attendanceList
+              .where((a) => a.studentId == student.id)
+              .toList();
+          final status = existing.isNotEmpty
+              ? existing.first.status
+              : 'Present';
+          return AttendanceModel(
+            studentId: student.id!,
+            classId: _currentClassId!,
+            date: _currentDate!,
+            status: status,
+          );
+        },
+      ).toList();
 
       await _repository.replaceAttendanceForDateAndClass(
         _currentDate!,

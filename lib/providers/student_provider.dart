@@ -64,10 +64,15 @@ class StudentProvider with ChangeNotifier {
 
   Future<void> _loadClasses() async {
     final classList = await _classRepository.getAllClasses();
-    _classesById = {for (final c in classList) if (c.id != null) c.id!: c};
+    _classesById = {
+      for (final c in classList)
+        if (c.id != null) c.id!: c,
+    };
   }
 
   Future<void> fetchSummary() async {
+    _errorMessage = null;
+    notifyListeners();
     try {
       await _loadClasses();
       _pagination.setTotal(await _repository.getStudentCount());
@@ -135,7 +140,10 @@ class StudentProvider with ChangeNotifier {
   Future<void> loadStudentsForPicker() async {
     try {
       await _loadClasses();
-      _pickerStudents = await _repository.getStudentsPage(limit: 100, offset: 0);
+      _pickerStudents = await _repository.getStudentsPage(
+        limit: 100,
+        offset: 0,
+      );
       notifyListeners();
     } catch (e) {
       _errorMessage = 'Failed to load students: $e';
@@ -178,6 +186,7 @@ class StudentProvider with ChangeNotifier {
   Future<bool> saveStudent({
     required StudentModel student,
     String? parentPhone,
+    String? parentEmail,
     bool isEdit = false,
   }) async {
     _isLoading = true;
@@ -192,6 +201,7 @@ class StudentProvider with ChangeNotifier {
           fatherName: student.fatherName,
           motherName: student.motherName,
           phone: parentPhone,
+          email: parentEmail,
           address: student.address,
         );
         payload = student.copyWith(parentId: parentId);
@@ -199,13 +209,16 @@ class StudentProvider with ChangeNotifier {
       } else {
         if (student.parentId != null &&
             (parentPhone != null || student.fatherName != null)) {
-          final parent = await _parentRepository.getParentById(student.parentId!);
+          final parent = await _parentRepository.getParentById(
+            student.parentId!,
+          );
           if (parent != null) {
             await _parentRepository.updateParent(
               parent.copyWith(
                 fatherName: student.fatherName ?? parent.fatherName,
                 motherName: student.motherName ?? parent.motherName,
                 phone: parentPhone ?? parent.phone,
+                email: parentEmail ?? parent.email,
                 address: student.address ?? parent.address,
               ),
             );
@@ -234,6 +247,7 @@ class StudentProvider with ChangeNotifier {
     String? fatherName,
     String? motherName,
     String? phone,
+    String? email,
     String? address,
   }) async {
     final parent = ParentModel(
@@ -241,6 +255,7 @@ class StudentProvider with ChangeNotifier {
       fatherName: fatherName ?? 'Guardian',
       motherName: motherName,
       phone: phone,
+      email: email,
       address: address,
       status: 1,
     );

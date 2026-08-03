@@ -4,7 +4,7 @@ import '../repositories/transport_repository.dart';
 
 class TransportProvider with ChangeNotifier {
   final TransportRepository _repository = TransportRepository();
-  
+
   List<TransportVehicle> _vehicles = [];
   List<StudentTransport> _assignments = [];
   List<VehicleMaintenance> _maintenanceLogs = [];
@@ -18,7 +18,10 @@ class TransportProvider with ChangeNotifier {
   Future<void> fetchVehicles({String? search, String? status}) async {
     _isLoading = true;
     notifyListeners();
-    _vehicles = await _repository.getAllVehicles(search: search, status: status);
+    _vehicles = await _repository.getAllVehicles(
+      search: search,
+      status: status,
+    );
     _isLoading = false;
     notifyListeners();
   }
@@ -63,6 +66,7 @@ class TransportProvider with ChangeNotifier {
     required int vehicleId,
     required DateTime startDate,
   }) async {
+    await _repository.removeStudentFromTransport(studentId);
     final id = await _repository.assignStudentToVehicle(
       studentId,
       vehicleId,
@@ -75,7 +79,16 @@ class TransportProvider with ChangeNotifier {
     return false;
   }
 
-  Future<void> fetchAssignments({int? vehicleId, int? studentId, String? status}) async {
+  Future<void> removeStudent(int studentId) async {
+    await _repository.removeStudentFromTransport(studentId);
+    await fetchAssignments();
+  }
+
+  Future<void> fetchAssignments({
+    int? vehicleId,
+    int? studentId,
+    String? status,
+  }) async {
     _isLoading = true;
     notifyListeners();
     _assignments = await _repository.getStudentAssignments(
@@ -111,5 +124,13 @@ class TransportProvider with ChangeNotifier {
       return true;
     }
     return false;
+  }
+
+  void clear() {
+    _vehicles = [];
+    _assignments = [];
+    _maintenanceLogs = [];
+    _isLoading = false;
+    notifyListeners();
   }
 }

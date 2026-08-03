@@ -1,6 +1,6 @@
 class DatabaseConstants {
   static const String dbName = 'school_erp.db';
-  static const int dbVersion = 7;
+  static const int dbVersion = 9;
 
   // Table Names
   static const String tableUsers = 'users';
@@ -155,13 +155,18 @@ class DatabaseConstants {
   // Results Columns
   static const String colResultStudentId = 'student_id';
   static const String colResultExamId = 'exam_id';
+  static const String colResultClassId = 'class_id';
+  static const String colResultSectionId = 'section_id';
   static const String colResultTotalObtained = 'total_obtained';
   static const String colResultTotalMarks = 'total_marks';
   static const String colResultPercentage = 'percentage';
   static const String colResultGrade = 'grade';
   static const String colResultGPA = 'GPA';
   static const String colResultRank = 'rank';
+  static const String colResultPosition = 'position';
   static const String colResultStatus = 'result_status';
+  static const String colResultRemarks = 'remarks';
+  static const String colResultUpdatedDate = 'updated_date';
 
   // Timetable Columns
   static const String colTimetableClassId = 'class_id';

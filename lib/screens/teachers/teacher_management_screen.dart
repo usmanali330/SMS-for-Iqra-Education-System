@@ -11,7 +11,12 @@ import '../../widgets/pagination_footer.dart';
 import '../../widgets/widgets.dart';
 
 class TeacherManagementScreen extends StatefulWidget {
-  const TeacherManagementScreen({super.key});
+  final bool fromAdministrator;
+
+  const TeacherManagementScreen({
+    super.key,
+    this.fromAdministrator = false,
+  });
 
   @override
   State<TeacherManagementScreen> createState() => _TeacherManagementScreenState();
@@ -82,57 +87,28 @@ class _TeacherManagementScreenState extends State<TeacherManagementScreen> {
     final provider = context.watch<TeacherProvider>();
     final teachers = provider.teachers;
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ModuleHeader(
-            title: 'Teachers',
-            subtitle:
-                '${provider.loadedTeachers} of ${provider.totalTeachers} faculty · ${provider.activeTeachers} active',
-          ),
+    return Scaffold(
+      appBar: CustomAppBar(
+        title: 'Teacher Management',
+        onBackPressed:
+            widget.fromAdministrator ? () => context.go('/administrator') : null,
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ModuleHeader(
+              title: 'Teachers',
+              subtitle:
+                  '${provider.loadedTeachers} of ${provider.totalTeachers} faculty · ${provider.activeTeachers} active',
+              showBackButton: false,
+            ),
           const SizedBox(height: AppSpacing.lg),
           Card(
             child: Padding(
               padding: const EdgeInsets.all(AppSpacing.lg),
-              child: Wrap(
-                spacing: AppSpacing.md,
-                runSpacing: AppSpacing.md,
-                children: [
-                  SizedBox(
-                    width: ResponsiveSize.isMobile(context) ? double.infinity : 280,
-                    child: CustomTextField(
-                      controller: _searchController,
-                      hint: 'Search teachers...',
-                      prefixIcon: Icons.search,
-                    ),
-                  ),
-                  SizedBox(
-                    width: ResponsiveSize.isMobile(context) ? double.infinity : 160,
-                    child: CustomDropdown<int?>(
-                      label: 'Status',
-                      value: _statusFilter,
-                      items: const [null, 1, 0],
-                      itemLabelBuilder: (v) => v == null ? 'All' : (v == 1 ? 'Active' : 'Inactive'),
-                      onChanged: (v) {
-                        setState(() => _statusFilter = v);
-                        _fetchTeachers();
-                      },
-                    ),
-                  ),
-                  PrimaryButton(
-                    label: 'Add Teacher',
-                    icon: Icons.person_add,
-                    onPressed: () => context.go('/teachers/add'),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: _fetchTeachers,
-                    icon: const Icon(Icons.refresh),
-                    label: const Text('Refresh'),
-                  ),
-                ],
-              ),
+              child: _buildToolbar(),
             ),
           ),
           const SizedBox(height: AppSpacing.lg),
@@ -153,6 +129,121 @@ class _TeacherManagementScreenState extends State<TeacherManagementScreen> {
           ],
         ],
       ),
+      ),
+    );
+  }
+
+  Widget _buildToolbar() {
+    const controlHeight = 52.0;
+    const mobileBreakpoint = 640.0;
+    const desktopBreakpoint = 1024.0;
+
+    void openTeacherForm() {
+      context.push(
+        widget.fromAdministrator
+            ? '/teachers/add?from=administrator'
+            : '/teachers/add',
+      );
+    }
+
+    final search = CustomTextField(
+      controller: _searchController,
+      hint: 'Search teachers...',
+      prefixIcon: Icons.search,
+    );
+    final status = CustomDropdown<int?>(
+      label: 'Status',
+      value: _statusFilter,
+      items: const [null, 1, 0],
+      itemLabelBuilder: (v) =>
+          v == null ? 'All' : (v == 1 ? 'Active' : 'Inactive'),
+      onChanged: (v) {
+        setState(() => _statusFilter = v);
+        _fetchTeachers();
+      },
+    );
+    final add = PrimaryButton(
+      label: 'Add Teacher',
+      icon: Icons.person_add,
+      onPressed: openTeacherForm,
+      width: 148,
+      height: controlHeight,
+    );
+    Widget refreshButton({double? width}) => SizedBox(
+      width: width,
+      height: controlHeight,
+      child: OutlinedButton.icon(
+        onPressed: _fetchTeachers,
+        icon: const Icon(Icons.refresh),
+        label: const Text(
+          'Refresh',
+          overflow: TextOverflow.ellipsis,
+        ),
+        style: OutlinedButton.styleFrom(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+        ),
+      ),
+    );
+    final refresh = refreshButton(width: 126);
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        if (width < mobileBreakpoint) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              search,
+              const SizedBox(height: AppSpacing.md),
+              status,
+              const SizedBox(height: AppSpacing.md),
+              PrimaryButton(
+                label: 'Add Teacher',
+                icon: Icons.person_add,
+                onPressed: openTeacherForm,
+                height: controlHeight,
+              ),
+              const SizedBox(height: AppSpacing.md),
+              refreshButton(width: double.infinity),
+            ],
+          );
+        }
+
+        if (width < desktopBreakpoint) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              search,
+              const SizedBox(height: AppSpacing.md),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  SizedBox(width: 190, child: status),
+                  const SizedBox(width: AppSpacing.md),
+                  add,
+                  const SizedBox(width: AppSpacing.md),
+                  refresh,
+                ],
+              ),
+            ],
+          );
+        }
+
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Expanded(flex: 5, child: search),
+            const SizedBox(width: AppSpacing.md),
+            SizedBox(width: 190, child: status),
+            const SizedBox(width: AppSpacing.md),
+            add,
+            const SizedBox(width: AppSpacing.md),
+            refresh,
+          ],
+        );
+      },
     );
   }
 
@@ -185,7 +276,11 @@ class _TeacherManagementScreenState extends State<TeacherManagementScreen> {
                   values: values,
                   columnWidths: widths,
                   showActions: true,
-                  onEdit: () => context.go('/teachers/edit/${t.id}'),
+                  onEdit: () => context.go(
+                    widget.fromAdministrator
+                        ? '/teachers/edit/${t.id}?from=administrator'
+                        : '/teachers/edit/${t.id}',
+                  ),
                   onDelete: () => _delete(t),
                 );
               }),

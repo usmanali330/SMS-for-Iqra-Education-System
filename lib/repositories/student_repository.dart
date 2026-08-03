@@ -14,7 +14,11 @@ class StudentRepository {
     return await db.insert(DatabaseConstants.tableStudents, data);
   }
 
-  Future<int> getStudentCount({int? classId, int? status, String? query}) async {
+  Future<int> getStudentCount({
+    int? classId,
+    int? status,
+    String? query,
+  }) async {
     final db = await _dbHelper.database;
     if (db == null) return 250; // Mock count for Web matches seed
     final parts = <String>[];
@@ -42,21 +46,24 @@ class StudentRepository {
     final db = await _dbHelper.database;
     if (db == null) {
       // Web Fallback: Mock Data
-      return List.generate(10, (i) => StudentModel(
-        id: i + 1,
-        studentId: 'STD-${1000 + i}',
-        admissionNo: 'ADM-${8000 + i}',
-        rollNo: '${i + 1}',
-        firstName: 'Student',
-        lastName: '${i + 1}',
-        fatherName: 'Father Name ${i + 1}',
-        gender: i % 2 == 0 ? 'Male' : 'Female',
-        dateOfBirth: '2010-01-01',
-        classId: classId ?? 1,
-        parentId: 1,
-        admissionDate: '2023-01-01',
-        status: 1,
-      ));
+      return List.generate(
+        10,
+        (i) => StudentModel(
+          id: i + 1,
+          studentId: 'STD-${1000 + i}',
+          admissionNo: 'ADM-${8000 + i}',
+          rollNo: '${i + 1}',
+          firstName: 'Student',
+          lastName: '${i + 1}',
+          fatherName: 'Father Name ${i + 1}',
+          gender: i % 2 == 0 ? 'Male' : 'Female',
+          dateOfBirth: '2010-01-01',
+          classId: classId ?? 1,
+          parentId: 1,
+          admissionDate: '2023-01-01',
+          status: 1,
+        ),
+      );
     }
     final parts = <String>[];
     final args = <Object?>[];
@@ -120,8 +127,15 @@ class StudentRepository {
     return null;
   }
 
-  Future<List<StudentModel>> getStudentsByClass(int classId, {int? limit, int? offset}) =>
-      getStudentsPage(classId: classId, limit: limit ?? kPageSize, offset: offset ?? 0);
+  Future<List<StudentModel>> getStudentsByClass(
+    int classId, {
+    int? limit,
+    int? offset,
+  }) => getStudentsPage(
+    classId: classId,
+    limit: limit ?? kPageSize,
+    offset: offset ?? 0,
+  );
 
   Future<int> updateStudent(StudentModel student) async {
     final db = await _dbHelper.database;
@@ -138,7 +152,7 @@ class StudentRepository {
   Future<int> deleteStudent(int id) async {
     final db = await _dbHelper.database;
     if (db == null) return 0;
-    
+
     return await db.transaction((txn) async {
       // 1. Delete from transport assignments
       await txn.delete(
@@ -146,14 +160,14 @@ class StudentRepository {
         where: '${DatabaseConstants.colStudentTransportStudentId} = ?',
         whereArgs: [id],
       );
-      
+
       // 2. Delete from hostel assignments
       await txn.delete(
         DatabaseConstants.tableStudentHostel,
         where: '${DatabaseConstants.colStudentHostelStudentId} = ?',
         whereArgs: [id],
       );
-      
+
       // 3. Clear active book issues (or set student_id to NULL depending on policy)
       // Here we set to NULL so history remains but link is broken
       await txn.update(
@@ -162,7 +176,7 @@ class StudentRepository {
         where: '${DatabaseConstants.colIssueStudentId} = ?',
         whereArgs: [id],
       );
-      
+
       // 4. Finally delete student
       return await txn.delete(
         DatabaseConstants.tableStudents,
@@ -172,8 +186,35 @@ class StudentRepository {
     });
   }
 
-  Future<List<StudentModel>> searchStudents(String query, {int limit = kPageSize, int offset = 0}) =>
-      getStudentsPage(query: query, limit: limit, offset: offset);
+  Future<List<StudentModel>> searchStudents(
+    String query, {
+    int limit = kPageSize,
+    int offset = 0,
+  }) => getStudentsPage(query: query, limit: limit, offset: offset);
+
+  Future<StudentModel?> getStudentByEmail(String email) async {
+    final db = await _dbHelper.database;
+    if (db == null || email.trim().isEmpty) return null;
+    final rows = await db.query(
+      DatabaseConstants.tableStudents,
+      where: 'LOWER(${DatabaseConstants.colStudentEmail}) = LOWER(?)',
+      whereArgs: [email.trim()],
+      limit: 1,
+    );
+    return rows.isEmpty ? null : StudentModel.fromMap(rows.first);
+  }
+
+  Future<List<StudentModel>> getStudentsByParentId(int parentId) async {
+    final db = await _dbHelper.database;
+    if (db == null) return [];
+    final rows = await db.query(
+      DatabaseConstants.tableStudents,
+      where: '${DatabaseConstants.colStudentParentId} = ?',
+      whereArgs: [parentId],
+      orderBy: '${DatabaseConstants.colStudentFirstName} ASC',
+    );
+    return rows.map(StudentModel.fromMap).toList();
+  }
 
   void _applyFilters(
     List<String> parts,

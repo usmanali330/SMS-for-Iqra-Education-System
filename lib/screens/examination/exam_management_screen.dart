@@ -63,6 +63,7 @@ class _ExamManagementScreenState extends State<ExamManagementScreen> {
     final exams = _filteredExams(examProvider);
 
     return Scaffold(
+      appBar: const CustomAppBar(title: 'Exam Management'),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(AppSpacing.lg),
         child: Column(
@@ -71,7 +72,7 @@ class _ExamManagementScreenState extends State<ExamManagementScreen> {
             ModuleHeader(
               title: 'Exam Management',
               subtitle: 'Setup and manage examination schedules',
-              showBackButton: true,
+              showBackButton: false,
               actions: [
                 PrimaryButton(
                   label: 'Add New Exam',
@@ -248,12 +249,20 @@ class _ExamManagementScreenState extends State<ExamManagementScreen> {
                         itemLabelBuilder: (e) => e,
                         onChanged: (v) => setDialogState(() => examType = v ?? 'Term'),
                       ),
-                      CustomDropdown<int?>(
+                      CustomDropdown<int>(
                         label: 'Class',
-                        value: classId,
-                        items: [null, ...classes.map((c) => c.id)],
-                        itemLabelBuilder: (id) => id == null ? 'All Classes' : _classLabel(id),
-                        onChanged: (v) => setDialogState(() => classId = v),
+                        value: classId ?? -1,
+                        items: [
+                          -1,
+                          ...{
+                            for (final c in classes)
+                              if (c.id != null) c.id!: c,
+                          }.keys,
+                        ],
+                        itemLabelBuilder: (id) =>
+                            id == -1 ? 'All Classes' : _classLabel(id),
+                        onChanged: (v) =>
+                            setDialogState(() => classId = v == -1 ? null : v),
                       ),
                     ],
                   ),

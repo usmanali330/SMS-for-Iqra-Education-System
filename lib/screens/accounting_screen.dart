@@ -8,25 +8,26 @@ class AccountingScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const ModuleHeader(
-            title: 'Accounting',
-            subtitle: 'Finance and fee operations',
-          ),
-          const SizedBox(height: AppSpacing.xl),
-          _buildGrid(context),
-        ],
+    return Scaffold(
+      appBar: const CustomAppBar(title: 'Accounting Management'),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const ModuleHeader(
+              title: 'Accounting',
+              subtitle: 'Finance and fee operations',
+            ),
+            const SizedBox(height: AppSpacing.xl),
+            _buildGrid(context),
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildGrid(BuildContext context) {
-    final isMobile = ResponsiveSize.isMobile(context);
-    final isTablet = ResponsiveSize.isTablet(context);
 
     final List<
       ({IconData icon, String title, String description, String? route})

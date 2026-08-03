@@ -5,7 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'database/database_helper.dart';
 import 'themes/app_theme.dart';
-import 'providers/providers.dart' hide FeeProvider, NoticeProvider, TimetableProvider;
+import 'providers/providers.dart' hide NoticeProvider, TimetableProvider;
 import 'providers/student_provider.dart';
 import 'providers/teacher_provider.dart';
 import 'providers/class_provider.dart';
@@ -18,8 +18,6 @@ import 'providers/notice_provider.dart';
 import 'providers/timetable_provider.dart';
 import 'providers/promotion_provider.dart';
 import 'providers/hostel_provider.dart';
-import 'providers/library_provider.dart';
-import 'providers/transport_provider.dart';
 import 'services/app_bootstrap_service.dart';
 
 import 'routes/app_router.dart';
@@ -104,8 +102,8 @@ class MyApp extends StatelessWidget {
     final settings = settingsProvider.settings;
     
     // Use school name from settings, or default title
-    final appTitle = settings?.schoolName?.isNotEmpty == true 
-        ? settings!.schoolName! 
+    final appTitle = settings?.schoolName.isNotEmpty == true 
+        ? settings!.schoolName
         : 'Enterprise School Management';
 
     return MaterialApp.router(

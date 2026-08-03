@@ -64,6 +64,19 @@ class ExamRepository {
 
   Future<List<ExamModel>> getAllExams() => getExamsPage(limit: 500, offset: 0);
 
+  Future<ExamModel?> getExamById(int id) async {
+    final db = await _dbHelper.database;
+    if (db == null) return null;
+    final maps = await db.query(
+      DatabaseConstants.tableExams,
+      where: '${DatabaseConstants.colId} = ?',
+      whereArgs: [id],
+      limit: 1,
+    );
+    if (maps.isEmpty) return null;
+    return ExamModel.fromMap(maps.first);
+  }
+
   Future<List<ExamModel>> getExamsByClass(int classId) async {
     final db = await _dbHelper.database;
     if (db == null) {

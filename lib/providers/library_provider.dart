@@ -83,4 +83,12 @@ class LibraryProvider with ChangeNotifier {
     }
     return false;
   }
+
+  void clear() {
+    _books = [];
+    _issues = [];
+    _history = [];
+    _isLoading = false;
+    notifyListeners();
+  }
 }

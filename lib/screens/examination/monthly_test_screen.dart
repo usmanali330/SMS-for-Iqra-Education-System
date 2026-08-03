@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../providers/exam_provider.dart';
-import '../../providers/class_provider.dart';
-import '../../providers/subject_provider.dart';
 import '../../models/exam_model.dart';
 import '../../utils/utils.dart';
 import '../../widgets/widgets.dart';
@@ -27,6 +25,7 @@ class _MonthlyTestScreenState extends State<MonthlyTestScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      appBar: const CustomAppBar(title: 'Monthly Test Management'),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(AppSpacing.lg),
         child: Column(
@@ -36,7 +35,7 @@ class _MonthlyTestScreenState extends State<MonthlyTestScreen> {
             ModuleHeader(
               title: 'Monthly Test Management',
               subtitle: 'Schedule and manage periodic assessments',
-              showBackButton: true,
+              showBackButton: false,
               actions: [
                 PrimaryButton(
                   label: 'New Test',
@@ -95,7 +94,6 @@ class _MonthlyTestScreenState extends State<MonthlyTestScreen> {
                       DataColumn(label: Text('Actions')),
                     ],
                     rows: tests.asMap().entries.map((entry) {
-                      final index = entry.key;
                       final test = entry.value;
                       return DataRow(
                         cells: [

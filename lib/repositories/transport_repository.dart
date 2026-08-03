@@ -44,13 +44,33 @@ class TransportRepository {
       DatabaseConstants.tableTransportVehicles,
       where: whereClause,
       whereArgs: whereArgs,
-      orderBy: 'created_at DESC, vehicle_name ASC',
+      orderBy: await _vehicleOrderBy(db),
     );
 
     return List.generate(
       maps.length,
       (i) => TransportVehicle.fromJson(maps[i]),
     );
+  }
+
+  Future<String> _vehicleOrderBy(Database db) async {
+    final columns = await db.rawQuery(
+      'PRAGMA table_info(${DatabaseConstants.tableTransportVehicles})',
+    );
+    final names = columns.map((column) => column['name']?.toString()).toSet();
+    final orderParts = <String>[];
+    if (names.contains(DatabaseConstants.colCreatedAt)) {
+      orderParts.add('${DatabaseConstants.colCreatedAt} DESC');
+    }
+    if (names.contains(DatabaseConstants.colVehicleName)) {
+      orderParts.add('${DatabaseConstants.colVehicleName} ASC');
+    }
+    if (names.contains(DatabaseConstants.colVehicleNumber)) {
+      orderParts.add('${DatabaseConstants.colVehicleNumber} ASC');
+    }
+    return orderParts.isEmpty
+        ? '${DatabaseConstants.colId} ASC'
+        : orderParts.join(', ');
   }
 
   Future<int> updateVehicle(TransportVehicle vehicle) async {
@@ -101,7 +121,8 @@ class TransportRepository {
     final data = {
       'student_id': studentId,
       'vehicle_id': vehicleId,
-      'start_date': startDate?.toIso8601String() ?? DateTime.now().toIso8601String(),
+      'start_date':
+          startDate?.toIso8601String() ?? DateTime.now().toIso8601String(),
       if (endDate != null) 'end_date': endDate.toIso8601String(),
       'status': 'active',
     };
@@ -127,20 +148,32 @@ class TransportRepository {
     final db = await _dbHelper.database;
     if (db == null) return [];
 
+    final conditions = <String>[];
+    final args = <Object?>[];
+    if (vehicleId != null) {
+      conditions.add('st.vehicle_id = ?');
+      args.add(vehicleId);
+    }
+    if (studentId != null) {
+      conditions.add('st.student_id = ?');
+      args.add(studentId);
+    }
+    if (status != null) {
+      conditions.add('st.status = ?');
+      args.add(status);
+    }
+    final whereClause = conditions.isEmpty
+        ? ''
+        : 'WHERE ${conditions.join(' AND ')}';
+
     // Use JOIN to get student names
     final result = await db.rawQuery('''
       SELECT st.*, s.first_name || ' ' || s.last_name as student_name
       FROM ${DatabaseConstants.tableStudentTransport} st
       LEFT JOIN ${DatabaseConstants.tableStudents} s ON st.student_id = s.id
-      ${vehicleId != null ? 'WHERE st.vehicle_id = ?' : ''}
-      ${studentId != null ? (vehicleId != null ? 'AND' : 'WHERE') + ' st.student_id = ?' : ''}
-      ${status != null ? (vehicleId != null || studentId != null ? 'AND' : 'WHERE') + ' st.status = ?' : ''}
+      $whereClause
       ORDER BY st.start_date DESC
-    ''', [
-      if (vehicleId != null) vehicleId,
-      if (studentId != null) studentId,
-      if (status != null) status,
-    ].where((e) => e != null).toList());
+    ''', args);
 
     return List.generate(
       result.length,
@@ -152,17 +185,17 @@ class TransportRepository {
     final db = await _dbHelper.database;
     if (db == null) return [];
 
-    final result = await db.rawQuery('''
+    final result = await db.rawQuery(
+      '''
       SELECT s.* FROM ${DatabaseConstants.tableStudents} s
       INNER JOIN ${DatabaseConstants.tableStudentTransport} st ON s.id = st.student_id
       WHERE st.vehicle_id = ? AND st.status = 'active'
       ORDER BY s.first_name ASC
-    ''', [vehicleId]);
-
-    return List.generate(
-      result.length,
-      (i) => Student.fromJson(result[i]),
+    ''',
+      [vehicleId],
     );
+
+    return List.generate(result.length, (i) => Student.fromJson(result[i]));
   }
 
   Future<int> getVehicleStudentCount(int vehicleId) async {

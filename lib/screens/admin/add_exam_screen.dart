@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import '../../themes/app_theme.dart';
 import '../../utils/utils.dart';
 import '../../widgets/widgets.dart';
@@ -30,7 +31,7 @@ class _AddExamScreenState extends State<AddExamScreen> {
             backgroundColor: Colors.green,
           ),
         );
-        Navigator.of(context).pop();
+        context.go('/administrator');
       }
     }
   }
@@ -45,9 +46,11 @@ class _AddExamScreenState extends State<AddExamScreen> {
               key: _formKey,
               child: Column(
                 children: [
-                  const ModuleHeader(
+                  ModuleHeader(
                     title: 'Create Exam',
                     subtitle: 'Define new exam terms and dates',
+                    showBackButton: true,
+                    onBackTap: () => context.go('/administrator'),
                   ),
                   const SizedBox(height: AppSpacing.xl),
                   CustomTextField(

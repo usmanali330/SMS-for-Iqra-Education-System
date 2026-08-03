@@ -5,10 +5,6 @@ import '../../providers/class_provider.dart';
 import '../../providers/subject_provider.dart';
 import '../../providers/student_provider.dart';
 import '../../models/marks_model.dart';
-import '../../models/student_model.dart';
-import '../../models/exam_model.dart';
-import '../../models/subject_model.dart';
-import '../../models/class_model.dart';
 import '../../utils/utils.dart';
 import '../../widgets/widgets.dart';
 
@@ -48,16 +44,20 @@ class _TestMarksEntryScreenState extends State<TestMarksEntryScreen> {
 
   void _loadStudents() async {
     if (_selectedExamId != null && _selectedClassId != null && _selectedSubjectId != null) {
-      await context.read<StudentProvider>().fetchStudents(
+      final studentProvider = context.read<StudentProvider>();
+      final examProvider = context.read<ExamProvider>();
+      await studentProvider.fetchStudents(
             refresh: true,
             classId: _selectedClassId,
             applyFilters: true,
           );
-      await context.read<ExamProvider>().fetchMarksByExamAndSubject(_selectedExamId!, _selectedSubjectId!);
+      if (!mounted) return;
+      await examProvider.fetchMarksByExamAndSubject(_selectedExamId!, _selectedSubjectId!);
+      if (!mounted) return;
       
       // Initialize controllers with existing marks
-      final students = context.read<StudentProvider>().students;
-      final existingMarks = context.read<ExamProvider>().marks;
+      final students = studentProvider.students;
+      final existingMarks = examProvider.marks;
       
       for (var student in students) {
         if (student.id == null) continue;
@@ -75,22 +75,26 @@ class _TestMarksEntryScreenState extends State<TestMarksEntryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const ModuleHeader(
-            title: 'Test Marks Entry',
-            subtitle: 'Quick entry for monthly test marks',
-          ),
-          const SizedBox(height: AppSpacing.xl),
-          _buildFilters(),
-          const SizedBox(height: AppSpacing.lg),
-          _buildMarksGrid(),
-          const SizedBox(height: AppSpacing.xl),
-          _buildSubmitAction(),
-        ],
+    return Scaffold(
+      appBar: const CustomAppBar(title: 'Test Marks Entry'),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const ModuleHeader(
+              title: 'Test Marks Entry',
+              subtitle: 'Quick entry for monthly test marks',
+              showBackButton: false,
+            ),
+            const SizedBox(height: AppSpacing.xl),
+            _buildFilters(),
+            const SizedBox(height: AppSpacing.lg),
+            _buildMarksGrid(),
+            const SizedBox(height: AppSpacing.xl),
+            _buildSubmitAction(),
+          ],
+        ),
       ),
     );
   }
@@ -107,27 +111,52 @@ class _TestMarksEntryScreenState extends State<TestMarksEntryScreen> {
           children: [
             Consumer<ExamProvider>(
               builder: (context, provider, _) {
-                final tests = provider.exams.where((e) => e.examType == 'Monthly Test').toList();
+                final testsById = {
+                  for (final e in provider.exams.where((e) => e.examType == 'Monthly Test'))
+                    if (e.id != null) e.id!: e,
+                };
+                final tests = testsById.values.toList();
+                final safeExamId = testsById.containsKey(_selectedExamId)
+                    ? _selectedExamId
+                    : null;
                 return SizedBox(
                   width: isMobile ? double.infinity : 200,
                   child: DropdownButtonFormField<int>(
+                    key: ValueKey('monthly-test-$safeExamId-${testsById.keys.join(",")}'),
                     decoration: const InputDecoration(labelText: 'Monthly Test', border: OutlineInputBorder()),
-                    value: _selectedExamId,
-                    items: tests.map((e) => DropdownMenuItem(value: e.id, child: Text(e.examName))).toList(),
-                    onChanged: (v) => setState(() => _selectedExamId = v),
+                    initialValue: safeExamId,
+                    isExpanded: true,
+                    items: tests.map((e) => DropdownMenuItem<int>(
+                      value: e.id,
+                      child: Text(e.examName, overflow: TextOverflow.ellipsis),
+                    )).toList(),
+                    onChanged: tests.isEmpty ? null : (v) => setState(() => _selectedExamId = v),
                   ),
                 );
               },
             ),
             Consumer<ClassProvider>(
               builder: (context, provider, _) {
+                final classesById = {
+                  for (final c in provider.classes)
+                    if (c.id != null) c.id!: c,
+                };
+                final classes = classesById.values.toList();
+                final safeClassId = classesById.containsKey(_selectedClassId)
+                    ? _selectedClassId
+                    : null;
                 return SizedBox(
                   width: isMobile ? (MediaQuery.of(context).size.width - 48 - AppSpacing.md) / 2 : 150,
                   child: DropdownButtonFormField<int>(
+                    key: ValueKey('test-class-$safeClassId-${classesById.keys.join(",")}'),
                     decoration: const InputDecoration(labelText: 'Class', border: OutlineInputBorder()),
-                    value: _selectedClassId,
-                    items: provider.classes.map((e) => DropdownMenuItem(value: e.id, child: Text(e.className))).toList(),
-                    onChanged: (v) {
+                    initialValue: safeClassId,
+                    isExpanded: true,
+                    items: classes.map((e) => DropdownMenuItem<int>(
+                      value: e.id,
+                      child: Text(e.className, overflow: TextOverflow.ellipsis),
+                    )).toList(),
+                    onChanged: classes.isEmpty ? null : (v) {
                       setState(() {
                         _selectedClassId = v;
                         _selectedSubjectId = null;
@@ -142,13 +171,27 @@ class _TestMarksEntryScreenState extends State<TestMarksEntryScreen> {
             ),
             Consumer<SubjectProvider>(
               builder: (context, provider, _) {
+                final subjectsById = {
+                  for (final s in provider.subjects)
+                    if (s.id != null) s.id!: s,
+                };
+                final subjects = subjectsById.values.toList();
+                final safeSubjectId =
+                    subjectsById.containsKey(_selectedSubjectId)
+                    ? _selectedSubjectId
+                    : null;
                 return SizedBox(
                   width: isMobile ? (MediaQuery.of(context).size.width - 48 - AppSpacing.md) / 2 : 150,
                   child: DropdownButtonFormField<int>(
+                    key: ValueKey('test-subject-$safeSubjectId-${subjectsById.keys.join(",")}'),
                     decoration: const InputDecoration(labelText: 'Subject', border: OutlineInputBorder()),
-                    value: _selectedSubjectId,
-                    items: provider.subjects.map((e) => DropdownMenuItem(value: e.id, child: Text(e.subjectName))).toList(),
-                    onChanged: (v) => setState(() => _selectedSubjectId = v),
+                    initialValue: safeSubjectId,
+                    isExpanded: true,
+                    items: subjects.map((e) => DropdownMenuItem<int>(
+                      value: e.id,
+                      child: Text(e.subjectName, overflow: TextOverflow.ellipsis),
+                    )).toList(),
+                    onChanged: subjects.isEmpty ? null : (v) => setState(() => _selectedSubjectId = v),
                   ),
                 );
               },

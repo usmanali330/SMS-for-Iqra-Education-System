@@ -232,80 +232,11 @@ class ExamProvider with ChangeNotifier {
 
   Future<void> calculateResults(int examId, int classId) async {
     _isLoading = true;
+    _errorMessage = null;
     notifyListeners();
     try {
-      // 1. Get all students of the class
-      final students = await StudentRepository().getStudentsByClass(classId, limit: 1000);
-      // 2. Get all subjects of the class
-      final subjects = await SubjectRepository().getSubjectsByClass(classId);
-      // 3. Get all marks for this exam and class
-      final allMarks = await _marksRepository.getMarksByExamAndClass(examId, classId);
-      // 4. Get active grading scheme
-      final grades = await _gradeRepository.getAllGrades();
-
-      List<ResultModel> calculatedResults = [];
-
-      for (var student in students) {
-        if (student.id == null) continue;
-        final studentMarks = allMarks.where((m) => m.studentId == student.id).toList();
-        
-        double totalObtained = 0;
-        double totalMax = 0;
-        
-        for (var subject in subjects) {
-          final mark = studentMarks.where((m) => m.subjectId == subject.id).firstOrNull;
-          totalObtained += mark?.obtainedMarks ?? 0;
-          totalMax += subject.totalMarks?.toDouble() ?? 100.0;
-        }
-
-        double percentage = totalMax > 0 ? (totalObtained / totalMax) * 100 : 0;
-        
-        // Use dynamic grading if available
-        String grade = 'F';
-        double gpa = 0.0;
-        
-        if (grades.isNotEmpty) {
-          final matchedGrade = grades.firstWhere(
-            (g) => percentage >= g.minPercentage && percentage <= g.maxPercentage,
-            orElse: () => grades.last, // Fallback to last if not matched
-          );
-          grade = matchedGrade.gradeName;
-          gpa = matchedGrade.gradePoint;
-        } else {
-          grade = _calculateGrade(percentage);
-          gpa = _calculateGPA(percentage);
-        }
-
-        String status = percentage >= 40 ? 'Pass' : 'Fail'; 
-
-        calculatedResults.add(ResultModel(
-          studentId: student.id!,
-          examId: examId,
-          totalObtained: totalObtained,
-          totalMarks: totalMax,
-          percentage: percentage,
-          grade: grade,
-          resultStatus: status,
-          gpa: gpa,
-        ));
-      }
-
-      // Sort by percentage to assign ranks
-      calculatedResults.sort((a, b) => b.percentage.compareTo(a.percentage));
-      for (int i = 0; i < calculatedResults.length; i++) {
-        calculatedResults[i] = calculatedResults[i].copyWith(rank: i + 1);
-      }
-
-      // Save to database
-      for (var result in calculatedResults) {
-        final existing = await _resultRepository.getResultByStudentAndExam(result.studentId, examId);
-        if (existing != null) {
-          await _resultRepository.updateResult(result.copyWith(id: existing.id));
-        } else {
-          await _resultRepository.insertResult(result);
-        }
-      }
-      
+      final calculatedResults = await _buildResultModels(examId, classId);
+      await _resultRepository.upsertResults(calculatedResults);
       await fetchResultsByExam(examId);
     } catch (e) {
       _errorMessage = 'Failed to calculate results: $e';
@@ -364,9 +295,16 @@ class ExamProvider with ChangeNotifier {
 
   Future<bool> saveMarks(List<MarksModel> marksList) async {
     _isLoading = true;
+    _errorMessage = null;
     notifyListeners();
     try {
-      await _marksRepository.bulkInsertMarks(marksList);
+      final enrichedMarks = await _enrichMarksForSave(marksList);
+      final affectedResults = await _buildAffectedResultModels(enrichedMarks);
+      await _marksRepository.saveMarksAndResults(
+        marks: enrichedMarks,
+        results: affectedResults,
+      );
+      await _refreshAffectedResultSummaries(enrichedMarks);
       return true;
     } catch (e) {
       _errorMessage = 'Failed to save marks: $e';
@@ -376,6 +314,287 @@ class ExamProvider with ChangeNotifier {
       notifyListeners();
     }
   }
+
+  Future<List<ResultModel>> _buildResultModels(
+    int examId,
+    int classId, {
+    List<MarksModel> pendingMarks = const [],
+  }) async {
+    final exam = await _examRepository.getExamById(examId);
+    final students = await StudentRepository().getStudentsByClass(classId, limit: 1000);
+    final subjects = await SubjectRepository().getSubjectsByClass(classId);
+    final persistedMarks = await _marksRepository.getMarksByExamAndClass(examId, classId);
+    final grades = await _gradeRepository.getAllGrades();
+    final passingPercentage = _passingPercentage(exam);
+    final updatedDate = DateTime.now().toIso8601String();
+    final allMarks = _mergePendingMarks(persistedMarks, pendingMarks, examId);
+    final calculatedResults = <ResultModel>[];
+
+    for (var student in students) {
+      if (student.id == null) continue;
+      final studentMarks = allMarks.where((m) => m.studentId == student.id).toList();
+      double totalObtained = 0;
+      double totalMax = 0;
+      bool hasMissingRequiredMark = false;
+      bool hasFailedSubject = false;
+
+      for (var subject in subjects) {
+        final subjectId = subject.id;
+        if (subjectId == null) continue;
+
+        final mark = studentMarks.where((m) => m.subjectId == subjectId).firstOrNull;
+        final subjectTotal = _safeTotalMarks(
+          markTotal: mark?.totalMarks,
+          subjectTotal: subject.totalMarks?.toDouble(),
+          examTotal: exam?.totalMarks?.toDouble(),
+        );
+        totalMax += subjectTotal;
+
+        if (mark == null) {
+          hasMissingRequiredMark = true;
+          continue;
+        }
+
+        final isAbsent = _isAbsentMark(mark);
+        final obtained = isAbsent ? 0.0 : mark.obtainedMarks;
+        final subjectPercentage = subjectTotal > 0
+            ? _round2((obtained / subjectTotal) * 100)
+            : 0.0;
+        totalObtained += obtained;
+        if (isAbsent || subjectPercentage < passingPercentage) {
+          hasFailedSubject = true;
+        }
+      }
+
+      final isComplete = subjects.isNotEmpty &&
+          !hasMissingRequiredMark &&
+          totalMax > 0;
+      final percentage = totalMax > 0
+          ? _round2((totalObtained / totalMax) * 100)
+          : 0.0;
+      final matchedGrade = _matchGrade(percentage, grades);
+      final grade = matchedGrade?.gradeName ?? _calculateGrade(percentage);
+      final gpa = _round2(matchedGrade?.gradePoint ?? _calculateGPA(percentage));
+      final status = !isComplete
+          ? 'Incomplete'
+          : hasFailedSubject || percentage < passingPercentage
+              ? 'Fail'
+              : 'Pass';
+      final remarks = !isComplete
+          ? 'Required subject marks are incomplete'
+          : status == 'Pass'
+              ? 'Pass'
+              : 'Fail';
+
+      calculatedResults.add(ResultModel(
+        studentId: student.id!,
+        examId: examId,
+        classId: student.classId ?? classId,
+        sectionId: student.sectionId,
+        totalObtained: _round2(totalObtained),
+        totalMarks: _round2(totalMax),
+        percentage: percentage,
+        grade: grade,
+        resultStatus: status,
+        gpa: gpa,
+        remarks: remarks,
+        updatedDate: updatedDate,
+      ));
+    }
+
+    calculatedResults.sort(_compareResultsForRanking);
+
+    int currentRank = 0;
+    for (int i = 0; i < calculatedResults.length; i++) {
+      final previous = i > 0 ? calculatedResults[i - 1] : null;
+      final tiedWithPrevious = previous != null &&
+          previous.percentage == calculatedResults[i].percentage &&
+          previous.totalObtained == calculatedResults[i].totalObtained;
+      currentRank = tiedWithPrevious ? currentRank : i + 1;
+      calculatedResults[i] = calculatedResults[i].copyWith(
+        rank: currentRank,
+        position: currentRank,
+      );
+    }
+
+    return calculatedResults;
+  }
+
+  List<MarksModel> _mergePendingMarks(
+    List<MarksModel> persistedMarks,
+    List<MarksModel> pendingMarks,
+    int examId,
+  ) {
+    final merged = <String, MarksModel>{};
+    for (final mark in persistedMarks) {
+      merged['${mark.studentId}_${mark.examId}_${mark.subjectId}'] = mark;
+    }
+    for (final mark in pendingMarks.where((mark) => mark.examId == examId)) {
+      merged['${mark.studentId}_${mark.examId}_${mark.subjectId}'] = mark;
+    }
+    return merged.values.toList();
+  }
+
+  int _compareResultsForRanking(ResultModel a, ResultModel b) {
+    final aIncomplete = a.resultStatus == 'Incomplete';
+    final bIncomplete = b.resultStatus == 'Incomplete';
+    if (aIncomplete != bIncomplete) return aIncomplete ? 1 : -1;
+    final byPercentage = b.percentage.compareTo(a.percentage);
+    if (byPercentage != 0) return byPercentage;
+    final byObtained = b.totalObtained.compareTo(a.totalObtained);
+    if (byObtained != 0) return byObtained;
+    return a.studentId.compareTo(b.studentId);
+  }
+
+  Future<List<ResultModel>> _buildAffectedResultModels(
+    List<MarksModel> marksList,
+  ) async {
+    final results = <ResultModel>[];
+    final examIds = marksList.map((mark) => mark.examId).toSet();
+    final studentRepository = StudentRepository();
+
+    for (final examId in examIds) {
+      final exam = await _examRepository.getExamById(examId);
+      final classIds = <int>{};
+
+      if (exam?.classId != null) {
+        classIds.add(exam!.classId!);
+      }
+
+      final affectedStudentIds = marksList
+          .where((mark) => mark.examId == examId)
+          .map((mark) => mark.studentId)
+          .toSet();
+      for (final studentId in affectedStudentIds) {
+        final student = await studentRepository.getStudentById(studentId);
+        final classId = student?.classId;
+        if (classId != null) classIds.add(classId);
+      }
+
+      for (final classId in classIds) {
+        results.addAll(
+          await _buildResultModels(
+            examId,
+            classId,
+            pendingMarks: marksList,
+          ),
+        );
+      }
+    }
+
+    return results;
+  }
+
+  Future<void> _refreshAffectedResultSummaries(List<MarksModel> marksList) async {
+    final examIds = marksList.map((mark) => mark.examId).toSet();
+    for (final examId in examIds) {
+      _results = await _resultRepository.getResultsByExam(examId);
+    }
+  }
+
+  Future<List<MarksModel>> _enrichMarksForSave(List<MarksModel> marksList) async {
+    if (marksList.isEmpty) return marksList;
+
+    final examId = marksList.first.examId;
+    final exam = await _examRepository.getExamById(examId);
+    final grades = await _gradeRepository.getAllGrades();
+    final passingPercentage = _passingPercentage(exam);
+    final subjectTotals = <int, double>{};
+
+    if (exam?.classId != null) {
+      final subjects = await SubjectRepository().getSubjectsByClass(exam!.classId!);
+      for (final subject in subjects) {
+        final id = subject.id;
+        final total = subject.totalMarks?.toDouble();
+        if (id != null && total != null && total > 0) {
+          subjectTotals[id] = total;
+        }
+      }
+    }
+
+    return marksList.map((mark) {
+      final total = _safeTotalMarks(
+        markTotal: mark.totalMarks,
+        subjectTotal: subjectTotals[mark.subjectId],
+        examTotal: exam?.totalMarks?.toDouble(),
+      );
+      final isAbsent = _isAbsentMark(mark);
+      final obtained = isAbsent ? 0.0 : mark.obtainedMarks;
+
+      if (obtained < 0) {
+        throw ArgumentError('Obtained marks cannot be negative.');
+      }
+      if (total <= 0) {
+        throw ArgumentError('Total marks must be greater than zero.');
+      }
+      if (!isAbsent && obtained > total) {
+        throw ArgumentError('Obtained marks cannot be greater than total marks.');
+      }
+
+      final percentage = _round2((obtained / total) * 100);
+      final matchedGrade = isAbsent ? null : _matchGrade(percentage, grades);
+      final grade = isAbsent ? null : matchedGrade?.gradeName ?? _calculateGrade(percentage);
+      final passed = !isAbsent && percentage >= passingPercentage;
+      final gradeRemarks = matchedGrade?.remarks?.trim();
+      final remarks = isAbsent
+          ? 'Absent'
+          : (gradeRemarks != null && gradeRemarks.isNotEmpty)
+              ? gradeRemarks
+              : passed
+                  ? 'Pass'
+                  : 'Fail';
+
+      return MarksModel(
+        id: mark.id,
+        studentId: mark.studentId,
+        examId: mark.examId,
+        subjectId: mark.subjectId,
+        obtainedMarks: _round2(obtained),
+        totalMarks: _round2(total),
+        grade: grade,
+        remarks: remarks,
+      );
+    }).toList();
+  }
+
+  GradeModel? _matchGrade(double percentage, List<GradeModel> grades) {
+    if (grades.isEmpty) return null;
+    final sortedGrades = [...grades]
+      ..sort((a, b) => b.minPercentage.compareTo(a.minPercentage));
+    for (final grade in sortedGrades) {
+      if (percentage >= grade.minPercentage &&
+          percentage <= grade.maxPercentage) {
+        return grade;
+      }
+    }
+    return sortedGrades.last;
+  }
+
+  double _passingPercentage(ExamModel? exam) {
+    final total = exam?.totalMarks?.toDouble();
+    final passing = exam?.passingMarks?.toDouble();
+    if (total != null && total > 0 && passing != null && passing >= 0) {
+      return _round2((passing / total) * 100);
+    }
+    return 40.0;
+  }
+
+  double _safeTotalMarks({
+    double? markTotal,
+    double? subjectTotal,
+    double? examTotal,
+  }) {
+    if (markTotal != null && markTotal > 0) return markTotal;
+    if (subjectTotal != null && subjectTotal > 0) return subjectTotal;
+    if (examTotal != null && examTotal > 0) return examTotal;
+    return 100.0;
+  }
+
+  bool _isAbsentMark(MarksModel mark) {
+    return (mark.remarks ?? '').trim().toLowerCase() == 'absent';
+  }
+
+  double _round2(double value) => double.parse(value.toStringAsFixed(2));
 
   Future<void> fetchEligibility(int examId) async {
     _isLoading = true;

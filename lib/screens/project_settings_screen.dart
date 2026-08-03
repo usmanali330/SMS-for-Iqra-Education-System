@@ -5,15 +5,10 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
-import '../../themes/app_theme.dart';
 import '../../utils/utils.dart';
 import '../../widgets/widgets.dart';
 import '../../providers/providers.dart';
-import '../../models/models.dart';
 import '../../database/database_helper.dart';
-import '../../repositories/settings_repository.dart';
-import '../../services/model_mappers.dart';
-
 
 class ProjectSettingsScreen extends StatefulWidget {
   const ProjectSettingsScreen({super.key});
@@ -44,6 +39,9 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
   bool _isSaving = false;
   bool _isDbActionLoading = false;
 
+  String _dbPath = "Loading...";
+  String _dbSize = "Loading...";
+
   @override
   void initState() {
     super.initState();
@@ -59,6 +57,21 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
     _examPassPercentageController = TextEditingController(text: '40');
 
     // Load current settings if available
+    _loadInitialData();
+  }
+
+  Future<void> _loadInitialData() async {
+    final dbHelper = DatabaseHelper();
+    final path = await dbHelper.getDatabasePath();
+    final info = await dbHelper.getDatabaseInfo();
+
+    if (mounted) {
+      setState(() {
+        _dbPath = path;
+        _dbSize = info['sizeFormatted'] ?? '0 B';
+      });
+    }
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final settings = context.read<SchoolSettingsProvider>().settings;
       if (settings != null) {
@@ -71,8 +84,7 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
         _schoolMottoController.text = settings.schoolMotto;
         _registrationNoController.text = settings.registrationNo;
         _academicSessionController.text = settings.academicSession;
-        _examPassPercentageController.text = settings.examPassPercentage
-            .toString();
+        _examPassPercentageController.text = settings.examPassPercentage.toString();
         setState(() {
           _selectedLogoPath = settings.logoPath;
           _selectedLogoName = settings.logoPath != null ? 'Current Logo' : null;
@@ -100,7 +112,7 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
         _selectedLogoName = file.name;
         _selectedLogoBytes = file.bytes;
       });
-      
+
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -138,7 +150,7 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
         _selectedStampName = file.name;
         _selectedStampBytes = file.bytes;
       });
-      
+
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -192,7 +204,8 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
       schoolMotto: _schoolMottoController.text.trim(),
       registrationNo: _registrationNoController.text.trim(),
       academicSession: _academicSessionController.text.trim(),
-      examPassPercentage: int.tryParse(_examPassPercentageController.text) ?? 40,
+      examPassPercentage:
+          int.tryParse(_examPassPercentageController.text) ?? 40,
       logoPath: _selectedLogoPath,
       stampPath: _selectedStampPath,
       logoBytes: _selectedLogoBytes,
@@ -200,16 +213,21 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
     );
 
     try {
-      await settingsProvider.saveSettings(settings);
+      final saved = await settingsProvider.saveSettings(settings);
       if (!mounted) return;
+      if (!saved) {
+        throw StateError(
+          settingsProvider.error ?? 'Settings could not be saved',
+        );
+      }
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Settings saved successfully!')),
       );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to save settings: $e')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Failed to save settings: $e')));
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
@@ -240,12 +258,24 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
           break;
         case 'backup':
           String path = await dbHelper.backupDatabase();
-          message = "Backup created at: $path";
+          message = "Backup created successfully at:\n$path";
+          break;
+        case 'open_folder':
+          String path = await dbHelper.getDatabasePath();
+          String folderPath = File(path).parent.path;
+          if (Platform.isWindows) {
+            await Process.run('explorer.exe', [folderPath]);
+            message = "Opening database folder...";
+          } else {
+            message = "Action not supported on this platform";
+          }
           break;
         case 'export':
           String path = await dbHelper.backupDatabase();
           if (File(path).existsSync()) {
-            await Share.shareXFiles([XFile(path)], text: 'School ERP Database Export');
+            await Share.shareXFiles([
+              XFile(path),
+            ], text: 'School ERP Database Export');
             message = "Database exported successfully!";
           } else {
             message = "Export failed: File not found";
@@ -255,13 +285,18 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
           try {
             FilePickerResult? result = await FilePicker.platform.pickFiles();
             if (result != null) {
-              bool success = await dbHelper.restoreDatabase(result.files.single.path!);
-              message = success ? "Database restored successfully!" : "Restore failed!";
+              bool success = await dbHelper.restoreDatabase(
+                result.files.single.path!,
+              );
+              message = success
+                  ? "Database restored successfully!"
+                  : "Restore failed!";
             } else {
               message = "Restore cancelled";
             }
           } catch (e) {
-            message = "File picker not available on this platform. Please use mobile or web version.";
+            message =
+                "File picker not available on this platform. Please use mobile or web version.";
             debugPrint('File picker error during restore: $e');
           }
           break;
@@ -272,17 +307,20 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
 
     if (mounted) {
       setState(() => _isDbActionLoading = false);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(message)));
     }
   }
 
   Future<bool> _showConfirmDialog(String action) async {
     String title = "Confirm Action";
     String content = "Are you sure you want to proceed?";
-    
+
     if (action == 'clear' || action == 'reset') {
       title = "DANGER: High Risk Action";
-      content = "This will DELETE all your current data. This action cannot be undone. Are you absolutely sure?";
+      content =
+          "This will DELETE all your current data. This action cannot be undone. Are you absolutely sure?";
     }
 
     return await showDialog<bool>(
@@ -291,10 +329,15 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
             title: Text(title),
             content: Text(content),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(context, false), child: const Text("Cancel")),
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text("Cancel"),
+              ),
               TextButton(
                 onPressed: () => Navigator.pop(context, true),
-                child: Text(action == 'clear' || action == 'reset' ? "PROCEED" : "Yes"),
+                child: Text(
+                  action == 'clear' || action == 'reset' ? "PROCEED" : "Yes",
+                ),
               ),
             ],
           ),
@@ -304,9 +347,6 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isMobile = ResponsiveSize.isMobile(context);
-    final isDesktop = !ResponsiveSize.isMobile(context) && !ResponsiveSize.isTablet(context);
-
     return SingleChildScrollView(
       padding: const EdgeInsets.all(AppSpacing.lg),
       child: Column(
@@ -337,7 +377,11 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.info_outline, color: Colors.orange, size: 20),
+                  const Icon(
+                    Icons.info_outline,
+                    color: Colors.orange,
+                    size: 20,
+                  ),
                   const SizedBox(width: AppSpacing.sm),
                   const Expanded(
                     child: Text(
@@ -349,7 +393,7 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
               ),
             ),
           ],
-          
+
           // School Settings Section
           _buildSectionTitle('School Information'),
           Card(
@@ -475,16 +519,35 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
               ),
             ),
           ),
-          
+
           const SizedBox(height: AppSpacing.xl),
-          
-          // Database Management Section
+
+          // Database Information & Management Section
           _buildSectionTitle('Database Management'),
           Card(
             child: Padding(
               padding: const EdgeInsets.all(AppSpacing.lg),
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  // Database Stats
+                  Container(
+                    padding: const EdgeInsets.all(AppSpacing.md),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
+                      borderRadius: BorderRadius.circular(AppRadius.md),
+                      border: Border.all(color: Theme.of(context).dividerColor),
+                    ),
+                    child: Column(
+                      children: [
+                        _buildInfoRow(Icons.storage_rounded, 'Database Path:', _dbPath),
+                        const Divider(),
+                        _buildInfoRow(Icons.data_usage_rounded, 'Database Size:', _dbSize),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+
                   if (_isDbActionLoading)
                     const Padding(
                       padding: EdgeInsets.only(bottom: AppSpacing.md),
@@ -495,22 +558,10 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
                     runSpacing: AppSpacing.md,
                     children: [
                       _buildToolButton(
-                        label: 'Seed Demo Data',
-                        icon: Icons.data_array_rounded,
-                        color: Colors.blue,
-                        onTap: () => _handleDbAction('seed'),
-                      ),
-                      _buildToolButton(
-                        label: 'Clear Database',
-                        icon: Icons.delete_sweep_rounded,
-                        color: Colors.orange,
-                        onTap: () => _handleDbAction('clear'),
-                      ),
-                      _buildToolButton(
-                        label: 'Reset Database',
-                        icon: Icons.restart_alt_rounded,
-                        color: Colors.red,
-                        onTap: () => _handleDbAction('reset'),
+                        label: 'Open DB Folder',
+                        icon: Icons.folder_open_rounded,
+                        color: Colors.blueGrey,
+                        onTap: () => _handleDbAction('open_folder'),
                       ),
                       _buildToolButton(
                         label: 'Backup Database',
@@ -530,6 +581,24 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
                         color: Colors.purple,
                         onTap: () => _handleDbAction('restore'),
                       ),
+                      _buildToolButton(
+                        label: 'Seed Demo Data',
+                        icon: Icons.data_array_rounded,
+                        color: Colors.blue,
+                        onTap: () => _handleDbAction('seed'),
+                      ),
+                      _buildToolButton(
+                        label: 'Clear Database',
+                        icon: Icons.delete_sweep_rounded,
+                        color: Colors.orange,
+                        onTap: () => _handleDbAction('clear'),
+                      ),
+                      _buildToolButton(
+                        label: 'Reset Database',
+                        icon: Icons.restart_alt_rounded,
+                        color: Colors.red,
+                        onTap: () => _handleDbAction('reset'),
+                      ),
                     ],
                   ),
                 ],
@@ -541,15 +610,39 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
     );
   }
 
+  Widget _buildInfoRow(IconData icon, String label, String value) {
+    return Row(
+      children: [
+        Icon(icon, size: 20, color: Theme.of(context).colorScheme.primary),
+        const SizedBox(width: AppSpacing.md),
+        Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(
+          child: SelectableText(
+            value,
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+              fontFamily: 'monospace',
+              fontSize: 12,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildSectionTitle(String title) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.md, left: AppSpacing.xs),
+      padding: const EdgeInsets.only(
+        bottom: AppSpacing.md,
+        left: AppSpacing.xs,
+      ),
       child: Text(
         title,
         style: Theme.of(context).textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.bold,
-              color: Theme.of(context).colorScheme.primary,
-            ),
+          fontWeight: FontWeight.bold,
+          color: Theme.of(context).colorScheme.primary,
+        ),
       ),
     );
   }
@@ -569,8 +662,13 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
         style: ElevatedButton.styleFrom(
           backgroundColor: color.withValues(alpha: 0.1),
           foregroundColor: color,
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.md),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: AppSpacing.md,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.md),
+          ),
           side: BorderSide(color: color.withValues(alpha: 0.5)),
           elevation: 0,
         ),
@@ -613,14 +711,16 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
                   clipBehavior: Clip.antiAlias,
                   child: _selectedLogoBytes != null
                       ? Image.memory(_selectedLogoBytes!, fit: BoxFit.cover)
-                      : (_selectedLogoPath != null && _selectedLogoPath!.startsWith('http'))
-                          ? Image.network(_selectedLogoPath!, fit: BoxFit.cover)
-                          : (_selectedLogoPath != null && File(_selectedLogoPath!).existsSync())
-                              ? Image.file(File(_selectedLogoPath!), fit: BoxFit.cover)
-                              : Icon(
-                                  Icons.upload_file_rounded,
-                                  color: theme.colorScheme.primary,
-                                ),
+                      : (_selectedLogoPath != null &&
+                            _selectedLogoPath!.startsWith('http'))
+                      ? Image.network(_selectedLogoPath!, fit: BoxFit.cover)
+                      : (_selectedLogoPath != null &&
+                            File(_selectedLogoPath!).existsSync())
+                      ? Image.file(File(_selectedLogoPath!), fit: BoxFit.cover)
+                      : Icon(
+                          Icons.upload_file_rounded,
+                          color: theme.colorScheme.primary,
+                        ),
                 ),
                 const SizedBox(width: AppSpacing.md),
                 Expanded(
@@ -700,14 +800,16 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
                   clipBehavior: Clip.antiAlias,
                   child: _selectedStampBytes != null
                       ? Image.memory(_selectedStampBytes!, fit: BoxFit.cover)
-                      : (_selectedStampPath != null && _selectedStampPath!.startsWith('http'))
-                          ? Image.network(_selectedStampPath!, fit: BoxFit.cover)
-                          : (_selectedStampPath != null && File(_selectedStampPath!).existsSync())
-                              ? Image.file(File(_selectedStampPath!), fit: BoxFit.cover)
-                              : Icon(
-                                  Icons.approval_rounded,
-                                  color: theme.colorScheme.primary,
-                                ),
+                      : (_selectedStampPath != null &&
+                            _selectedStampPath!.startsWith('http'))
+                      ? Image.network(_selectedStampPath!, fit: BoxFit.cover)
+                      : (_selectedStampPath != null &&
+                            File(_selectedStampPath!).existsSync())
+                      ? Image.file(File(_selectedStampPath!), fit: BoxFit.cover)
+                      : Icon(
+                          Icons.approval_rounded,
+                          color: theme.colorScheme.primary,
+                        ),
                 ),
                 const SizedBox(width: AppSpacing.md),
                 Expanded(

@@ -5,10 +5,14 @@ import '../../themes/app_theme.dart';
 import '../../utils/utils.dart';
 import '../../widgets/widgets.dart';
 import '../../providers/providers.dart';
-import '../../models/models.dart';
 
 class LibraryBooksScreen extends StatefulWidget {
-  const LibraryBooksScreen({super.key});
+  final bool fromAdministrator;
+
+  const LibraryBooksScreen({
+    super.key,
+    this.fromAdministrator = false,
+  });
 
   @override
   State<LibraryBooksScreen> createState() => _LibraryBooksScreenState();
@@ -145,10 +149,11 @@ class _LibraryBooksScreenState extends State<LibraryBooksScreen>
   }
 
   void _returnBook(String issueId) async {
-    final success = await context.read<LibraryProvider>().returnBook(issueId);
+    final provider = context.read<LibraryProvider>();
+    final success = await provider.returnBook(issueId);
     if (mounted) {
       if (success) {
-        context.read<LibraryProvider>().fetchHistory();
+        provider.fetchHistory();
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Book returned successfully!')),
         );
@@ -214,7 +219,8 @@ class _LibraryBooksScreenState extends State<LibraryBooksScreen>
                   quantity: int.parse(quantityController.text),
                   // Note: In a real app, adjusting available quantity when total changes is tricky
                 );
-                await context.read<LibraryProvider>().updateBook(updatedBook);
+                final provider = context.read<LibraryProvider>();
+                await provider.updateBook(updatedBook);
                 if (mounted) Navigator.pop(context);
               }
             },
@@ -227,29 +233,33 @@ class _LibraryBooksScreenState extends State<LibraryBooksScreen>
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Padding(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      child: Column(
+    return Scaffold(
+      appBar: const CustomAppBar(title: 'Library'),
+      body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const ModuleHeader(
-            title: 'Library',
-            subtitle: 'Manage books and student issues',
+          const Padding(
+            padding: EdgeInsets.all(AppSpacing.lg),
+            child: ModuleHeader(
+              title: 'Library',
+              subtitle: 'Manage books and student issues',
+              showBackButton: false,
+            ),
           ),
-          const SizedBox(height: AppSpacing.lg),
-          TabBar(
-            controller: _tabController,
-            labelColor: AppTheme.primaryBlue,
-            unselectedLabelColor: AppTheme.secondaryGray,
-            indicatorColor: AppTheme.primaryBlue,
-            tabs: const [
-              Tab(text: 'Books'),
-              Tab(text: 'Issue Book'),
-              Tab(text: 'Issued Books'),
-              Tab(text: 'History'),
-            ],
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+            child: TabBar(
+              controller: _tabController,
+              labelColor: AppTheme.primaryBlue,
+              unselectedLabelColor: AppTheme.secondaryGray,
+              indicatorColor: AppTheme.primaryBlue,
+              tabs: const [
+                Tab(text: 'Books'),
+                Tab(text: 'Issue Book'),
+                Tab(text: 'Issued Books'),
+                Tab(text: 'History'),
+              ],
+            ),
           ),
           Expanded(
             child: TabBarView(
@@ -561,7 +571,7 @@ class _LibraryBooksScreenState extends State<LibraryBooksScreen>
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                             decoration: BoxDecoration(
-                              color: AppTheme.errorRed.withOpacity(0.1),
+                              color: AppTheme.errorRed.withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(4),
                             ),
                             child: Text(
@@ -638,7 +648,7 @@ class _LibraryBooksScreenState extends State<LibraryBooksScreen>
                     ? Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                         decoration: BoxDecoration(
-                          color: AppTheme.errorRed.withOpacity(0.1),
+                          color: AppTheme.errorRed.withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(4),
                         ),
                         child: Text(

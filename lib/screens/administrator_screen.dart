@@ -27,9 +27,6 @@ class AdministratorScreen extends StatelessWidget {
   }
 
   Widget _buildGrid(BuildContext context) {
-    final isMobile = ResponsiveSize.isMobile(context);
-    final isTablet = ResponsiveSize.isTablet(context);
-
     final List<
       ({IconData icon, String title, String description, String? route})
     >
@@ -38,25 +35,25 @@ class AdministratorScreen extends StatelessWidget {
         icon: Icons.person_add_alt_1_rounded,
         title: 'Add Teacher',
         description: 'Register new teaching faculty members.',
-        route: '/teachers',
+        route: '/teachers/add?from=administrator',
       ),
       (
         icon: Icons.person_add_rounded,
         title: 'Add Student',
         description: 'Admission form for new students.',
-        route: '/students/add',
+        route: '/students/add?from=administrator',
       ),
       (
         icon: Icons.format_list_bulleted_rounded,
         title: 'All Students',
         description: 'View, add, edit and delete student records.',
-        route: '/students',
+        route: '/students?from=administrator',
       ),
       (
         icon: Icons.class_rounded,
         title: 'Class Setup',
         description: 'Configure sections and classrooms.',
-        route: '/classes',
+        route: '/classes?from=administrator',
       ),
       (
         icon: Icons.subject_rounded,
@@ -92,25 +89,25 @@ class AdministratorScreen extends StatelessWidget {
         icon: Icons.payments_rounded,
         title: 'Add Fee',
         description: 'Create new fee records.',
-        route: '/fees/add',
+        route: '/fees/add?from=administrator',
       ),
       (
         icon: Icons.directions_bus_rounded,
         title: 'Transport',
         description: 'Manage vehicles and routes.',
-        route: '/transport',
+        route: '/transport?from=administrator',
       ),
       (
         icon: Icons.library_books_rounded,
         title: 'Library',
         description: 'Manage books and issued items.',
-        route: '/library',
+        route: '/library?from=administrator',
       ),
       (
         icon: Icons.hotel_rounded,
         title: 'Hostel',
         description: 'Manage hostels and room assignments.',
-        route: '/hostel',
+        route: '/hostel?from=administrator',
       ),
     ];
 
@@ -123,7 +120,7 @@ class AdministratorScreen extends StatelessWidget {
           description: item.description,
           onTap: () {
             if (item.route != null) {
-              context.go(item.route!);
+              context.push(item.route!);
             }
           },
         );

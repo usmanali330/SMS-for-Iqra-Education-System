@@ -57,38 +57,42 @@ class _PositionHoldersScreenState extends State<PositionHoldersScreen> {
 
     final top3 = filteredResults.take(3).toList();
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const ModuleHeader(
-            title: 'Position Holders',
-            subtitle: 'Academic ranking and toppers analysis',
-          ),
-          const SizedBox(height: AppSpacing.xl),
-          _buildRankingFilters(examProvider.exams, classProvider.classes),
-          const SizedBox(height: AppSpacing.xl),
-          if (examProvider.isLoading)
-            const Center(child: CircularProgressIndicator())
-          else if (_selectedExamId == null)
-            const EmptyState(
-              icon: Icons.filter_list,
-              title: 'Select Exam',
-              message: 'Select an exam and class to view position holders',
-            )
-          else if (filteredResults.isEmpty)
-            const EmptyState(
-              icon: Icons.emoji_events_outlined,
-              title: 'No Data',
-              message: 'No results calculated for this selection yet.',
-            )
-          else ...[
-            _buildToppersGrid(top3, studentProvider),
+    return Scaffold(
+      appBar: const CustomAppBar(title: 'Position Holders'),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const ModuleHeader(
+              title: 'Position Holders',
+              subtitle: 'Academic ranking and toppers analysis',
+              showBackButton: false,
+            ),
             const SizedBox(height: AppSpacing.xl),
-            _buildFullRankingsTable(filteredResults, studentProvider),
+            _buildRankingFilters(examProvider.exams, classProvider.classes),
+            const SizedBox(height: AppSpacing.xl),
+            if (examProvider.isLoading)
+              const Center(child: CircularProgressIndicator())
+            else if (_selectedExamId == null)
+              const EmptyState(
+                icon: Icons.filter_list,
+                title: 'Select Exam',
+                message: 'Select an exam and class to view position holders',
+              )
+            else if (filteredResults.isEmpty)
+              const EmptyState(
+                icon: Icons.emoji_events_outlined,
+                title: 'No Data',
+                message: 'No results calculated for this selection yet.',
+              )
+            else ...[
+              _buildToppersGrid(top3, studentProvider),
+              const SizedBox(height: AppSpacing.xl),
+              _buildFullRankingsTable(filteredResults, studentProvider),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

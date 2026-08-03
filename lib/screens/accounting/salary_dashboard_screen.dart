@@ -31,39 +31,43 @@ class _SalaryDashboardScreenState extends State<SalaryDashboardScreen> {
     final payouts = accounting.recentPayouts;
     final isInitialLoad = stats == null && accounting.isLoading;
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const ModuleHeader(
-            title: 'Salary Dashboard',
-            subtitle: 'Overview of staff salaries and payouts',
-          ),
-          const SizedBox(height: AppSpacing.xl),
-          if (isInitialLoad)
-            const Center(
-              child: Padding(
-                padding: EdgeInsets.all(32),
-                child: CircularProgressIndicator(),
-              ),
-            )
-          else ...[
-            if (accounting.errorMessage != null)
-              Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                child: Text(
-                  accounting.errorMessage!,
-                  style: const TextStyle(color: AppTheme.errorRed),
-                ),
-              ),
-            _buildStatsGrid(context, accounting, stats),
+    return Scaffold(
+      appBar: const CustomAppBar(title: 'Salary Dashboard'),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const ModuleHeader(
+              title: 'Salary Dashboard',
+              subtitle: 'Overview of staff salaries and payouts',
+              showBackButton: false,
+            ),
             const SizedBox(height: AppSpacing.xl),
-            const SectionTitle(title: 'Recent Payouts', padding: EdgeInsets.zero),
-            const SizedBox(height: AppSpacing.md),
-            _buildRecentPayouts(accounting, payouts),
+            if (isInitialLoad)
+              const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(32),
+                  child: CircularProgressIndicator(),
+                ),
+              )
+            else ...[
+              if (accounting.errorMessage != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                  child: Text(
+                    accounting.errorMessage!,
+                    style: const TextStyle(color: AppTheme.errorRed),
+                  ),
+                ),
+              _buildStatsGrid(context, accounting, stats),
+              const SizedBox(height: AppSpacing.xl),
+              const SectionTitle(title: 'Recent Payouts', padding: EdgeInsets.zero),
+              const SizedBox(height: AppSpacing.md),
+              _buildRecentPayouts(accounting, payouts),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

@@ -90,7 +90,14 @@ class _AddLibraryBookScreenState extends State<AddLibraryBookScreen> {
         child: Form(
           key: _formKey,
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              ModuleHeader(
+                title: widget.book == null ? 'Add Library Book' : 'Edit Library Book',
+                subtitle: 'Enter book details and quantity',
+                showBackButton: false,
+              ),
+              const SizedBox(height: AppSpacing.lg),
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(AppSpacing.lg),

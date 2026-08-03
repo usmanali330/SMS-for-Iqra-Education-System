@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import '../providers/providers.dart';
 import '../themes/app_theme.dart';
-import '../utils/utils.dart';
 
 /// Dashboard Reminder Widget
 /// 
@@ -399,7 +399,7 @@ class DashboardReminders extends StatelessWidget {
   }
 
   void _navigateToReminders(BuildContext context) {
-    Navigator.pushNamed(context, '/reminders');
+    context.push('/reminder');
   }
 }
 

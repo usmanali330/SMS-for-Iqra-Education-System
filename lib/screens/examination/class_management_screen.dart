@@ -18,25 +18,29 @@ class _ClassManagementScreenState extends State<ClassManagementScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ModuleHeader(
-            title: 'Class Management',
-            subtitle: 'Configure classes, sections, and class teachers',
-            actions: [
-              PrimaryButton(
-                label: 'Add Class',
-                onPressed: () {},
-                icon: Icons.add,
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.xl),
-          _buildClassesTable(),
-        ],
+    return Scaffold(
+      appBar: const CustomAppBar(title: 'Class Management'),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ModuleHeader(
+              title: 'Class Management',
+              subtitle: 'Configure classes, sections, and class teachers',
+              showBackButton: false,
+              actions: [
+                PrimaryButton(
+                  label: 'Add Class',
+                  onPressed: () {},
+                  icon: Icons.add,
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.xl),
+            _buildClassesTable(),
+          ],
+        ),
       ),
     );
   }

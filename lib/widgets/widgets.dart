@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:flutter/services.dart';
 import '../themes/app_theme.dart';
 
 // Export new widgets
@@ -11,11 +13,7 @@ class LoadingWidget extends StatelessWidget {
   final double size;
   final Color? color;
 
-  const LoadingWidget({
-    this.size = 40.0,
-    this.color,
-    super.key,
-  });
+  const LoadingWidget({this.size = 40.0, this.color, super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -55,9 +53,9 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
       title: Text(
         title,
         style: Theme.of(context).textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.5,
-            ),
+          fontWeight: FontWeight.w800,
+          letterSpacing: -0.5,
+        ),
       ),
       leading: showBackButton
           ? Padding(
@@ -65,10 +63,23 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
               child: Center(
                 child: IconButton(
                   icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18),
-                  onPressed: onBackPressed ?? () => Navigator.of(context).pop(),
+                  onPressed:
+                      onBackPressed ??
+                      () {
+                        final navigator = Navigator.of(context);
+                        if (navigator.canPop()) {
+                          navigator.pop();
+                        } else {
+                          context.go('/');
+                        }
+                      },
                   style: IconButton.styleFrom(
-                    backgroundColor: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.05),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    backgroundColor: Theme.of(
+                      context,
+                    ).colorScheme.onSurface.withValues(alpha: 0.05),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
                   ),
                 ),
               ),
@@ -192,9 +203,11 @@ class PrimaryButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool isGradient = color == null;
+    final double? resolvedWidth =
+        width != null && width!.isFinite ? width : null;
 
     return Container(
-      width: width,
+      width: resolvedWidth,
       height: height,
       decoration: BoxDecoration(
         gradient: isGradient ? AppTheme.primaryGradient : null,
@@ -215,8 +228,12 @@ class PrimaryButton extends StatelessWidget {
         style: ElevatedButton.styleFrom(
           backgroundColor: Colors.transparent,
           shadowColor: Colors.transparent,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          padding: const EdgeInsets.symmetric(horizontal: 24),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+          padding: EdgeInsets.symmetric(
+            horizontal: resolvedWidth != null && resolvedWidth <= 120 ? 10 : 20,
+          ),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -233,15 +250,21 @@ class PrimaryButton extends StatelessWidget {
               )
             else ...[
               if (icon != null) ...[
-                Icon(icon, color: Colors.white, size: 20),
-                const SizedBox(width: 10),
+                Icon(icon, color: Colors.white, size: 18),
+                const SizedBox(width: 6),
               ],
-              Text(
-                label,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 15,
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  softWrap: false,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 15,
+                  ),
                 ),
               ),
             ],
@@ -274,6 +297,8 @@ class CustomTextField extends StatefulWidget {
   final bool enabled;
   final bool readOnly;
   final VoidCallback? onTap;
+  final List<TextInputFormatter>? inputFormatters;
+  final FocusNode? focusNode;
 
   const CustomTextField({
     this.label,
@@ -293,6 +318,8 @@ class CustomTextField extends StatefulWidget {
     this.enabled = true,
     this.readOnly = false,
     this.onTap,
+    this.inputFormatters,
+    this.focusNode,
     super.key,
   });
 
@@ -323,7 +350,9 @@ class _CustomTextFieldState extends State<CustomTextField> {
                 TextSpan(
                   text: widget.label!,
                   style: theme.textTheme.titleMedium?.copyWith(
-                    color: _isFocused ? AppTheme.primaryBlue : AppTheme.textSecondary,
+                    color: _isFocused
+                        ? AppTheme.primaryBlue
+                        : AppTheme.textSecondary,
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
                   ),
@@ -331,7 +360,10 @@ class _CustomTextFieldState extends State<CustomTextField> {
                 if (widget.required)
                   const TextSpan(
                     text: ' *',
-                    style: TextStyle(color: AppTheme.errorRed, fontWeight: FontWeight.bold),
+                    style: TextStyle(
+                      color: AppTheme.errorRed,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
               ],
             ),
@@ -341,6 +373,7 @@ class _CustomTextFieldState extends State<CustomTextField> {
         Focus(
           onFocusChange: (hasFocus) => setState(() => _isFocused = hasFocus),
           child: TextFormField(
+            focusNode: widget.focusNode,
             controller: widget.controller,
             keyboardType: widget.keyboardType,
             maxLines: widget.obscureText ? 1 : widget.maxLines,
@@ -349,19 +382,33 @@ class _CustomTextFieldState extends State<CustomTextField> {
             validator: widget.validator,
             onChanged: widget.onChanged,
             onFieldSubmitted: widget.onSubmitted,
+            inputFormatters: widget.inputFormatters,
             enabled: widget.enabled,
             readOnly: widget.readOnly,
             onTap: widget.onTap,
             style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
             decoration: InputDecoration(
               hintText: widget.hint,
-              hintStyle: TextStyle(color: AppTheme.textMuted.withValues(alpha: 0.6), fontSize: 14),
+              hintStyle: TextStyle(
+                color: AppTheme.textMuted.withValues(alpha: 0.6),
+                fontSize: 14,
+              ),
               prefixIcon: widget.prefixIcon != null
-                  ? Icon(widget.prefixIcon, size: 20, color: _isFocused ? AppTheme.primaryBlue : AppTheme.textMuted)
+                  ? Icon(
+                      widget.prefixIcon,
+                      size: 20,
+                      color: _isFocused
+                          ? AppTheme.primaryBlue
+                          : AppTheme.textMuted,
+                    )
                   : null,
               suffixIcon: widget.suffixIcon != null
                   ? IconButton(
-                      icon: Icon(widget.suffixIcon, size: 20, color: AppTheme.textMuted),
+                      icon: Icon(
+                        widget.suffixIcon,
+                        size: 20,
+                        color: AppTheme.textMuted,
+                      ),
                       onPressed: widget.onSuffixIconPressed,
                     )
                   : (widget.obscureText
@@ -377,7 +424,9 @@ class _CustomTextFieldState extends State<CustomTextField> {
                                 setState(() => _obscureText = !_obscureText),
                           )
                         : null),
-              fillColor: widget.enabled ? theme.colorScheme.surface : theme.colorScheme.onSurface.withValues(alpha: 0.03),
+              fillColor: widget.enabled
+                  ? theme.colorScheme.surface
+                  : theme.colorScheme.onSurface.withValues(alpha: 0.03),
             ),
           ),
         ),
@@ -428,7 +477,10 @@ class CustomDatePicker extends StatelessWidget {
                 if (required)
                   const TextSpan(
                     text: ' *',
-                    style: TextStyle(color: AppTheme.errorRed, fontWeight: FontWeight.bold),
+                    style: TextStyle(
+                      color: AppTheme.errorRed,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
               ],
             ),
@@ -445,9 +497,11 @@ class CustomDatePicker extends StatelessWidget {
               builder: (context, child) {
                 return Theme(
                   data: theme.copyWith(
-                    colorScheme: isDark 
-                      ? theme.colorScheme 
-                      : theme.colorScheme.copyWith(primary: AppTheme.primaryBlue),
+                    colorScheme: isDark
+                        ? theme.colorScheme
+                        : theme.colorScheme.copyWith(
+                            primary: AppTheme.primaryBlue,
+                          ),
                   ),
                   child: child!,
                 );
@@ -477,8 +531,8 @@ class CustomDatePicker extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
-                    color: selectedDate == null 
-                        ? AppTheme.textMuted 
+                    color: selectedDate == null
+                        ? AppTheme.textMuted
                         : Theme.of(context).textTheme.bodyLarge?.color,
                   ),
                 ),
@@ -508,31 +562,37 @@ class AdaptiveFormGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final bool isMobile = constraints.maxWidth < 600;
-        
+        final maxWidth = constraints.maxWidth.isFinite
+            ? constraints.maxWidth
+            : MediaQuery.of(context).size.width;
+        final bool isMobile = maxWidth < 600;
+
         if (isMobile) {
           return Column(
             children: children
-                .map((child) => Padding(
-                      padding: EdgeInsets.only(bottom: spacing),
-                      child: child,
-                    ))
+                .map(
+                  (child) => Padding(
+                    padding: EdgeInsets.only(bottom: spacing),
+                    child: child,
+                  ),
+                )
                 .toList(),
           );
         }
 
-        final double itemWidth = (constraints.maxWidth - (spacing * (crossAxisCount - 1))) / crossAxisCount;
-        
+        final safeCrossAxisCount = crossAxisCount.clamp(1, children.length);
+        final double availableWidth =
+            maxWidth - (spacing * (safeCrossAxisCount - 1));
+        final double itemWidth =
+            (availableWidth / safeCrossAxisCount).clamp(180.0, maxWidth);
+
         List<Widget> rows = [];
-        for (var i = 0; i < children.length; i += crossAxisCount) {
+        for (var i = 0; i < children.length; i += safeCrossAxisCount) {
           List<Widget> rowChildren = [];
-          for (var j = 0; j < crossAxisCount && i + j < children.length; j++) {
-            rowChildren.add(
-              SizedBox(
-                width: itemWidth,
-                child: children[i + j],
-              ),
-            );
+          for (var j = 0;
+              j < safeCrossAxisCount && i + j < children.length;
+              j++) {
+            rowChildren.add(SizedBox(width: itemWidth, child: children[i + j]));
           }
           rows.add(
             Padding(
@@ -576,6 +636,18 @@ class CustomDropdown<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final uniqueItems = <T>[];
+    for (final item in items) {
+      if (item != null && !uniqueItems.contains(item)) {
+        uniqueItems.add(item);
+      }
+    }
+
+    final selectedMatches =
+        value == null ? 0 : uniqueItems.where((item) => item == value).length;
+    final T? safeValue = selectedMatches == 1 ? value : null;
+    final bool hasItems = uniqueItems.isNotEmpty;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -588,15 +660,18 @@ class CustomDropdown<T> extends StatelessWidget {
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
-                    color: Theme.of(context).brightness == Brightness.dark 
-                        ? AppTheme.textSecondary 
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? AppTheme.textSecondary
                         : AppTheme.textSecondary,
                   ),
                 ),
                 if (required)
                   const TextSpan(
                     text: ' *',
-                    style: TextStyle(color: AppTheme.errorRed, fontWeight: FontWeight.bold),
+                    style: TextStyle(
+                      color: AppTheme.errorRed,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
               ],
             ),
@@ -604,26 +679,40 @@ class CustomDropdown<T> extends StatelessWidget {
           const SizedBox(height: 10),
         ],
         DropdownButtonFormField<T>(
-          value: value,
-          items: items
+          key: ValueKey<Object?>(
+            '$label|$safeValue|${uniqueItems.map((item) => item.hashCode).join(",")}',
+          ),
+          initialValue: safeValue,
+          items: uniqueItems
               .map(
                 (item) => DropdownMenuItem<T>(
                   value: item,
-                  child: Text(itemLabelBuilder(item)),
+                  child: Text(
+                    itemLabelBuilder(item),
+                    overflow: TextOverflow.ellipsis,
+                    maxLines: 1,
+                  ),
                 ),
               )
               .toList(),
-          onChanged: onChanged,
+          onChanged: hasItems ? onChanged : null,
           validator: validator,
+          isExpanded: true,
           style: TextStyle(
-            fontSize: 15, 
-            fontWeight: FontWeight.w600, 
-            color: Theme.of(context).textTheme.bodyLarge?.color
+            fontSize: 15,
+            fontWeight: FontWeight.w600,
+            color: Theme.of(context).textTheme.bodyLarge?.color,
           ),
-          icon: const Icon(Icons.keyboard_arrow_down_rounded, color: AppTheme.textMuted),
+          icon: const Icon(
+            Icons.keyboard_arrow_down_rounded,
+            color: AppTheme.textMuted,
+          ),
           decoration: InputDecoration(
             hintText: hint,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 16,
+            ),
           ),
           dropdownColor: Theme.of(context).colorScheme.surface,
           borderRadius: BorderRadius.circular(12),
@@ -652,99 +741,65 @@ class ModuleGridItem extends StatefulWidget {
   State<ModuleGridItem> createState() => _ModuleGridItemState();
 }
 
-class _ModuleGridItemState extends State<ModuleGridItem> with SingleTickerProviderStateMixin {
-  bool _isHovered = false;
-  late AnimationController _controller;
-  late Animation<double> _scaleAnimation;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(vsync: this, duration: const Duration(milliseconds: 200));
-    _scaleAnimation = Tween<double>(begin: 1.0, end: 1.03).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic),
-    );
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
+class _ModuleGridItemState extends State<ModuleGridItem> {
   @override
   Widget build(BuildContext context) {
-    return MouseRegion(
-      onEnter: (_) {
-        setState(() => _isHovered = true);
-        _controller.forward();
-      },
-      onExit: (_) {
-        setState(() => _isHovered = false);
-        _controller.reverse();
-      },
-      child: ScaleTransition(
-        scale: _scaleAnimation,
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            boxShadow: _isHovered ? AppTheme.hoverShadow : [],
-          ),
-          child: Card(
-            elevation: 0,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(18),
-              side: BorderSide(
-                color: _isHovered ? AppTheme.primaryBlue.withValues(alpha: 0.5) : Theme.of(context).dividerColor,
-                width: _isHovered ? 2 : 1,
-              ),
-            ),
-            child: InkWell(
-              onTap: widget.onTap,
-              borderRadius: BorderRadius.circular(18),
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: _isHovered ? AppTheme.primaryBlue : AppTheme.primaryBlue.withValues(alpha: 0.08),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Icon(
-                        widget.icon,
-                        color: _isHovered ? Colors.white : AppTheme.primaryBlue,
-                        size: 24,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      widget.title,
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.3,
-                          ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      widget.description,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            fontSize: 12,
-                            height: 1.3,
-                            fontWeight: FontWeight.w500,
-                          ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 132),
+      child: Card(
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: BorderSide(color: Theme.of(context).dividerColor),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: widget.onTap,
+          borderRadius: BorderRadius.circular(18),
+          hoverColor: AppTheme.primaryBlue.withValues(alpha: 0.04),
+          focusColor: AppTheme.primaryBlue.withValues(alpha: 0.06),
+          splashColor: AppTheme.primaryBlue.withValues(alpha: 0.08),
+          child: Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: AppTheme.primaryBlue.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(
+                    widget.icon,
+                    color: AppTheme.primaryBlue,
+                    size: 24,
+                  ),
                 ),
-              ),
+                const SizedBox(height: 12),
+                Text(
+                  widget.title,
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.3,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  widget.description,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    fontSize: 12,
+                    height: 1.3,
+                    fontWeight: FontWeight.w500,
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
             ),
           ),
         ),
@@ -773,14 +828,20 @@ class ModuleHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool isMobile = MediaQuery.of(context).size.width < 600;
-    final bool isTablet = MediaQuery.of(context).size.width >= 600 && 
-                          MediaQuery.of(context).size.width < 1024;
+    final bool isTablet =
+        MediaQuery.of(context).size.width >= 600 &&
+        MediaQuery.of(context).size.width < 1024;
     final theme = Theme.of(context);
 
     return Container(
       padding: EdgeInsets.only(bottom: isMobile ? 20 : 28),
       decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: theme.dividerColor.withValues(alpha: 0.5), width: 1)),
+        border: Border(
+          bottom: BorderSide(
+            color: theme.dividerColor.withValues(alpha: 0.5),
+            width: 1,
+          ),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -791,11 +852,27 @@ class ModuleHeader extends StatelessWidget {
               if (showBackButton) ...[
                 Center(
                   child: IconButton(
-                    onPressed: onBackTap ?? () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18),
+                    onPressed:
+                        onBackTap ??
+                        () {
+                          final navigator = Navigator.of(context);
+                          if (navigator.canPop()) {
+                            navigator.pop();
+                          } else {
+                            context.go('/');
+                          }
+                        },
+                    icon: const Icon(
+                      Icons.arrow_back_ios_new_rounded,
+                      size: 18,
+                    ),
                     style: IconButton.styleFrom(
-                      backgroundColor: theme.colorScheme.onSurface.withValues(alpha: 0.05),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      backgroundColor: theme.colorScheme.onSurface.withValues(
+                        alpha: 0.05,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
                     ),
                   ),
                 ),
@@ -832,11 +909,7 @@ class ModuleHeader extends StatelessWidget {
           ),
           if (isMobile && actions != null) ...[
             const SizedBox(height: 16),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: actions!,
-            ),
+            Wrap(spacing: 8, runSpacing: 8, children: actions!),
           ],
         ],
       ),
@@ -851,8 +924,8 @@ class DataTableHeader extends StatelessWidget {
   final bool showActions;
 
   const DataTableHeader({
-    required this.columns, 
-    this.columnWidths, 
+    required this.columns,
+    this.columnWidths,
     this.showActions = false,
     super.key,
   });
@@ -860,63 +933,70 @@ class DataTableHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isMobile = MediaQuery.of(context).size.width < 600;
-    final isTablet = MediaQuery.of(context).size.width >= 600 && 
-                     MediaQuery.of(context).size.width < 1024;
-    
+    final isTablet =
+        MediaQuery.of(context).size.width >= 600 &&
+        MediaQuery.of(context).size.width < 1024;
+
     return Container(
       padding: EdgeInsets.symmetric(
-        horizontal: isMobile ? 12 : 24, 
-        vertical: isMobile ? 12 : 16
+        horizontal: isMobile ? 12 : 24,
+        vertical: isMobile ? 12 : 16,
       ),
       decoration: BoxDecoration(
-        color: Theme.of(context).brightness == Brightness.dark 
+        color: Theme.of(context).brightness == Brightness.dark
             ? Theme.of(context).colorScheme.surface.withValues(alpha: 0.5)
             : const Color(0xFFF8FAFC),
-        border: Border(bottom: BorderSide(color: Theme.of(context).dividerColor)),
+        border: Border(
+          bottom: BorderSide(color: Theme.of(context).dividerColor),
+        ),
       ),
-      child: isMobile 
-        ? Wrap(
-            spacing: 8,
-            runSpacing: 4,
-            children: columns.asMap().entries.map((entry) {
-              final col = entry.value;
-              return Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: AppTheme.primaryBlue.withValues(alpha: 0.05),
-                  borderRadius: BorderRadius.circular(4),
-                ),
-                child: Text(
-                  col.toUpperCase(),
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    letterSpacing: 0.5,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 10,
+      child: isMobile
+          ? Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: columns.asMap().entries.map((entry) {
+                final col = entry.value;
+                return Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
                   ),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              );
-            }).toList(),
-          )
-        : Row(
-            children: columns.asMap().entries.map((entry) {
-              final col = entry.value;
-              final width = columnWidths != null && entry.key < columnWidths!.length 
-                  ? columnWidths![entry.key] 
-                  : (isTablet ? 120.0 : 150.0);
-              return SizedBox(
-                width: width,
-                child: Text(
-                  col.toUpperCase(),
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    letterSpacing: 1,
-                    fontWeight: FontWeight.w800,
+                  decoration: BoxDecoration(
+                    color: AppTheme.primaryBlue.withValues(alpha: 0.05),
+                    borderRadius: BorderRadius.circular(4),
                   ),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              );
-            }).toList(),
-          ),
+                  child: Text(
+                    col.toUpperCase(),
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      letterSpacing: 0.5,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 10,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                );
+              }).toList(),
+            )
+          : Row(
+              children: columns.asMap().entries.map((entry) {
+                final col = entry.value;
+                final width =
+                    columnWidths != null && entry.key < columnWidths!.length
+                    ? columnWidths![entry.key]
+                    : (isTablet ? 120.0 : 150.0);
+                return SizedBox(
+                  width: width,
+                  child: Text(
+                    col.toUpperCase(),
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      letterSpacing: 1,
+                      fontWeight: FontWeight.w800,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                );
+              }).toList(),
+            ),
     );
   }
 }
@@ -951,7 +1031,11 @@ class DataTableRow extends StatelessWidget {
     if (onMarkPaid != null) {
       buttons.add(
         IconButton(
-          icon: const Icon(Icons.check_circle_outline, size: 18, color: AppTheme.success),
+          icon: const Icon(
+            Icons.check_circle_outline,
+            size: 18,
+            color: AppTheme.success,
+          ),
           tooltip: 'Mark as paid',
           onPressed: onMarkPaid,
           padding: EdgeInsets.zero,
@@ -962,7 +1046,11 @@ class DataTableRow extends StatelessWidget {
     if (onEdit != null) {
       buttons.add(
         IconButton(
-          icon: const Icon(Icons.edit_outlined, size: 18, color: AppTheme.primaryBlue),
+          icon: const Icon(
+            Icons.edit_outlined,
+            size: 18,
+            color: AppTheme.primaryBlue,
+          ),
           tooltip: 'Edit',
           onPressed: onEdit,
           padding: EdgeInsets.zero,
@@ -973,7 +1061,11 @@ class DataTableRow extends StatelessWidget {
     if (onDelete != null) {
       buttons.add(
         IconButton(
-          icon: const Icon(Icons.delete_outline, size: 18, color: AppTheme.danger),
+          icon: const Icon(
+            Icons.delete_outline,
+            size: 18,
+            color: AppTheme.danger,
+          ),
           tooltip: 'Delete',
           onPressed: onDelete,
           padding: EdgeInsets.zero,
@@ -987,91 +1079,108 @@ class DataTableRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isMobile = MediaQuery.of(context).size.width < 600;
-    final isTablet = MediaQuery.of(context).size.width >= 600 && 
-                     MediaQuery.of(context).size.width < 1024;
-    
+    final isTablet =
+        MediaQuery.of(context).size.width >= 600 &&
+        MediaQuery.of(context).size.width < 1024;
+
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    
+
     return InkWell(
       onTap: onTap,
       child: Container(
         padding: EdgeInsets.symmetric(
-          horizontal: isMobile ? 12 : 24, 
-          vertical: isMobile ? 12 : 20
+          horizontal: isMobile ? 12 : 24,
+          vertical: isMobile ? 12 : 20,
         ),
         decoration: BoxDecoration(
-          color: backgroundColor ?? (isEven 
-              ? (isDark ? theme.colorScheme.surface.withValues(alpha: 0.3) : const Color(0xFFFDFDFD)) 
-              : (isDark ? theme.colorScheme.surface : Colors.white)),
-          border: Border(bottom: BorderSide(color: theme.dividerColor.withValues(alpha: 0.5))),
+          color:
+              backgroundColor ??
+              (isEven
+                  ? (isDark
+                        ? theme.colorScheme.surface.withValues(alpha: 0.3)
+                        : const Color(0xFFFDFDFD))
+                  : (isDark ? theme.colorScheme.surface : Colors.white)),
+          border: Border(
+            bottom: BorderSide(
+              color: theme.dividerColor.withValues(alpha: 0.5),
+            ),
+          ),
         ),
         child: isMobile
-          ? Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: values.asMap().entries.map((entry) {
-                final index = entry.key;
-                final val = entry.value;
-                
-                Widget child = Text(
-                  val,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: Theme.of(context).textTheme.bodyLarge?.color,
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                  maxLines: 2,
-                );
-                
-                if (_actionButtons().isNotEmpty && index == values.length - 1) {
-                  final actionButtons = _actionButtons();
-                  child = Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Flexible(child: child),
-                      const SizedBox(width: 4),
-                      ...actionButtons,
-                    ],
+            ? Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: values.asMap().entries.map((entry) {
+                  final index = entry.key;
+                  final val = entry.value;
+
+                  Widget child = Text(
+                    val,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: Theme.of(context).textTheme.bodyLarge?.color,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                    maxLines: 2,
                   );
-                }
-                
-                return Expanded(
-                  child: child,
-                );
-              }).toList(),
-            )
-          : Row(
-              children: values.asMap().entries.map((entry) {
-                final index = entry.key;
-                final val = entry.value;
-                final width = columnWidths != null && index < columnWidths!.length 
-                    ? columnWidths![index] 
-                    : (isTablet ? 120.0 : 150.0);
-                Widget child = Text(
-                  val,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: Theme.of(context).textTheme.bodyLarge?.color,
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                );
-                
-                if (_actionButtons().isNotEmpty && index == values.length - 1) {
-                  child = Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Flexible(child: child),
-                      ..._actionButtons(),
-                    ],
+
+                  if (_actionButtons().isNotEmpty &&
+                      index == values.length - 1) {
+                    final actionButtons = _actionButtons();
+                    child = Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Flexible(child: child),
+                        const SizedBox(width: 4),
+                        ...actionButtons,
+                      ],
+                    );
+                  }
+
+                  final mobileCellWidth =
+                      (MediaQuery.of(context).size.width - 72)
+                          .clamp(140.0, double.infinity)
+                          .toDouble();
+                  return SizedBox(
+                    width: mobileCellWidth,
+                    child: child,
                   );
-                }
-                
-                return SizedBox(width: width, child: child);
-              }).toList(),
-            ),
+                }).toList(),
+              )
+            : Row(
+                children: values.asMap().entries.map((entry) {
+                  final index = entry.key;
+                  final val = entry.value;
+                  final width =
+                      columnWidths != null && index < columnWidths!.length
+                      ? columnWidths![index]
+                      : (isTablet ? 120.0 : 150.0);
+                  Widget child = Text(
+                    val,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: Theme.of(context).textTheme.bodyLarge?.color,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  );
+
+                  if (_actionButtons().isNotEmpty &&
+                      index == values.length - 1) {
+                    child = Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Flexible(child: child),
+                        ..._actionButtons(),
+                      ],
+                    );
+                  }
+
+                  return SizedBox(width: width, child: child);
+                }).toList(),
+              ),
       ),
     );
   }
@@ -1110,21 +1219,29 @@ class EmptyState extends StatelessWidget {
                 color: AppTheme.primaryBlue.withValues(alpha: 0.05),
                 shape: BoxShape.circle,
               ),
-              child: Icon(icon, size: 64, color: AppTheme.primaryBlue.withValues(alpha: 0.5)),
+              child: Icon(
+                icon,
+                size: 64,
+                color: AppTheme.primaryBlue.withValues(alpha: 0.5),
+              ),
             ),
             const SizedBox(height: 24),
             Text(
               title,
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -0.5),
+              style: const TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.5,
+              ),
             ),
             const SizedBox(height: 8),
             Text(
               message,
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: Theme.of(context).textTheme.bodyMedium?.color, 
-                height: 1.5, 
-                fontWeight: FontWeight.w500
+                color: Theme.of(context).textTheme.bodyMedium?.color,
+                height: 1.5,
+                fontWeight: FontWeight.w500,
               ),
             ),
             if (buttonLabel != null && onButtonPressed != null) ...[
@@ -1137,11 +1254,7 @@ class EmptyState extends StatelessWidget {
             ],
             if (onRetry != null) ...[
               const SizedBox(height: 24),
-              PrimaryButton(
-                label: 'Go Back',
-                onPressed: onRetry!,
-                width: 200,
-              ),
+              PrimaryButton(label: 'Go Back', onPressed: onRetry!, width: 200),
             ],
           ],
         ),
@@ -1172,95 +1285,109 @@ class SectionTitle extends StatelessWidget {
         children: [
           Text(
             title,
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.w800,
-            ),
+            style: Theme.of(
+              context,
+            ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
           ),
-          if (trailing != null) trailing!,
+          ?trailing,
         ],
       ),
     );
   }
 }
 
-// Info Card Widget (Premium Enterprise Redesign)
-class InfoCard extends StatelessWidget {
+// InfoCard Widget (Premium Enterprise Redesign)
+class InfoCard extends StatefulWidget {
   final String label;
   final String value;
   final IconData? icon;
   final Color? color;
+  final VoidCallback? onTap;
 
   const InfoCard({
     required this.label,
     required this.value,
     this.icon,
     this.color,
+    this.onTap,
     super.key,
   });
 
   @override
+  State<InfoCard> createState() => _InfoCardState();
+}
+
+class _InfoCardState extends State<InfoCard> {
+  @override
   Widget build(BuildContext context) {
-    final themeColor = color ?? AppTheme.primaryBlue;
+    final themeColor = widget.color ?? AppTheme.primaryBlue;
     final isMobile = MediaQuery.of(context).size.width < 600;
 
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 96),
       child: Card(
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
           side: BorderSide(color: Theme.of(context).dividerColor),
         ),
-        child: Padding(
-          padding: EdgeInsets.all(isMobile ? 16 : 24),
-          child: Row(
-            children: [
-              if (icon != null) ...[
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: themeColor.withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(12),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: widget.onTap,
+          borderRadius: BorderRadius.circular(16),
+          hoverColor: themeColor.withValues(alpha: 0.04),
+          focusColor: themeColor.withValues(alpha: 0.06),
+          splashColor: themeColor.withValues(alpha: 0.08),
+          child: Padding(
+            padding: EdgeInsets.all(isMobile ? 16 : 24),
+            child: Row(
+              children: [
+                if (widget.icon != null) ...[
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: themeColor.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(widget.icon, size: 24, color: themeColor),
                   ),
-                  child: Icon(icon, size: 24, color: themeColor),
+                  const SizedBox(width: 20),
+                ],
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        widget.label.toUpperCase(),
+                        style: Theme.of(context).textTheme.labelSmall
+                            ?.copyWith(
+                              letterSpacing: 0.5,
+                              fontWeight: FontWeight.w800,
+                            ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        widget.value,
+                        style: Theme.of(context).textTheme.headlineSmall
+                            ?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.5,
+                              fontSize: isMobile ? 18 : null,
+                            ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
                 ),
-                const SizedBox(width: 20),
+                if (widget.onTap != null)
+                  Icon(
+                    Icons.arrow_forward_ios_rounded,
+                    size: 14,
+                    color: AppTheme.textMuted.withValues(alpha: 0.5),
+                  ),
               ],
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      label.toUpperCase(),
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        letterSpacing: 0.5,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      value,
-                      style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.5,
-                        fontSize: isMobile ? 18 : null,
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),

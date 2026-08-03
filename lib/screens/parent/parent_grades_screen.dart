@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 import '../../themes/app_colors.dart';
 import '../../utils/utils.dart';
 import '../../providers/providers.dart';
-import '../../models/models.dart';
 import '../../widgets/widgets.dart';
 
 class ParentGradesScreen extends StatelessWidget {

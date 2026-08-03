@@ -31,8 +31,8 @@ class TeacherDashboardScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final teacherProvider = context.watch<TeacherPortalProvider>();
     final timetableProvider = context.watch<TimetableProvider>();
-    final classProvider = context.watch<ClassProvider>(); // Rebuild on class data
-    final subjectProvider = context.watch<SubjectProvider>(); // Rebuild on subject data
+    context.watch<ClassProvider>(); // Rebuild on class data
+    context.watch<SubjectProvider>(); // Rebuild on subject data
     final isMobile = ResponsiveSize.isMobile(context);
     final isTablet = ResponsiveSize.isTablet(context);
 
@@ -376,33 +376,30 @@ class _QuickActionCard extends StatefulWidget {
 }
 
 class _QuickActionCardState extends State<_QuickActionCard> {
-  bool _isHovered = false;
-
   @override
   Widget build(BuildContext context) {
-    return MouseRegion(
-      onEnter: (_) => setState(() => _isHovered = true),
-      onExit: (_) => setState(() => _isHovered = false),
-      child: GestureDetector(
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 120),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(16),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
         onTap: widget.onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
+          hoverColor: Colors.white.withValues(alpha: 0.08),
+          splashColor: Colors.white.withValues(alpha: 0.12),
+          child: Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
             gradient: widget.gradient,
             borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: _isHovered ? 0.3 : 0.15),
-                blurRadius: _isHovered ? 20 : 12,
-                offset: Offset(0, _isHovered ? 8 : 4),
+                  color: Colors.black.withValues(alpha: 0.15),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
               ),
             ],
-          ),
-          transform: Matrix4.diagonal3Values(
-            _isHovered ? 1.05 : 1.0,
-            _isHovered ? 1.05 : 1.0,
-            1.0,
           ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -423,6 +420,7 @@ class _QuickActionCardState extends State<_QuickActionCard> {
             ],
           ),
         ),
+      ),
       ),
     );
   }

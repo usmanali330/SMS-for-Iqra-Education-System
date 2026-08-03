@@ -1,4 +1,5 @@
-import 'dart:math';
+﻿import 'dart:math';
+import 'package:flutter/foundation.dart';
 import 'package:sqflite/sqflite.dart';
 import 'database_constants.dart';
 
@@ -6,7 +7,7 @@ class DatabaseSeeder {
   static final Random _random = Random();
 
   static Future<void> seed(Database db) async {
-    print("Starting database seeding...");
+    debugPrint("Starting database seeding...");
     
     await _seedUsers(db);
     final teacherIds = await _seedTeachers(db);
@@ -27,7 +28,7 @@ class DatabaseSeeder {
     await _seedEvents(db);
     await _seedSettings(db);
 
-    print("Database seeding completed successfully!");
+    debugPrint("Database seeding completed successfully!");
   }
 
   static Future<void> _seedUsers(Database db) async {
@@ -383,7 +384,6 @@ class DatabaseSeeder {
   }
 
   static Future<void> _seedFees(Database db, List<int> studentIds) async {
-    final types = ['Monthly Tuition Fee', 'Examination Fee', 'Sports Fee', 'Library Fee'];
     final months = ['July', 'August', 'September', 'October', 'November', 'December'];
 
     for (var studentId in studentIds) {

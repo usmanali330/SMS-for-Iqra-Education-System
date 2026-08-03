@@ -11,7 +11,12 @@ import '../../widgets/pagination_footer.dart';
 import '../../widgets/widgets.dart';
 
 class ClassManagementScreen extends StatefulWidget {
-  const ClassManagementScreen({super.key});
+  final bool fromAdministrator;
+
+  const ClassManagementScreen({
+    super.key,
+    this.fromAdministrator = false,
+  });
 
   @override
   State<ClassManagementScreen> createState() => _ClassManagementScreenState();
@@ -80,15 +85,22 @@ class _ClassManagementScreenState extends State<ClassManagementScreen> {
     final provider = context.watch<ClassProvider>();
     final classes = provider.classes;
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ModuleHeader(
-            title: 'Classes',
-            subtitle: '${provider.loadedClasses} of ${provider.totalClasses} classes configured',
-          ),
+    return Scaffold(
+      appBar: CustomAppBar(
+        title: 'Class Management',
+        onBackPressed:
+            widget.fromAdministrator ? () => context.go('/administrator') : null,
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ModuleHeader(
+              title: 'Classes',
+              subtitle: '${provider.loadedClasses} of ${provider.totalClasses} classes configured',
+              showBackButton: false,
+            ),
           const SizedBox(height: AppSpacing.lg),
           Card(
             child: Padding(
@@ -108,7 +120,11 @@ class _ClassManagementScreenState extends State<ClassManagementScreen> {
                   PrimaryButton(
                     label: 'Add Class',
                     icon: Icons.add,
-                    onPressed: () => context.go('/classes/add'),
+                    onPressed: () => context.go(
+                      widget.fromAdministrator
+                          ? '/classes/add?from=administrator'
+                          : '/classes/add',
+                    ),
                   ),
                   OutlinedButton.icon(
                     onPressed: _fetchClasses,
@@ -134,6 +150,7 @@ class _ClassManagementScreenState extends State<ClassManagementScreen> {
             ),
           ],
         ],
+      ),
       ),
     );
   }
@@ -169,7 +186,11 @@ class _ClassManagementScreenState extends State<ClassManagementScreen> {
                   ],
                   columnWidths: widths,
                   showActions: true,
-                  onEdit: () => context.go('/classes/edit/${c.id}'),
+                  onEdit: () => context.go(
+                    widget.fromAdministrator
+                        ? '/classes/edit/${c.id}?from=administrator'
+                        : '/classes/edit/${c.id}',
+                  ),
                   onDelete: () => _delete(c),
                 );
               }),

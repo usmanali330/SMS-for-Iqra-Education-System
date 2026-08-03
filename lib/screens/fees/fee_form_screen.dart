@@ -10,7 +10,13 @@ import '../../widgets/widgets.dart';
 
 class FeeFormScreen extends StatefulWidget {
   final int? feeId;
-  const FeeFormScreen({super.key, this.feeId});
+  final bool fromAdministrator;
+
+  const FeeFormScreen({
+    super.key,
+    this.feeId,
+    this.fromAdministrator = false,
+  });
   bool get isEdit => feeId != null;
 
   @override
@@ -19,6 +25,7 @@ class FeeFormScreen extends StatefulWidget {
 
 class _FeeFormScreenState extends State<FeeFormScreen> {
   final _formKey = GlobalKey<FormState>();
+  String get _returnRoute => widget.fromAdministrator ? '/administrator' : '/fees';
   final _amountController = TextEditingController();
   final _feeTypes = ['Tuition Fee', 'Admission Fee', 'Examination Fee', 'Transport Fee', 'Library Fee', 'Other'];
   int? _studentId;
@@ -36,6 +43,7 @@ class _FeeFormScreenState extends State<FeeFormScreen> {
   }
 
   Future<void> _load() async {
+    if (!mounted) return;
     final studentProvider = context.read<StudentProvider>();
     await studentProvider.loadStudentsForPicker();
     if (widget.isEdit) {
@@ -86,7 +94,7 @@ class _FeeFormScreenState extends State<FeeFormScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(success ? 'Fee saved' : provider.errorMessage ?? 'Failed')),
     );
-    if (success) context.go('/fees');
+    if (success) context.go(_returnRoute);
   }
 
   @override
@@ -94,17 +102,23 @@ class _FeeFormScreenState extends State<FeeFormScreen> {
     if (_init || _loading) return const LoadingWidget();
     final students = context.watch<StudentProvider>().pickerStudents;
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      child: Form(
-        key: _formKey,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            ModuleHeader(
-              title: widget.isEdit ? 'Edit Fee' : 'Assign Fee',
-              subtitle: 'Student fee record',
-            ),
+    return Scaffold(
+      appBar: CustomAppBar(
+        title: widget.isEdit ? 'Edit Fee' : 'Assign Fee',
+        onBackPressed: () => context.go(_returnRoute),
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Form(
+          key: _formKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ModuleHeader(
+                title: widget.isEdit ? 'Edit Fee' : 'Assign Fee',
+                subtitle: 'Student fee record',
+                showBackButton: false,
+              ),
             const SizedBox(height: AppSpacing.xl),
             Card(
               child: Padding(
@@ -157,14 +171,19 @@ class _FeeFormScreenState extends State<FeeFormScreen> {
             const SizedBox(height: AppSpacing.xxl),
             Row(
               children: [
-                OutlinedButton(onPressed: () => context.go('/fees'), child: const Text('Cancel')),
+                OutlinedButton(
+                    onPressed: () => context.go(_returnRoute),
+                    child: const Text('Cancel')),
                 const SizedBox(width: 16),
-                PrimaryButton(label: widget.isEdit ? 'Update' : 'Save', onPressed: _submit),
+                PrimaryButton(
+                    label: widget.isEdit ? 'Update' : 'Save',
+                    onPressed: _submit),
               ],
             ),
           ],
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 }

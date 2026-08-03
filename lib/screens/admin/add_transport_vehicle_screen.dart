@@ -97,7 +97,14 @@ class _AddTransportVehicleScreenState extends State<AddTransportVehicleScreen> {
         child: Form(
           key: _formKey,
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              ModuleHeader(
+                title: widget.vehicle == null ? 'Add Vehicle' : 'Edit Vehicle',
+                subtitle: 'Enter vehicle and driver details',
+                showBackButton: false,
+              ),
+              const SizedBox(height: AppSpacing.lg),
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(AppSpacing.lg),

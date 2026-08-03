@@ -8,34 +8,81 @@ class UserRepository {
   Future<int> insertUser(UserModel user) async {
     final db = await _dbHelper.database;
     if (db == null) return 0;
-    return await db.insert(DatabaseConstants.tableUsers, user.toMap());
+    final data = Map<String, dynamic>.from(user.toMap())..remove('id');
+    return await db.insert(DatabaseConstants.tableUsers, data);
   }
 
   Future<UserModel?> login(String username, String password) async {
     final db = await _dbHelper.database;
-    if (db == null) {
-      if (username == 'admin' && password == 'admin') {
-        return UserModel(
-          id: 1,
-          username: 'admin',
-          password: 'admin',
-          role: 'admin',
-          email: 'admin@school.com',
-          phone: '1234567890',
-          createdAt: DateTime.now().toString(),
-        );
-      }
-      return null;
-    }
+    if (db == null) return null;
     final List<Map<String, dynamic>> maps = await db.query(
       DatabaseConstants.tableUsers,
-      where: '${DatabaseConstants.colUserUsername} = ? AND ${DatabaseConstants.colUserPassword} = ?',
-      whereArgs: [username, password],
+      where:
+          '(LOWER(${DatabaseConstants.colUserUsername}) = LOWER(?) OR '
+          'LOWER(${DatabaseConstants.colUserEmail}) = LOWER(?)) AND '
+          '${DatabaseConstants.colUserPassword} = ? AND ${DatabaseConstants.colStatus} = 1',
+      whereArgs: [username.trim(), username.trim(), password],
     );
     if (maps.isNotEmpty) {
       return UserModel.fromMap(maps.first);
     }
     return null;
+  }
+
+  Future<int> upsertCredentials({
+    required String role,
+    required String username,
+    required String email,
+    required String password,
+    String? phone,
+  }) async {
+    final db = await _dbHelper.database;
+    if (db == null) return 0;
+    final normalizedEmail = email.trim().toLowerCase();
+    final normalizedUsername = username.trim().toLowerCase();
+    if (normalizedUsername.isEmpty ||
+        normalizedEmail.isEmpty ||
+        password.isEmpty) {
+      throw ArgumentError('Username, email and password are required');
+    }
+    final existing = await db.query(
+      DatabaseConstants.tableUsers,
+      columns: [DatabaseConstants.colId],
+      where:
+          'LOWER(${DatabaseConstants.colUserEmail}) = ? OR LOWER(${DatabaseConstants.colUserUsername}) = ?',
+      whereArgs: [normalizedEmail, normalizedEmail],
+      limit: 1,
+    );
+    final data = <String, dynamic>{
+      DatabaseConstants.colUserRole: role.toLowerCase(),
+      DatabaseConstants.colUserUsername: normalizedUsername,
+      DatabaseConstants.colUserPassword: password,
+      DatabaseConstants.colUserEmail: normalizedEmail,
+      DatabaseConstants.colUserPhone: phone,
+      DatabaseConstants.colStatus: 1,
+      DatabaseConstants.colCreatedAt: DateTime.now().toIso8601String(),
+    };
+    if (existing.isEmpty) return db.insert(DatabaseConstants.tableUsers, data);
+    final id = existing.first[DatabaseConstants.colId] as int;
+    await db.update(
+      DatabaseConstants.tableUsers,
+      data,
+      where: '${DatabaseConstants.colId} = ?',
+      whereArgs: [id],
+    );
+    return id;
+  }
+
+  Future<UserModel?> getUserByEmail(String email) async {
+    final db = await _dbHelper.database;
+    if (db == null || email.trim().isEmpty) return null;
+    final rows = await db.query(
+      DatabaseConstants.tableUsers,
+      where: 'LOWER(${DatabaseConstants.colUserEmail}) = LOWER(?)',
+      whereArgs: [email.trim()],
+      limit: 1,
+    );
+    return rows.isEmpty ? null : UserModel.fromMap(rows.first);
   }
 
   Future<UserModel?> getUserById(int id) async {

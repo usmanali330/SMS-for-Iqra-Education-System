@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/providers.dart';
-import '../services/settings_service.dart';
 
 /// Settings Helper Widget
 /// 
@@ -122,7 +121,7 @@ class SchoolHeader extends StatelessWidget {
         gradient: LinearGradient(
           colors: [
             Theme.of(context).colorScheme.primary,
-            Theme.of(context).colorScheme.primary.withOpacity(0.8),
+            Theme.of(context).colorScheme.primary.withValues(alpha: 0.8),
           ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -130,7 +129,7 @@ class SchoolHeader extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Theme.of(context).colorScheme.primary.withOpacity(0.3),
+            color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.3),
             blurRadius: 8,
             offset: const Offset(0, 4),
           ),
@@ -141,7 +140,7 @@ class SchoolHeader extends StatelessWidget {
           if (showLogo)
             CircleAvatar(
               radius: isMobile ? 25 : 30,
-              backgroundColor: Colors.white.withOpacity(0.2),
+              backgroundColor: Colors.white.withValues(alpha: 0.2),
               child: Icon(Icons.school, color: Colors.white, size: isMobile ? 25 : 30),
             ),
           const SizedBox(width: 16),
@@ -162,7 +161,7 @@ class SchoolHeader extends StatelessWidget {
                   Text(
                     'Session: ${settings!.academicSession}',
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: Colors.white.withOpacity(0.9),
+                          color: Colors.white.withValues(alpha: 0.9),
                         ),
                   ),
               ],

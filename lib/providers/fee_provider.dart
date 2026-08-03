@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import '../models/fee_model.dart';
+import '../models/parent_model.dart';
 import '../models/student_model.dart';
 import '../repositories/fee_repository.dart';
+import '../repositories/parent_repository.dart';
 import '../repositories/student_repository.dart';
 import '../services/accounting_service.dart';
 import '../utils/pagination.dart';
@@ -9,11 +11,13 @@ import '../utils/pagination.dart';
 class SchoolFeeProvider with ChangeNotifier {
   final FeeRepository _repository = FeeRepository();
   final StudentRepository _studentRepository = StudentRepository();
+  final ParentRepository _parentRepository = ParentRepository();
   final AccountingService _accountingService = AccountingService();
   final PaginationState _pagination = PaginationState();
 
   List<FeeModel> _fees = [];
-  Map<int, StudentModel> _studentsById = {};
+  final Map<int, StudentModel> _studentsById = {};
+  final Map<int, ParentModel> _parentsById = {};
   bool _isLoading = false;
   String? _errorMessage;
 
@@ -42,6 +46,61 @@ class SchoolFeeProvider with ChangeNotifier {
         : '${student.firstName} $last';
   }
 
+  StudentModel? studentFor(int studentId) => _studentsById[studentId];
+
+  String studentIdentifier(int studentId) {
+    final student = _studentsById[studentId];
+    return student?.studentId?.trim().isNotEmpty == true
+        ? student!.studentId!
+        : 'Student #$studentId';
+  }
+
+  String admissionNumber(int studentId) {
+    final value = _studentsById[studentId]?.admissionNo?.trim();
+    return value == null || value.isEmpty ? 'Not Available' : value;
+  }
+
+  String rollNumber(int studentId) {
+    final value = _studentsById[studentId]?.rollNo?.trim();
+    return value == null || value.isEmpty ? 'Not Available' : value;
+  }
+
+  String classSectionLabel(int studentId) {
+    final student = _studentsById[studentId];
+    if (student == null) return 'Not Available';
+    final classId = student.classId == null ? null : 'Class ${student.classId}';
+    final sectionId = student.sectionId == null
+        ? null
+        : 'Section ${student.sectionId}';
+    return [classId, sectionId].whereType<String>().join(' • ').trim().isEmpty
+        ? 'Not Available'
+        : [classId, sectionId].whereType<String>().join(' • ');
+  }
+
+  String parentName(int studentId) {
+    final student = _studentsById[studentId];
+    if (student == null) return 'Not Available';
+    final parent = student.parentId == null
+        ? null
+        : _parentsById[student.parentId!];
+    final parentFather = parent?.fatherName?.trim();
+    if (parentFather != null && parentFather.isNotEmpty) return parentFather;
+    final studentFather = student.fatherName?.trim();
+    if (studentFather != null && studentFather.isNotEmpty) return studentFather;
+    return 'Not Available';
+  }
+
+  String parentContact(int studentId) {
+    final student = _studentsById[studentId];
+    if (student == null || student.parentId == null) return 'Not Available';
+    final parent = _parentsById[student.parentId!];
+    final phone = parent?.phone?.trim();
+    if (phone != null && phone.isNotEmpty) return phone;
+    final emergency = parent?.emergencyContact?.trim();
+    if (emergency != null && emergency.isNotEmpty) return emergency;
+    return 'Not Available';
+  }
+
   Future<void> _ensureStudentsForFees(List<FeeModel> fees) async {
     final missing = fees
         .map((f) => f.studentId)
@@ -52,6 +111,17 @@ class SchoolFeeProvider with ChangeNotifier {
     final students = await _studentRepository.getStudentsByIds(missing);
     for (final s in students) {
       if (s.id != null) _studentsById[s.id!] = s;
+    }
+    final parentIds = students
+        .where((student) => student.parentId != null)
+        .map((student) => student.parentId!)
+        .where((id) => !_parentsById.containsKey(id))
+        .toSet();
+    for (final parentId in parentIds) {
+      final parent = await _parentRepository.getParentById(parentId);
+      if (parent != null && parent.id != null) {
+        _parentsById[parent.id!] = parent;
+      }
     }
   }
 
@@ -97,9 +167,7 @@ class SchoolFeeProvider with ChangeNotifier {
       );
       _fees = refresh ? page : [..._fees, ...page];
       _pagination.appendPage(page.length);
-      _pagination.setTotal(
-        await _repository.getFeeCount(status: 'Pending'),
-      );
+      _pagination.setTotal(await _repository.getFeeCount(status: 'Pending'));
       await _ensureStudentsForFees(page);
     } catch (e) {
       _errorMessage = 'Failed to fetch pending fees: $e';
@@ -199,7 +267,11 @@ class SchoolFeeProvider with ChangeNotifier {
         await _accountingService.syncStudentFeeStatusForId(fee.studentId);
       }
       await fetchSummary();
-      await fetchAllFees(refresh: true, query: _query, statusFilter: _statusFilter);
+      await fetchAllFees(
+        refresh: true,
+        query: _query,
+        statusFilter: _statusFilter,
+      );
       return true;
     } catch (e) {
       _errorMessage = 'Failed to save fee: $e';
@@ -241,7 +313,11 @@ class SchoolFeeProvider with ChangeNotifier {
       if (_pendingOnly) {
         await fetchPendingFees(refresh: true);
       } else {
-        await fetchAllFees(refresh: true, query: _query, statusFilter: _statusFilter);
+        await fetchAllFees(
+          refresh: true,
+          query: _query,
+          statusFilter: _statusFilter,
+        );
       }
       return true;
     } catch (e) {
@@ -259,7 +335,11 @@ class SchoolFeeProvider with ChangeNotifier {
     notifyListeners();
     try {
       await _repository.deleteFee(id);
-      await fetchAllFees(refresh: true, query: _query, statusFilter: _statusFilter);
+      await fetchAllFees(
+        refresh: true,
+        query: _query,
+        statusFilter: _statusFilter,
+      );
       return true;
     } catch (e) {
       _errorMessage = 'Failed to delete fee: $e';
@@ -273,7 +353,9 @@ class SchoolFeeProvider with ChangeNotifier {
   List<FeeModel> filterFees(String query, {String? statusFilter}) {
     final q = query.trim().toLowerCase();
     return _fees.where((fee) {
-      if (statusFilter != null && fee.paymentStatus != statusFilter) return false;
+      if (statusFilter != null && fee.paymentStatus != statusFilter) {
+        return false;
+      }
       if (q.isEmpty) return true;
       final name = studentName(fee.studentId).toLowerCase();
       return name.contains(q) ||

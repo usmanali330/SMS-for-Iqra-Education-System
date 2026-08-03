@@ -29,58 +29,75 @@ class _ResultSummaryScreenState extends State<ResultSummaryScreen> {
     final examProvider = context.watch<ExamProvider>();
     final results = examProvider.results;
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const ModuleHeader(
-            title: 'Result Summary',
-            subtitle: 'Overview and analytics of examination performance',
-          ),
-          const SizedBox(height: AppSpacing.xl),
-          _buildExamSelector(examProvider),
-          const SizedBox(height: AppSpacing.xl),
-          if (examProvider.isLoading)
-            const Center(child: CircularProgressIndicator())
-          else if (selectedExamId == null)
-            const EmptyState(
-              icon: Icons.assignment_outlined,
-              title: 'No Exam Selected',
-              message: 'Please select an examination to view the results summary.',
-            )
-          else if (results.isEmpty)
-            const EmptyState(
-              icon: Icons.analytics_outlined,
-              title: 'No Data Available',
-              message: 'No results found for the selected examination.',
-            )
-          else ...[
-            _buildSummaryStats(results),
+    return Scaffold(
+      appBar: const CustomAppBar(title: 'Result Summary'),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const ModuleHeader(
+              title: 'Result Summary',
+              subtitle: 'Overview and analytics of examination performance',
+              showBackButton: false,
+            ),
             const SizedBox(height: AppSpacing.xl),
-            _buildClassWisePerformance(results),
+            _buildExamSelector(examProvider),
+            const SizedBox(height: AppSpacing.xl),
+            if (examProvider.isLoading)
+              const Center(child: CircularProgressIndicator())
+            else if (selectedExamId == null)
+              const EmptyState(
+                icon: Icons.assignment_outlined,
+                title: 'No Exam Selected',
+                message: 'Please select an examination to view the results summary.',
+              )
+            else if (results.isEmpty)
+              const EmptyState(
+                icon: Icons.analytics_outlined,
+                title: 'No Data Available',
+                message: 'No results found for the selected examination.',
+              )
+            else ...[
+              _buildSummaryStats(results),
+              const SizedBox(height: AppSpacing.xl),
+              _buildClassWisePerformance(results),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
 
   Widget _buildExamSelector(ExamProvider provider) {
+    final examsById = {
+      for (final exam in provider.exams)
+        if (exam.id != null) exam.id!: exam,
+    };
+    final exams = examsById.values.toList();
+    final safeSelectedExamId = examsById.containsKey(selectedExamId)
+        ? selectedExamId
+        : null;
+
     return Card(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         child: DropdownButtonHideUnderline(
           child: DropdownButton<int>(
+            key: ValueKey('result-summary-exam-$safeSelectedExamId-${examsById.keys.join(",")}'),
             isExpanded: true,
             hint: const Text('Select Examination'),
-            value: selectedExamId,
-            items: provider.exams.map((exam) {
+            value: safeSelectedExamId,
+            items: exams.map((exam) {
               return DropdownMenuItem<int>(
                 value: exam.id,
-                child: Text('${exam.examName} (${exam.examType})'),
+                child: Text(
+                  '${exam.examName} (${exam.examType})',
+                  overflow: TextOverflow.ellipsis,
+                ),
               );
             }).toList(),
-            onChanged: (value) {
+            onChanged: exams.isEmpty ? null : (value) {
               setState(() {
                 selectedExamId = value;
               });
@@ -95,100 +112,64 @@ class _ResultSummaryScreenState extends State<ResultSummaryScreen> {
   }
 
   Widget _buildSummaryStats(List<ResultModel> results) {
-    final bool isMobile = ResponsiveSize.isMobile(context);
     final total = results.length;
     final passed = results.where((r) => r.resultStatus == 'Pass').length;
     final failed = total - passed;
     final passPercentage = total > 0 ? (passed / total * 100).toStringAsFixed(1) : '0';
 
-    if (isMobile) {
-      return Column(
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: InfoCard(
-                  label: 'Total Students',
-                  value: total.toString(),
-                  icon: Icons.people,
-                  color: AppColors.primary,
-                ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final columns = constraints.maxWidth >= 1000
+            ? 4
+            : constraints.maxWidth >= 560
+            ? 2
+            : 1;
+        final width =
+            (constraints.maxWidth - (AppSpacing.md * (columns - 1))) /
+            columns;
+        return Wrap(
+          spacing: AppSpacing.md,
+          runSpacing: AppSpacing.md,
+          children: [
+            SizedBox(
+              width: width,
+              child: InfoCard(
+                label: 'Total Students',
+                value: total.toString(),
+                icon: Icons.people,
+                color: AppColors.primary,
               ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: InfoCard(
-                  label: 'Passed',
-                  value: passed.toString(),
-                  icon: Icons.check_circle,
-                  color: AppColors.success,
-                ),
+            ),
+            SizedBox(
+              width: width,
+              child: InfoCard(
+                label: 'Passed',
+                value: passed.toString(),
+                icon: Icons.check_circle,
+                color: AppColors.success,
               ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Row(
-            children: [
-              Expanded(
-                child: InfoCard(
-                  label: 'Failed',
-                  value: failed.toString(),
-                  icon: Icons.cancel,
-                  color: AppColors.error,
-                ),
+            ),
+            SizedBox(
+              width: width,
+              child: InfoCard(
+                label: 'Failed',
+                value: failed.toString(),
+                icon: Icons.cancel,
+                color: AppColors.error,
               ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: InfoCard(
-                  label: 'Pass %',
-                  value: '$passPercentage%',
-                  icon: Icons.trending_up,
-                  color: AppColors.warning,
-                ),
+            ),
+            SizedBox(
+              width: width,
+              child: InfoCard(
+                label: 'Pass %',
+                value: '$passPercentage%',
+                icon: Icons.trending_up,
+                color: AppColors.warning,
               ),
-            ],
-          ),
-        ],
-      );
-    }
-
-    return Row(
-      children: [
-        Expanded(
-          child: InfoCard(
-            label: 'Total Students',
-            value: total.toString(),
-            icon: Icons.people,
-            color: AppColors.primary,
-          ),
-        ),
-        const SizedBox(width: AppSpacing.md),
-        Expanded(
-          child: InfoCard(
-            label: 'Passed',
-            value: passed.toString(),
-            icon: Icons.check_circle,
-            color: AppColors.success,
-          ),
-        ),
-        const SizedBox(width: AppSpacing.md),
-        Expanded(
-          child: InfoCard(
-            label: 'Failed',
-            value: failed.toString(),
-            icon: Icons.cancel,
-            color: AppColors.error,
-          ),
-        ),
-        const SizedBox(width: AppSpacing.md),
-        Expanded(
-          child: InfoCard(
-            label: 'Pass %',
-            value: '$passPercentage%',
-            icon: Icons.trending_up,
-            color: AppColors.warning,
-          ),
-        ),
-      ],
+            ),
+          ],
+        );
+      },
     );
   }
 
@@ -218,7 +199,9 @@ class _ResultSummaryScreenState extends State<ResultSummaryScreen> {
               scrollDirection: Axis.horizontal,
               child: ConstrainedBox(
                 constraints: BoxConstraints(
-                  minWidth: MediaQuery.of(context).size.width - 48,
+                  minWidth: (MediaQuery.of(context).size.width - 48)
+                      .clamp(760.0, double.infinity)
+                      .toDouble(),
                 ),
                 child: _buildDesktopTable(results),
               ),
@@ -351,5 +334,3 @@ class _ResultSummaryScreenState extends State<ResultSummaryScreen> {
     );
   }
 }
-
-

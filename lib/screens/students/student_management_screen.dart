@@ -11,7 +11,9 @@ import '../../widgets/pagination_footer.dart';
 import '../../widgets/widgets.dart';
 
 class StudentManagementScreen extends StatefulWidget {
-  const StudentManagementScreen({super.key});
+  final bool fromAdministrator;
+
+  const StudentManagementScreen({super.key, this.fromAdministrator = false});
 
   @override
   State<StudentManagementScreen> createState() =>
@@ -24,6 +26,9 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
   int? _selectedClassId;
   int? _statusFilter;
   Timer? _searchDebounce;
+  bool _isFetching = false;
+  bool _fetchQueued = false;
+  bool _isOpeningAddStudent = false;
 
   @override
   void initState() {
@@ -38,14 +43,39 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
     _searchDebounce = Timer(const Duration(milliseconds: 400), _fetchStudents);
   }
 
-  void _fetchStudents() {
-    context.read<StudentProvider>().fetchStudents(
-      refresh: true,
-      query: _searchQuery,
-      classId: _selectedClassId,
-      statusFilter: _statusFilter,
-      applyFilters: true,
-    );
+  Future<void> _fetchStudents() async {
+    if (_isFetching) {
+      _fetchQueued = true;
+      return;
+    }
+
+    final provider = context.read<StudentProvider>();
+    do {
+      _fetchQueued = false;
+      if (mounted) setState(() => _isFetching = true);
+      await provider.fetchStudents(
+        refresh: true,
+        query: _searchQuery,
+        classId: _selectedClassId,
+        statusFilter: _statusFilter,
+        applyFilters: true,
+      );
+      if (mounted) setState(() => _isFetching = false);
+    } while (_fetchQueued && mounted);
+  }
+
+  Future<void> _openAddStudent() async {
+    if (_isOpeningAddStudent) return;
+    setState(() => _isOpeningAddStudent = true);
+    try {
+      await context.push(
+        widget.fromAdministrator
+            ? '/students/add?from=administrator'
+            : '/students/add',
+      );
+    } finally {
+      if (mounted) setState(() => _isOpeningAddStudent = false);
+    }
   }
 
   @override
@@ -56,7 +86,10 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
     super.dispose();
   }
 
-  Future<void> _handleDelete(StudentModel student, StudentProvider provider) async {
+  Future<void> _handleDelete(
+    StudentModel student,
+    StudentProvider provider,
+  ) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -163,50 +196,55 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
   Widget build(BuildContext context) {
     final provider = context.watch<StudentProvider>();
     final students = provider.students;
+    final hasLoadError = provider.errorMessage != null && !provider.isLoading;
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ModuleHeader(
-            title: 'Students',
-            subtitle: provider.isLoading
-                ? 'Loading...'
-                : '${provider.loadedStudents} of ${provider.totalStudents} students · ${provider.activeStudents} active',
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          _buildStats(provider),
-          const SizedBox(height: AppSpacing.lg),
-          _buildToolbar(provider),
-          const SizedBox(height: AppSpacing.lg),
-          if (provider.errorMessage != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.md),
-              child: Text(
-                provider.errorMessage!,
-                style: const TextStyle(color: AppTheme.errorRed),
-              ),
+    return Scaffold(
+      appBar: CustomAppBar(
+        title: 'Student Management',
+        onBackPressed: widget.fromAdministrator
+            ? () => context.go('/administrator')
+            : null,
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ModuleHeader(
+              title: 'Students',
+              subtitle: provider.isLoading
+                  ? 'Loading...'
+                  : '${provider.loadedStudents} of ${provider.totalStudents} students · ${provider.activeStudents} active',
+              showBackButton: false,
             ),
-          if (provider.isLoading)
-            const Center(
-              child: Padding(
-                padding: EdgeInsets.all(AppSpacing.xxl),
-                child: CircularProgressIndicator(),
+            const SizedBox(height: AppSpacing.lg),
+            _buildStats(provider),
+            const SizedBox(height: AppSpacing.lg),
+            _buildToolbar(provider),
+            const SizedBox(height: AppSpacing.lg),
+            if (hasLoadError) _buildErrorState(provider.errorMessage!),
+            if (provider.isLoading && students.isEmpty)
+              const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(AppSpacing.xxl),
+                  child: CircularProgressIndicator(),
+                ),
+              )
+            else if (hasLoadError && students.isEmpty)
+              const SizedBox.shrink()
+            else ...[
+              _buildTable(provider, students),
+              PaginationFooter(
+                loadedCount: provider.loadedStudents,
+                totalCount: provider.totalStudents,
+                hasMore: provider.hasMore,
+                isLoadingMore: provider.isLoadingMore,
+                onLoadMore: provider.loadMoreStudents,
+                onRefresh: _fetchStudents,
               ),
-            )
-          else ...[
-            _buildTable(provider, students),
-            PaginationFooter(
-              loadedCount: provider.loadedStudents,
-              totalCount: provider.totalStudents,
-              hasMore: provider.hasMore,
-              isLoadingMore: provider.isLoadingMore,
-              onLoadMore: provider.loadMoreStudents,
-              onRefresh: _fetchStudents,
-            ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -217,7 +255,11 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
       runSpacing: AppSpacing.md,
       children: [
         _statCard('Total', '${provider.totalStudents}', Icons.groups_rounded),
-        _statCard('Active', '${provider.activeStudents}', Icons.check_circle_outline),
+        _statCard(
+          'Active',
+          '${provider.activeStudents}',
+          Icons.check_circle_outline,
+        ),
         _statCard(
           'Inactive',
           '${provider.totalStudents - provider.activeStudents}',
@@ -251,7 +293,10 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                   fontWeight: FontWeight.w800,
                 ),
               ),
-              Text(label, style: const TextStyle(color: AppTheme.textSecondary)),
+              Text(
+                label,
+                style: const TextStyle(color: AppTheme.textSecondary),
+              ),
             ],
           ),
         ],
@@ -259,71 +304,301 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
     );
   }
 
+  Widget _buildErrorState(String message) {
+    return Card(
+      margin: const EdgeInsets.only(bottom: AppSpacing.md),
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final isNarrow = constraints.maxWidth < 620;
+            final text = Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Unable to load students',
+                  style: TextStyle(fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  message,
+                  style: const TextStyle(color: AppTheme.textSecondary),
+                ),
+              ],
+            );
+            final retry = OutlinedButton.icon(
+              onPressed: _fetchStudents,
+              icon: const Icon(Icons.refresh_rounded),
+              label: const Text('Retry'),
+            );
+
+            if (isNarrow) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Icon(
+                    Icons.error_outline,
+                    color: AppTheme.errorRed,
+                    size: 28,
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  text,
+                  const SizedBox(height: AppSpacing.md),
+                  retry,
+                ],
+              );
+            }
+
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(Icons.error_outline, color: AppTheme.errorRed),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(child: text),
+                const SizedBox(width: AppSpacing.md),
+                retry,
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _toolbarButton({
+    required Widget child,
+    double? width,
+    required double height,
+  }) {
+    return SizedBox(width: width, height: height, child: child);
+  }
+
+  Widget _compactOutlinedButton({
+    required String label,
+    required IconData icon,
+    required VoidCallback? onPressed,
+    double? width,
+    required double height,
+  }) {
+    return _toolbarButton(
+      width: width,
+      height: height,
+      child: OutlinedButton.icon(
+        onPressed: onPressed,
+        icon: Icon(icon, size: 18),
+        label: Text(label, overflow: TextOverflow.ellipsis, maxLines: 1),
+        style: OutlinedButton.styleFrom(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _compactPrimaryButton({
+    required String label,
+    required IconData icon,
+    required VoidCallback? onPressed,
+    required bool isLoading,
+    double? width,
+    required double height,
+  }) {
+    return PrimaryButton(
+      label: label,
+      icon: icon,
+      onPressed: onPressed,
+      isLoading: isLoading,
+      width: width,
+      height: height,
+    );
+  }
+
+  Widget _toolbarRow({
+    required Widget search,
+    required Widget classFilter,
+    required Widget statusFilter,
+    required Widget add,
+    required Widget refresh,
+  }) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Expanded(flex: 5, child: search),
+        const SizedBox(width: AppSpacing.md),
+        SizedBox(width: 180, child: classFilter),
+        const SizedBox(width: AppSpacing.md),
+        SizedBox(width: 160, child: statusFilter),
+        const SizedBox(width: AppSpacing.md),
+        add,
+        const SizedBox(width: AppSpacing.md),
+        refresh,
+      ],
+    );
+  }
+
+  Widget _toolbarWrap({
+    required Widget search,
+    required Widget classFilter,
+    required Widget statusFilter,
+    required Widget add,
+    required Widget refresh,
+    required double maxWidth,
+  }) {
+    final halfWidth = (maxWidth - AppSpacing.md) / 2;
+    return Wrap(
+      spacing: AppSpacing.md,
+      runSpacing: AppSpacing.md,
+      crossAxisAlignment: WrapCrossAlignment.end,
+      children: [
+        SizedBox(width: maxWidth, child: search),
+        SizedBox(
+          width: halfWidth.clamp(220, 360).toDouble(),
+          child: classFilter,
+        ),
+        SizedBox(
+          width: halfWidth.clamp(180, 260).toDouble(),
+          child: statusFilter,
+        ),
+        add,
+        refresh,
+      ],
+    );
+  }
+
+  Widget _toolbarStack({
+    required Widget search,
+    required Widget classFilter,
+    required Widget statusFilter,
+    required double controlHeight,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        search,
+        const SizedBox(height: AppSpacing.md),
+        classFilter,
+        const SizedBox(height: AppSpacing.md),
+        statusFilter,
+        const SizedBox(height: AppSpacing.md),
+        _compactPrimaryButton(
+          label: 'Add Student',
+          icon: Icons.person_add_rounded,
+          onPressed: _isOpeningAddStudent ? null : _openAddStudent,
+          isLoading: _isOpeningAddStudent,
+          height: controlHeight,
+        ),
+        const SizedBox(height: AppSpacing.md),
+        _compactOutlinedButton(
+          label: 'Refresh',
+          icon: Icons.refresh_rounded,
+          onPressed: _isFetching ? null : _fetchStudents,
+          width: double.infinity,
+          height: controlHeight,
+        ),
+      ],
+    );
+  }
+
   Widget _buildToolbar(StudentProvider provider) {
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.lg),
-        child: Wrap(
-          spacing: AppSpacing.md,
-          runSpacing: AppSpacing.md,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            SizedBox(
-              width: ResponsiveSize.isMobile(context) ? double.infinity : 280,
-              child: CustomTextField(
-                controller: _searchController,
-                hint: 'Search name, ID, admission, roll, parent...',
-                prefixIcon: Icons.search,
-              ),
-            ),
-            SizedBox(
-              width: ResponsiveSize.isMobile(context) ? double.infinity : 180,
-              child: CustomDropdown<int?>(
-                label: 'Class',
-                value: _selectedClassId,
-                items: [null, ...provider.classes.map((c) => c.id)],
-                itemLabelBuilder: (id) {
-                  if (id == null) return 'All Classes';
-                  final cls = provider.classes.firstWhere((c) => c.id == id);
-                  final section = cls.section;
-                  return section != null && section.isNotEmpty
-                      ? '${cls.className} ($section)'
-                      : cls.className;
-                },
-                onChanged: (value) {
-                  setState(() => _selectedClassId = value);
-                  _fetchStudents();
-                },
-              ),
-            ),
-            SizedBox(
-              width: ResponsiveSize.isMobile(context) ? double.infinity : 160,
-              child: CustomDropdown<int?>(
-                label: 'Status',
-                value: _statusFilter,
-                items: const [null, 1, 0],
-                itemLabelBuilder: (v) {
-                  if (v == null) return 'All Status';
-                  return v == 1 ? 'Active' : 'Inactive';
-                },
-                onChanged: (value) {
-                  setState(() => _statusFilter = value);
-                  _fetchStudents();
-                },
-              ),
-            ),
-            PrimaryButton(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final width = constraints.maxWidth;
+            const controlHeight = 52.0;
+            const mobileBreakpoint = 640.0;
+            const desktopBreakpoint = 900.0;
+
+            final search = CustomTextField(
+              controller: _searchController,
+              hint: 'Search name, ID, admission, roll, parent...',
+              prefixIcon: Icons.search,
+            );
+            final classFilter = CustomDropdown<int?>(
+              label: 'Class',
+              value: _selectedClassId,
+              items: <int?>[
+                null,
+                ...provider.classes.map((c) => c.id).whereType<int>(),
+              ],
+              itemLabelBuilder: (id) {
+                if (id == null) return 'All Classes';
+                final cls = provider.classes.firstWhere((c) => c.id == id);
+                final section = cls.section;
+                return section != null && section.isNotEmpty
+                    ? '${cls.className} ($section)'
+                    : cls.className;
+              },
+              onChanged: (value) {
+                setState(() => _selectedClassId = value);
+                _fetchStudents();
+              },
+            );
+            final statusFilter = CustomDropdown<int?>(
+              label: 'Status',
+              value: _statusFilter,
+              items: const [null, 1, 0],
+              itemLabelBuilder: (v) {
+                if (v == null) return 'All Status';
+                return v == 1 ? 'Active' : 'Inactive';
+              },
+              onChanged: (value) {
+                setState(() => _statusFilter = value);
+                _fetchStudents();
+              },
+            );
+            final add = _compactPrimaryButton(
               label: 'Add Student',
               icon: Icons.person_add_rounded,
-              onPressed: () => context.go('/students/add'),
-              width: ResponsiveSize.isMobile(context) ? double.infinity : null,
-            ),
-            OutlinedButton.icon(
-              onPressed: _fetchStudents,
-              icon: const Icon(Icons.refresh_rounded),
-              label: const Text('Refresh'),
-            ),
-          ],
+              onPressed: _isOpeningAddStudent ? null : _openAddStudent,
+              isLoading: _isOpeningAddStudent,
+              width: 148,
+              height: controlHeight,
+            );
+
+            Widget refreshButton({double? buttonWidth}) =>
+                _compactOutlinedButton(
+                  width: buttonWidth,
+                  height: controlHeight,
+                  label: 'Refresh',
+                  icon: Icons.refresh_rounded,
+                  onPressed: provider.isLoading || _isFetching
+                      ? null
+                      : _fetchStudents,
+                );
+            final refresh = refreshButton(buttonWidth: 118);
+
+            if (width < mobileBreakpoint) {
+              return _toolbarStack(
+                search: search,
+                classFilter: classFilter,
+                statusFilter: statusFilter,
+                controlHeight: controlHeight,
+              );
+            }
+
+            if (width < desktopBreakpoint) {
+              return _toolbarWrap(
+                search: search,
+                classFilter: classFilter,
+                statusFilter: statusFilter,
+                add: add,
+                refresh: refresh,
+                maxWidth: width,
+              );
+            }
+
+            return _toolbarRow(
+              search: search,
+              classFilter: classFilter,
+              statusFilter: statusFilter,
+              add: add,
+              refresh: refresh,
+            );
+          },
         ),
       ),
     );
@@ -391,7 +666,11 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                         columnWidths: widths,
                         showActions: true,
                         onTap: () => _showDetails(student, provider),
-                        onEdit: () => context.go('/students/edit/${student.id}'),
+                        onEdit: () => context.go(
+                          widget.fromAdministrator
+                              ? '/students/edit/${student.id}?from=administrator'
+                              : '/students/edit/${student.id}',
+                        ),
                         onDelete: () => _handleDelete(student, provider),
                       );
                     }),

@@ -1,6 +1,8 @@
+﻿import 'package:flutter/foundation.dart';
 import 'package:sqflite/sqflite.dart';
 
 import 'accounting_schema.dart';
+import 'database_constants.dart';
 
 class Migrations {
   static Future<void> runMigrations(Database db, int oldVersion, int newVersion) async {
@@ -29,11 +31,215 @@ class Migrations {
       case 7:
         await _migrateToVersion7(db);
         break;
+      case 8:
+        await _migrateToVersion8(db);
+        break;
+      case 9:
+        await _migrateToVersion9(db);
+        break;
+    }
+  }
+
+  static Future<void> _migrateToVersion9(Database db) async {
+    debugPrint('Migration v9: Verifying ERP relationship indexes and duplicate guards...');
+    final statements = [
+      'CREATE INDEX IF NOT EXISTS idx_student_student_id ON ${DatabaseConstants.tableStudents} (${DatabaseConstants.colStudentStudentId})',
+      'CREATE INDEX IF NOT EXISTS idx_student_class ON ${DatabaseConstants.tableStudents} (${DatabaseConstants.colStudentClassId})',
+      'CREATE INDEX IF NOT EXISTS idx_student_parent ON ${DatabaseConstants.tableStudents} (${DatabaseConstants.colStudentParentId})',
+      'CREATE INDEX IF NOT EXISTS idx_student_section ON ${DatabaseConstants.tableStudents} (${DatabaseConstants.colStudentSectionId})',
+      'CREATE INDEX IF NOT EXISTS idx_subject_class ON ${DatabaseConstants.tableSubjects} (${DatabaseConstants.colSubjectClassId})',
+      'CREATE INDEX IF NOT EXISTS idx_exam_class ON ${DatabaseConstants.tableExams} (${DatabaseConstants.colExamClassId})',
+      'CREATE INDEX IF NOT EXISTS idx_exam_subject ON ${DatabaseConstants.tableExams} (${DatabaseConstants.colExamSubjectId})',
+      'CREATE INDEX IF NOT EXISTS idx_marks_student ON ${DatabaseConstants.tableMarks} (${DatabaseConstants.colMarksStudentId})',
+      'CREATE INDEX IF NOT EXISTS idx_marks_exam ON ${DatabaseConstants.tableMarks} (${DatabaseConstants.colMarksExamId})',
+      'CREATE INDEX IF NOT EXISTS idx_marks_subject ON ${DatabaseConstants.tableMarks} (${DatabaseConstants.colMarksSubjectId})',
+      'CREATE INDEX IF NOT EXISTS idx_marks_student_exam_subject ON ${DatabaseConstants.tableMarks} (${DatabaseConstants.colMarksStudentId}, ${DatabaseConstants.colMarksExamId}, ${DatabaseConstants.colMarksSubjectId})',
+      'CREATE INDEX IF NOT EXISTS idx_results_student ON ${DatabaseConstants.tableResults} (${DatabaseConstants.colResultStudentId})',
+      'CREATE INDEX IF NOT EXISTS idx_results_exam ON ${DatabaseConstants.tableResults} (${DatabaseConstants.colResultExamId})',
+      'CREATE INDEX IF NOT EXISTS idx_results_student_exam ON ${DatabaseConstants.tableResults} (${DatabaseConstants.colResultStudentId}, ${DatabaseConstants.colResultExamId})',
+      'CREATE INDEX IF NOT EXISTS idx_results_exam_class_section ON ${DatabaseConstants.tableResults} (${DatabaseConstants.colResultExamId}, ${DatabaseConstants.colResultClassId}, ${DatabaseConstants.colResultSectionId})',
+      'CREATE INDEX IF NOT EXISTS idx_fees_student ON ${DatabaseConstants.tableFees} (${DatabaseConstants.colFeeStudentId})',
+      'CREATE INDEX IF NOT EXISTS idx_payments_student ON ${DatabaseConstants.tablePayments} (${DatabaseConstants.colPaymentStudentId})',
+      'CREATE INDEX IF NOT EXISTS idx_payments_fee ON ${DatabaseConstants.tablePayments} (${DatabaseConstants.colPaymentFeeId})',
+      'CREATE INDEX IF NOT EXISTS idx_student_transport_student ON ${DatabaseConstants.tableStudentTransport} (${DatabaseConstants.colStudentTransportStudentId})',
+      'CREATE INDEX IF NOT EXISTS idx_student_transport_vehicle ON ${DatabaseConstants.tableStudentTransport} (${DatabaseConstants.colStudentTransportVehicleId})',
+    ];
+    for (final statement in statements) {
+      await db.execute(statement);
+    }
+
+    try {
+      await db.execute(
+        'CREATE UNIQUE INDEX IF NOT EXISTS uq_marks_student_exam_subject '
+        'ON ${DatabaseConstants.tableMarks} ('
+        '${DatabaseConstants.colMarksStudentId}, '
+        '${DatabaseConstants.colMarksExamId}, '
+        '${DatabaseConstants.colMarksSubjectId})',
+      );
+    } catch (e) {
+      debugPrint(
+        'Migration v9: Unique marks index skipped because duplicate historical rows exist: $e',
+      );
+    }
+
+    try {
+      await db.execute(
+        'CREATE UNIQUE INDEX IF NOT EXISTS uq_results_student_exam '
+        'ON ${DatabaseConstants.tableResults} ('
+        '${DatabaseConstants.colResultStudentId}, '
+        '${DatabaseConstants.colResultExamId})',
+      );
+    } catch (e) {
+      debugPrint(
+        'Migration v9: Unique results index skipped because duplicate historical rows exist: $e',
+      );
+    }
+
+    await _createDuplicateGuardTriggers(db);
+    debugPrint('Migration v9: relationship indexes and duplicate guards verified');
+  }
+
+  static Future<void> _createDuplicateGuardTriggers(Database db) async {
+    final triggerStatements = [
+      '''
+      CREATE TRIGGER IF NOT EXISTS trg_marks_no_duplicate_insert
+      BEFORE INSERT ON ${DatabaseConstants.tableMarks}
+      WHEN NEW.${DatabaseConstants.colMarksStudentId} IS NOT NULL
+        AND NEW.${DatabaseConstants.colMarksExamId} IS NOT NULL
+        AND NEW.${DatabaseConstants.colMarksSubjectId} IS NOT NULL
+        AND EXISTS (
+          SELECT 1 FROM ${DatabaseConstants.tableMarks}
+          WHERE ${DatabaseConstants.colMarksStudentId} = NEW.${DatabaseConstants.colMarksStudentId}
+            AND ${DatabaseConstants.colMarksExamId} = NEW.${DatabaseConstants.colMarksExamId}
+            AND ${DatabaseConstants.colMarksSubjectId} = NEW.${DatabaseConstants.colMarksSubjectId}
+        )
+      BEGIN
+        SELECT RAISE(ABORT, 'Duplicate marks for student/exam/subject are not allowed');
+      END
+      ''',
+      '''
+      CREATE TRIGGER IF NOT EXISTS trg_marks_no_duplicate_update
+      BEFORE UPDATE ON ${DatabaseConstants.tableMarks}
+      WHEN NEW.${DatabaseConstants.colMarksStudentId} IS NOT NULL
+        AND NEW.${DatabaseConstants.colMarksExamId} IS NOT NULL
+        AND NEW.${DatabaseConstants.colMarksSubjectId} IS NOT NULL
+        AND EXISTS (
+          SELECT 1 FROM ${DatabaseConstants.tableMarks}
+          WHERE ${DatabaseConstants.colId} <> OLD.${DatabaseConstants.colId}
+            AND ${DatabaseConstants.colMarksStudentId} = NEW.${DatabaseConstants.colMarksStudentId}
+            AND ${DatabaseConstants.colMarksExamId} = NEW.${DatabaseConstants.colMarksExamId}
+            AND ${DatabaseConstants.colMarksSubjectId} = NEW.${DatabaseConstants.colMarksSubjectId}
+        )
+      BEGIN
+        SELECT RAISE(ABORT, 'Duplicate marks for student/exam/subject are not allowed');
+      END
+      ''',
+      '''
+      CREATE TRIGGER IF NOT EXISTS trg_results_no_duplicate_insert
+      BEFORE INSERT ON ${DatabaseConstants.tableResults}
+      WHEN NEW.${DatabaseConstants.colResultStudentId} IS NOT NULL
+        AND NEW.${DatabaseConstants.colResultExamId} IS NOT NULL
+        AND EXISTS (
+          SELECT 1 FROM ${DatabaseConstants.tableResults}
+          WHERE ${DatabaseConstants.colResultStudentId} = NEW.${DatabaseConstants.colResultStudentId}
+            AND ${DatabaseConstants.colResultExamId} = NEW.${DatabaseConstants.colResultExamId}
+        )
+      BEGIN
+        SELECT RAISE(ABORT, 'Duplicate result for student/exam is not allowed');
+      END
+      ''',
+      '''
+      CREATE TRIGGER IF NOT EXISTS trg_results_no_duplicate_update
+      BEFORE UPDATE ON ${DatabaseConstants.tableResults}
+      WHEN NEW.${DatabaseConstants.colResultStudentId} IS NOT NULL
+        AND NEW.${DatabaseConstants.colResultExamId} IS NOT NULL
+        AND EXISTS (
+          SELECT 1 FROM ${DatabaseConstants.tableResults}
+          WHERE ${DatabaseConstants.colId} <> OLD.${DatabaseConstants.colId}
+            AND ${DatabaseConstants.colResultStudentId} = NEW.${DatabaseConstants.colResultStudentId}
+            AND ${DatabaseConstants.colResultExamId} = NEW.${DatabaseConstants.colResultExamId}
+        )
+      BEGIN
+        SELECT RAISE(ABORT, 'Duplicate result for student/exam is not allowed');
+      END
+      ''',
+    ];
+    for (final statement in triggerStatements) {
+      await db.execute(statement);
+    }
+  }
+
+  static Future<void> _migrateToVersion8(Database db) async {
+    debugPrint('Migration v8: Adding extended examination result fields...');
+    await _addColumnIfMissing(
+      db,
+      DatabaseConstants.tableResults,
+      DatabaseConstants.colResultClassId,
+      'INTEGER',
+    );
+    await _addColumnIfMissing(
+      db,
+      DatabaseConstants.tableResults,
+      DatabaseConstants.colResultSectionId,
+      'INTEGER',
+    );
+    await _addColumnIfMissing(
+      db,
+      DatabaseConstants.tableResults,
+      DatabaseConstants.colResultPosition,
+      'INTEGER',
+    );
+    await _addColumnIfMissing(
+      db,
+      DatabaseConstants.tableResults,
+      DatabaseConstants.colResultRemarks,
+      'TEXT',
+    );
+    await _addColumnIfMissing(
+      db,
+      DatabaseConstants.tableResults,
+      DatabaseConstants.colResultUpdatedDate,
+      'TEXT',
+    );
+
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_results_exam_class_section '
+      'ON ${DatabaseConstants.tableResults} ('
+      '${DatabaseConstants.colResultExamId}, '
+      '${DatabaseConstants.colResultClassId}, '
+      '${DatabaseConstants.colResultSectionId})',
+    );
+
+    try {
+      await db.execute(
+        'CREATE UNIQUE INDEX IF NOT EXISTS uq_results_student_exam '
+        'ON ${DatabaseConstants.tableResults} ('
+        '${DatabaseConstants.colResultStudentId}, '
+        '${DatabaseConstants.colResultExamId})',
+      );
+    } catch (e) {
+      debugPrint(
+        'Migration v8: Unique result index skipped because duplicate historical rows exist: $e',
+      );
+    }
+    debugPrint('Migration v8: examination result fields verified successfully');
+  }
+
+  static Future<void> _addColumnIfMissing(
+    Database db,
+    String table,
+    String column,
+    String definition,
+  ) async {
+    final columns = await db.rawQuery('PRAGMA table_info($table)');
+    final exists = columns.any((row) => row['name'] == column);
+    if (!exists) {
+      await db.execute('ALTER TABLE $table ADD COLUMN $column $definition');
     }
   }
 
   static Future<void> _migrateToVersion7(Database db) async {
-    print('Migration v7: Creating vehicle_maintenance table...');
+    debugPrint('Migration v7: Creating vehicle_maintenance table...');
     await db.execute('''
       CREATE TABLE IF NOT EXISTS vehicle_maintenance (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -46,7 +252,7 @@ class Migrations {
         FOREIGN KEY (vehicle_id) REFERENCES transport_vehicles (id) ON DELETE CASCADE
       )
     ''');
-    print('Migration v7: vehicle_maintenance table created successfully');
+    debugPrint('Migration v7: vehicle_maintenance table created successfully');
   }
 
   static Future<void> _migrateToVersion3(Database db) async {
@@ -113,7 +319,7 @@ class Migrations {
         SELECT id, title, message, type, 'All', 'Low', createdAt FROM notifications_old
       ''');
     } catch (e) {
-      print('Migration data copy failed for notifications: $e');
+      debugPrint('Migration data copy failed for notifications: $e');
     }
     await db.execute('DROP TABLE notifications_old');
   }
@@ -181,7 +387,7 @@ class Migrations {
       )
     ''');
 
-    print('Migration v4: Library and Transport tables created successfully');
+    debugPrint('Migration v4: Library and Transport tables created successfully');
   }
 
   static Future<void> _migrateToVersion5(Database db) async {
@@ -189,10 +395,10 @@ class Migrations {
     try {
       // Try to query the column - if it fails, we need to recreate the table
       await db.rawQuery('SELECT created_at FROM transport_vehicles LIMIT 1');
-      print('Migration v5: created_at column already exists in transport_vehicles');
+      debugPrint('Migration v5: created_at column already exists in transport_vehicles');
     } catch (e) {
       // Column doesn't exist, need to recreate table
-      print('Migration v5: Adding created_at column to transport_vehicles...');
+      debugPrint('Migration v5: Adding created_at column to transport_vehicles...');
       
       // Create new table with correct schema
       await db.execute('''
@@ -217,26 +423,26 @@ class Migrations {
           SELECT id, vehicle_number, vehicle_name, vehicle_type, driver_name, driver_phone, capacity, route, status FROM transport_vehicles
         ''');
       } catch (e) {
-        print('Migration v5: No data to copy or copy failed: $e');
+        debugPrint('Migration v5: No data to copy or copy failed: $e');
       }
 
       // Drop old table and rename new one
       await db.execute('DROP TABLE transport_vehicles');
       await db.execute('ALTER TABLE transport_vehicles_new RENAME TO transport_vehicles');
       
-      print('Migration v5: transport_vehicles table updated successfully');
+      debugPrint('Migration v5: transport_vehicles table updated successfully');
     }
   }
 
   static Future<void> _migrateToVersion6(Database db) async {
-    print('Migration v6: Ensuring all required tables exist...');
+    debugPrint('Migration v6: Ensuring all required tables exist...');
     
     // Ensure library_books table exists
     try {
       await db.rawQuery('SELECT * FROM library_books LIMIT 1');
-      print('Migration v6: library_books table exists');
+      debugPrint('Migration v6: library_books table exists');
     } catch (e) {
-      print('Migration v6: Creating library_books table...');
+      debugPrint('Migration v6: Creating library_books table...');
       await db.execute('''
         CREATE TABLE IF NOT EXISTS library_books (
           id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -254,9 +460,9 @@ class Migrations {
     // Ensure book_issues table exists
     try {
       await db.rawQuery('SELECT * FROM book_issues LIMIT 1');
-      print('Migration v6: book_issues table exists');
+      debugPrint('Migration v6: book_issues table exists');
     } catch (e) {
-      print('Migration v6: Creating book_issues table...');
+      debugPrint('Migration v6: Creating book_issues table...');
       await db.execute('''
         CREATE TABLE IF NOT EXISTS book_issues (
           id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -277,9 +483,9 @@ class Migrations {
     // Ensure transport_vehicles table has created_at column
     try {
       await db.rawQuery('SELECT created_at FROM transport_vehicles LIMIT 1');
-      print('Migration v6: transport_vehicles.created_at exists');
+      debugPrint('Migration v6: transport_vehicles.created_at exists');
     } catch (e) {
-      print('Migration v6: Recreating transport_vehicles with created_at...');
+      debugPrint('Migration v6: Recreating transport_vehicles with created_at...');
       await db.execute('''
         CREATE TABLE transport_vehicles_new (
           id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -301,7 +507,7 @@ class Migrations {
           SELECT id, vehicle_number, vehicle_name, vehicle_type, driver_name, driver_phone, capacity, route, status FROM transport_vehicles
         ''');
       } catch (e) {
-        print('Migration v6: No data to copy: $e');
+        debugPrint('Migration v6: No data to copy: $e');
       }
 
       await db.execute('DROP TABLE IF EXISTS transport_vehicles');
@@ -311,9 +517,9 @@ class Migrations {
     // Ensure student_transport table exists
     try {
       await db.rawQuery('SELECT * FROM student_transport LIMIT 1');
-      print('Migration v6: student_transport table exists');
+      debugPrint('Migration v6: student_transport table exists');
     } catch (e) {
-      print('Migration v6: Creating student_transport table...');
+      debugPrint('Migration v6: Creating student_transport table...');
       await db.execute('''
         CREATE TABLE IF NOT EXISTS student_transport (
           id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -329,6 +535,6 @@ class Migrations {
       ''');
     }
 
-    print('Migration v6: All tables verified and created successfully');
+    debugPrint('Migration v6: All tables verified and created successfully');
   }
 }

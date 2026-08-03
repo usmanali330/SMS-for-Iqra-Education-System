@@ -21,6 +21,10 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
   final _amountController = TextEditingController();
   final _referenceController = TextEditingController();
   final _remarksController = TextEditingController();
+  final _studentLookupFocusNode = FocusNode();
+  bool _isLookingUp = false;
+  String? _lookupMessage;
+  bool _lookupMessageIsError = false;
 
   String? _selectedPaymentMethod = 'Cash';
   final List<String> _paymentMethods = [
@@ -32,6 +36,7 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
 
   @override
   void dispose() {
+    _studentLookupFocusNode.dispose();
     _studentIdController.dispose();
     _amountController.dispose();
     _referenceController.dispose();
@@ -40,19 +45,50 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
   }
 
   Future<void> _lookupStudent() async {
+    if (_isLookingUp) return;
     final id = _studentIdController.text.trim();
-    if (id.isEmpty) return;
-    final student = await context.read<AccountingProvider>().lookupStudent(id);
-    if (!mounted) return;
-    if (student == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Student not found')),
-      );
+    if (id.isEmpty) {
+      setState(() {
+        _lookupMessage = 'Enter a student ID or admission number to look up.';
+        _lookupMessageIsError = true;
+      });
+      _studentLookupFocusNode.requestFocus();
       return;
     }
-    final finance = context.read<AccountingProvider>().selectedStudentFinance;
-    if (finance != null && finance.totalDue > 0) {
-      _amountController.text = finance.totalDue.toStringAsFixed(0);
+    final accountingProvider = context.read<AccountingProvider>();
+    _studentLookupFocusNode.unfocus();
+    setState(() {
+      _isLookingUp = true;
+      _lookupMessage = null;
+      _lookupMessageIsError = false;
+    });
+    try {
+      final student = await accountingProvider.lookupStudent(id);
+      if (!mounted) return;
+      if (student == null) {
+        setState(() {
+          _lookupMessage =
+              'No student found for "$id". Check the ID and try again.';
+          _lookupMessageIsError = true;
+        });
+        return;
+      }
+      final finance = accountingProvider.selectedStudentFinance;
+      if (finance != null && finance.totalDue > 0) {
+        _amountController.text = finance.totalDue.toStringAsFixed(0);
+      }
+      setState(() {
+        _lookupMessage = 'Student found. You can now record a payment.';
+        _lookupMessageIsError = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _lookupMessage = 'Lookup failed: $error';
+        _lookupMessageIsError = true;
+      });
+    } finally {
+      if (mounted) setState(() => _isLookingUp = false);
     }
   }
 
@@ -60,6 +96,8 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
     if (!_formKey.currentState!.validate()) return;
 
     final accounting = context.read<AccountingProvider>();
+    final feeProvider = context.read<SchoolFeeProvider>();
+    final studentProvider = context.read<StudentProvider>();
     final amount = double.parse(_amountController.text);
     final result = await accounting.recordPaymentByIdentifier(
       identifier: _studentIdController.text.trim(),
@@ -76,11 +114,14 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
     if (!mounted) return;
 
     if (result.success) {
-      await context.read<SchoolFeeProvider>().fetchSummary();
-      await context.read<SchoolFeeProvider>().fetchAllFees(refresh: true);
-      await context.read<StudentProvider>().fetchStudents(refresh: true);
+      await feeProvider.fetchSummary();
+      await feeProvider.fetchAllFees(refresh: true);
+      await studentProvider.fetchStudents(refresh: true);
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(result.message ?? 'Payment recorded successfully')),
+        SnackBar(
+          content: Text(result.message ?? 'Payment recorded successfully'),
+        ),
       );
       _amountController.clear();
       _referenceController.clear();
@@ -102,110 +143,195 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
     final student = accounting.lookedUpStudent;
     final studentProvider = context.watch<StudentProvider>();
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      child: Form(
-        key: _formKey,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const ModuleHeader(
-              title: 'Fee Collection',
-              subtitle: 'Record new student fee payment',
-            ),
-            const SizedBox(height: AppSpacing.xl),
-            Center(
-              child: Container(
-                constraints: const BoxConstraints(maxWidth: 800),
-                child: Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(AppSpacing.xl),
-                    child: Column(
-                      children: [
-                        AdaptiveFormGrid(
-                          children: [
-                            CustomTextField(
-                              controller: _studentIdController,
-                              label: 'Student ID / Admission No',
-                              hint: 'e.g. STD001',
-                              prefixIcon: Icons.search,
-                              required: true,
-                              validator: (value) {
-                                if (value == null || value.isEmpty) {
-                                  return 'Please enter student ID';
-                                }
-                                return null;
-                              },
-                            ),
-                            PrimaryButton(
-                              label: 'Look Up',
-                              icon: Icons.search,
-                              isLoading: accounting.isLoading,
-                              onPressed: _lookupStudent,
+    return Scaffold(
+      appBar: const CustomAppBar(title: 'Record Payment'),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Form(
+          key: _formKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const ModuleHeader(
+                title: 'Fee Collection',
+                subtitle: 'Record new student fee payment',
+              ),
+              const SizedBox(height: AppSpacing.xl),
+              Center(
+                child: Container(
+                  constraints: const BoxConstraints(maxWidth: 800),
+                  child: Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppSpacing.xl),
+                      child: Column(
+                        children: [
+                          _buildLookupSection(),
+                          if (student != null) ...[
+                            const SizedBox(height: AppSpacing.md),
+                            _buildStudentSummary(
+                              studentProvider,
+                              student,
+                              finance,
                             ),
                           ],
-                        ),
-                        if (student != null) ...[
                           const SizedBox(height: AppSpacing.md),
-                          _buildStudentSummary(studentProvider, student, finance),
+                          AdaptiveFormGrid(
+                            children: [
+                              CustomTextField(
+                                controller: _amountController,
+                                label: 'Amount Received',
+                                hint: '0.00',
+                                keyboardType: TextInputType.number,
+                                prefixIcon: Icons.currency_rupee,
+                                required: true,
+                                validator: (value) {
+                                  if (value == null || value.isEmpty) {
+                                    return 'Please enter amount';
+                                  }
+                                  if (double.tryParse(value) == null) {
+                                    return 'Please enter a valid number';
+                                  }
+                                  return null;
+                                },
+                              ),
+                              CustomDropdown<String>(
+                                label: 'Payment Method',
+                                value: _selectedPaymentMethod,
+                                items: _paymentMethods,
+                                itemLabelBuilder: (val) => val,
+                                onChanged: (val) => setState(
+                                  () => _selectedPaymentMethod = val,
+                                ),
+                              ),
+                            ],
+                          ),
+                          AdaptiveFormGrid(
+                            children: [
+                              CustomTextField(
+                                controller: _referenceController,
+                                label: 'Transaction ID / Reference',
+                                hint: 'Enter reference number',
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: AppSpacing.md),
+                          CustomTextField(
+                            controller: _remarksController,
+                            label: 'Remarks',
+                            hint: 'Additional notes',
+                            maxLines: 3,
+                          ),
+                          const SizedBox(height: AppSpacing.xl),
+                          _buildFormActions(accounting.isLoading),
                         ],
-                        const SizedBox(height: AppSpacing.md),
-                        AdaptiveFormGrid(
-                          children: [
-                            CustomTextField(
-                              controller: _amountController,
-                              label: 'Amount Received',
-                              hint: '0.00',
-                              keyboardType: TextInputType.number,
-                              prefixIcon: Icons.currency_rupee,
-                              required: true,
-                              validator: (value) {
-                                if (value == null || value.isEmpty) {
-                                  return 'Please enter amount';
-                                }
-                                if (double.tryParse(value) == null) {
-                                  return 'Please enter a valid number';
-                                }
-                                return null;
-                              },
-                            ),
-                            CustomDropdown<String>(
-                              label: 'Payment Method',
-                              value: _selectedPaymentMethod,
-                              items: _paymentMethods,
-                              itemLabelBuilder: (val) => val,
-                              onChanged: (val) =>
-                                  setState(() => _selectedPaymentMethod = val),
-                            ),
-                          ],
-                        ),
-                        AdaptiveFormGrid(
-                          children: [
-                            CustomTextField(
-                              controller: _referenceController,
-                              label: 'Transaction ID / Reference',
-                              hint: 'Enter reference number',
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: AppSpacing.md),
-                        CustomTextField(
-                          controller: _remarksController,
-                          label: 'Remarks',
-                          hint: 'Additional notes',
-                          maxLines: 3,
-                        ),
-                        const SizedBox(height: AppSpacing.xl),
-                        _buildFormActions(accounting.isLoading),
-                      ],
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
+    );
+  }
+
+  Widget _buildLookupSection() {
+    const buttonHeight = 52.0;
+    final searchField = CustomTextField(
+      controller: _studentIdController,
+      focusNode: _studentLookupFocusNode,
+      label: 'Student ID / Admission No',
+      hint: 'e.g. STD001',
+      prefixIcon: Icons.search,
+      required: true,
+      onSubmitted: (_) => _lookupStudent(),
+      validator: (value) {
+        if (value == null || value.isEmpty) {
+          return 'Please enter student ID';
+        }
+        return null;
+      },
+    );
+    final lookupButton = PrimaryButton(
+      label: 'Lookup',
+      icon: Icons.search,
+      isLoading: _isLookingUp,
+      onPressed: _isLookingUp ? null : _lookupStudent,
+      width: 118,
+      height: buttonHeight,
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        LayoutBuilder(
+          builder: (context, constraints) {
+            if (constraints.maxWidth < 560) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  searchField,
+                  const SizedBox(height: AppSpacing.md),
+                  PrimaryButton(
+                    label: 'Lookup',
+                    icon: Icons.search,
+                    isLoading: _isLookingUp,
+                    onPressed: _isLookingUp ? null : _lookupStudent,
+                    height: buttonHeight,
+                  ),
+                ],
+              );
+            }
+
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(child: searchField),
+                const SizedBox(width: AppSpacing.md),
+                lookupButton,
+              ],
+            );
+          },
+        ),
+        if (_isLookingUp || _lookupMessage != null) ...[
+          const SizedBox(height: AppSpacing.sm),
+          _buildLookupMessage(),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildLookupMessage() {
+    final color = _isLookingUp
+        ? AppTheme.textSecondary
+        : _lookupMessageIsError
+        ? AppTheme.errorRed
+        : Colors.green;
+    return Row(
+      children: [
+        if (_isLookingUp)
+          const SizedBox(
+            width: 16,
+            height: 16,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          )
+        else
+          Icon(
+            _lookupMessageIsError
+                ? Icons.error_outline
+                : Icons.check_circle_outline,
+            size: 18,
+            color: color,
+          ),
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(
+          child: Text(
+            _isLookingUp ? 'Looking up student...' : _lookupMessage ?? '',
+            style: TextStyle(color: color, fontWeight: FontWeight.w600),
+          ),
+        ),
+      ],
     );
   }
 
@@ -232,7 +358,9 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
           Text('Class: ${studentProvider.classLabel(student)}'),
           if (finance != null) ...[
             const SizedBox(height: 8),
-            Text('Outstanding balance: ₹${finance.totalDue.toStringAsFixed(0)}'),
+            Text(
+              'Outstanding balance: ₹${finance.totalDue.toStringAsFixed(0)}',
+            ),
             if (finance.pendingFees.isNotEmpty)
               Text(
                 'Oldest due: ${finance.pendingFees.first.dueDate ?? '-'}',

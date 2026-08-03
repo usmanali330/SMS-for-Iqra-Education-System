@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import '../../utils/utils.dart';
 import '../../widgets/widgets.dart';
 
@@ -38,7 +39,7 @@ class _AddSubjectScreenState extends State<AddSubjectScreen> {
             backgroundColor: Colors.green,
           ),
         );
-        Navigator.of(context).pop();
+        context.go('/administrator');
       }
     }
   }
@@ -54,9 +55,11 @@ class _AddSubjectScreenState extends State<AddSubjectScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const ModuleHeader(
+                  ModuleHeader(
                     title: 'Add Subject',
                     subtitle: 'Define a new subject for the curriculum',
+                    showBackButton: true,
+                    onBackTap: () => context.go('/administrator'),
                   ),
                   const SizedBox(height: AppSpacing.xl),
                   CustomTextField(

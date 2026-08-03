@@ -17,10 +17,10 @@ class NotificationRepository {
   Future<int> getNotificationCount({String? role, String? classId}) async {
     final db = await _dbHelper.database;
     if (db == null) return 0;
-    
+
     String whereClause = '';
     List<dynamic> whereArgs = [];
-    
+
     if (role != null || classId != null) {
       whereClause = "WHERE (LOWER(target_users) = 'all'";
       if (role != null) {
@@ -36,7 +36,7 @@ class NotificationRepository {
 
     final result = await db.rawQuery(
       'SELECT COUNT(*) as count FROM ${DatabaseConstants.tableNotifications} $whereClause',
-      whereArgs
+      whereArgs,
     );
     return Sqflite.firstIntValue(result) ?? 0;
   }
@@ -74,21 +74,21 @@ class NotificationRepository {
       limit: limit,
       offset: offset,
     );
-    
+
     return List.generate(maps.length, (i) => AppNotification.fromJson(maps[i]));
   }
 
   Future<int> markAsRead(String notificationId, String userId) async {
     final db = await _dbHelper.database;
     if (db == null) return 0;
-    
+
     // Check if already marked as read
     final existing = await db.query(
       DatabaseConstants.tableNotificationReads,
       where: 'notification_id = ? AND user_id = ?',
       whereArgs: [notificationId, userId],
     );
-    
+
     if (existing.isNotEmpty) return 0;
 
     return await db.insert(DatabaseConstants.tableNotificationReads, {
@@ -101,14 +101,14 @@ class NotificationRepository {
   Future<List<String>> getReadNotificationIds(String userId) async {
     final db = await _dbHelper.database;
     if (db == null) return [];
-    
+
     final List<Map<String, dynamic>> maps = await db.query(
       DatabaseConstants.tableNotificationReads,
       columns: ['notification_id'],
       where: 'user_id = ?',
       whereArgs: [userId],
     );
-    
+
     return maps.map((m) => m['notification_id'].toString()).toList();
   }
 
@@ -160,17 +160,17 @@ class NotificationRepository {
       limit: limit,
       offset: offset,
     );
-    
+
     return List.generate(maps.length, (i) => AppNotification.fromJson(maps[i]));
   }
 
   Future<int> updateNotification(AppNotification notification) async {
     final db = await _dbHelper.database;
     if (db == null) return 0;
-    
+
     final data = notification.toJson();
     data.remove('id');
-    
+
     return await db.update(
       DatabaseConstants.tableNotifications,
       data,
@@ -179,31 +179,40 @@ class NotificationRepository {
     );
   }
 
-  Future<int> getNotificationCountForUser(String userId, String role, {String? classId}) async {
+  Future<int> getNotificationCountForUser(
+    String userId,
+    String role, {
+    String? classId,
+  }) async {
     final db = await _dbHelper.database;
     if (db == null) return 0;
-    
+
     final readIds = await getReadNotificationIds(userId);
-    final readClause = readIds.isEmpty ? '' : 'AND id NOT IN (${readIds.map((id) => "'$id'").join(',')})';
-    
+    final readClause = readIds.isEmpty
+        ? ''
+        : 'AND id NOT IN (${readIds.map((id) => "'$id'").join(',')})';
+
     String whereClause = "(LOWER(target_users) = 'all'";
     List<dynamic> whereArgs = [];
-    
+
+    whereClause += " OR LOWER(target_users) LIKE ?";
+    whereArgs.add('%user:${userId.toLowerCase()}%');
+
     whereClause += " OR LOWER(target_users) LIKE ?";
     whereArgs.add('%${role.toLowerCase()}%');
-    
+
     if (classId != null) {
       whereClause += " OR LOWER(target_users) LIKE ?";
       whereArgs.add('%${classId.toLowerCase()}%');
     }
-    
+
     whereClause += ") $readClause";
-    
+
     final result = await db.rawQuery(
       'SELECT COUNT(*) as count FROM ${DatabaseConstants.tableNotifications} WHERE $whereClause',
       whereArgs,
     );
-    
+
     return Sqflite.firstIntValue(result) ?? 0;
   }
 
@@ -219,22 +228,25 @@ class NotificationRepository {
     if (db == null) return [];
 
     final readIds = await getReadNotificationIds(userId);
-    
+
     String whereClause = "(LOWER(target_users) = 'all'";
     List<dynamic> whereArgs = [];
-    
+
+    whereClause += " OR LOWER(target_users) LIKE ?";
+    whereArgs.add('%user:${userId.toLowerCase()}%');
+
     if (role != null) {
       whereClause += " OR LOWER(target_users) LIKE ?";
       whereArgs.add('%${role.toLowerCase()}%');
     }
-    
+
     if (classId != null) {
       whereClause += " OR LOWER(target_users) LIKE ?";
       whereArgs.add('%${classId.toLowerCase()}%');
     }
-    
+
     whereClause += ")";
-    
+
     if (readIds.isNotEmpty) {
       // We still want to show read notifications, just ordered differently
       // This is handled in the provider layer
@@ -248,12 +260,16 @@ class NotificationRepository {
       limit: limit,
       offset: offset,
     );
-    
+
     return List.generate(maps.length, (i) => AppNotification.fromJson(maps[i]));
   }
 
   /// Get total notification count for a user
-  Future<int> getTotalNotificationCount(String userId, {String? role, String? classId}) async {
+  Future<int> getTotalNotificationCount(
+    String userId, {
+    String? role,
+    String? classId,
+  }) async {
     return getNotificationCountForUser(userId, role ?? '', classId: classId);
   }
 
@@ -261,11 +277,11 @@ class NotificationRepository {
   Future<int> getTotalCount() async {
     final db = await _dbHelper.database;
     if (db == null) return 0;
-    
+
     final result = await db.rawQuery(
       'SELECT COUNT(*) as count FROM ${DatabaseConstants.tableNotifications}',
     );
-    
+
     return Sqflite.firstIntValue(result) ?? 0;
   }
 }

@@ -148,7 +148,8 @@ class _StudentTimetableScreenState extends State<StudentTimetableScreen> {
             color: Colors.white,
             fontWeight: FontWeight.bold,
           ),
-          dataRowHeight: 80.0,
+          dataRowMinHeight: 60.0,
+          dataRowMaxHeight: 80.0,
           columns: [
             const DataColumn(
               label: Text('Time'),

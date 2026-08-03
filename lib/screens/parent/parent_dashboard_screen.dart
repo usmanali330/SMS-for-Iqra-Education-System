@@ -5,8 +5,6 @@ import '../../themes/app_colors.dart';
 import '../../utils/utils.dart';
 import '../../providers/providers.dart';
 import '../../widgets/widgets.dart';
-import '../../widgets/reminder_widget.dart';
-import '../../providers/notice_provider.dart';
 
 class ParentDashboardScreen extends StatelessWidget {
   const ParentDashboardScreen({super.key});

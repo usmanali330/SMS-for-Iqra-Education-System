@@ -31,7 +31,8 @@ class AccountingProvider with ChangeNotifier {
   List<SalaryPayoutModel> get recentPayouts => _recentPayouts;
   List<StudentDueSummary> get studentDues => _studentDues;
   List<StudentDueSummary> get overdueStudents => _overdueStudents;
-  StudentFinancialSummary? get selectedStudentFinance => _selectedStudentFinance;
+  StudentFinancialSummary? get selectedStudentFinance =>
+      _selectedStudentFinance;
   StudentModel? get lookedUpStudent => _lookedUpStudent;
   List<TeacherModel> get staffWithSalary => _staffWithSalary;
 
@@ -42,9 +43,10 @@ class AccountingProvider with ChangeNotifier {
     try {
       _salaryStats = await _service.getSalaryDashboardStats();
       _recentPayouts = await _service.getRecentSalaryPayouts();
-      _staffWithSalary = (await _teacherRepository.getTeachersPage(status: 1, limit: 500))
-          .where((t) => (t.salary ?? 0) > 0)
-          .toList();
+      _staffWithSalary = (await _teacherRepository.getTeachersPage(
+        status: 1,
+        limit: 500,
+      )).where((t) => (t.salary ?? 0) > 0).toList();
     } catch (e) {
       _errorMessage = 'Failed to load salary dashboard: $e';
       _salaryStats ??= SalaryDashboardStats(
@@ -91,8 +93,9 @@ class AccountingProvider with ChangeNotifier {
   Future<StudentModel?> lookupStudent(String identifier) async {
     _lookedUpStudent = await _studentRepository.findByIdentifier(identifier);
     if (_lookedUpStudent?.id != null) {
-      _selectedStudentFinance =
-          await _service.getStudentFinancialSummary(_lookedUpStudent!.id!);
+      _selectedStudentFinance = await _service.getStudentFinancialSummary(
+        _lookedUpStudent!.id!,
+      );
     } else {
       _selectedStudentFinance = null;
     }
@@ -101,7 +104,9 @@ class AccountingProvider with ChangeNotifier {
   }
 
   Future<StudentFinancialSummary?> loadStudentFinance(int studentId) async {
-    _selectedStudentFinance = await _service.getStudentFinancialSummary(studentId);
+    _selectedStudentFinance = await _service.getStudentFinancialSummary(
+      studentId,
+    );
     notifyListeners();
     return _selectedStudentFinance;
   }
@@ -211,6 +216,7 @@ class AccountingProvider with ChangeNotifier {
     required String subject,
     required String content,
     required double overdueAmount,
+    DateTime? generatedDate,
   }) async {
     try {
       await _service.saveWarningLetter(
@@ -218,6 +224,7 @@ class AccountingProvider with ChangeNotifier {
         subject: subject,
         content: content,
         overdueAmount: overdueAmount,
+        generatedDate: generatedDate,
       );
       return true;
     } catch (e) {

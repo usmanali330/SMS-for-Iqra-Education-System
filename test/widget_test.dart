@@ -1,30 +1,37 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'package:school_management_system/main.dart';
+import 'package:school_management_system/models/models.dart';
+import 'package:school_management_system/services/settings_service.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  test('central settings service publishes school setting changes', () {
+    final service = SettingsService();
+    SchoolSettings? published;
+    void listener(SchoolSettings settings) => published = settings;
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    service.addListener(listener);
+    final settings = SchoolSettings(
+      id: '1',
+      schoolName: 'Audit School',
+      schoolAddress: 'Main Campus',
+      schoolPhone: '1234567',
+      schoolEmail: 'office@audit.school',
+      schoolWebsite: 'https://audit.school',
+      principalName: 'Principal',
+      schoolMotto: 'Learn and lead',
+      registrationNo: 'REG-1',
+      academicSession: '2026-2027',
+      examPassPercentage: 40,
+    );
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+    service.setCurrentSettings(settings);
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    expect(service.schoolName, 'Audit School');
+    expect(service.academicSession, '2026-2027');
+    expect(published, same(settings));
+    expect(settings.toJson().containsKey('logo_bytes'), isFalse);
+    expect(settings.toJson().containsKey('stamp_bytes'), isFalse);
+
+    service.removeListener(listener);
+    service.clear();
   });
 }

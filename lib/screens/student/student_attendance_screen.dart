@@ -4,7 +4,6 @@ import 'package:intl/intl.dart';
 import '../../themes/app_theme.dart';
 import '../../utils/utils.dart';
 import '../../providers/providers.dart';
-import '../../models/models.dart';
 
 class StudentAttendanceScreen extends StatelessWidget {
   const StudentAttendanceScreen({super.key});

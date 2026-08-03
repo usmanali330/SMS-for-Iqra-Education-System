@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../models/exam_model.dart';
 import '../../models/student_model.dart';
-import '../../models/class_model.dart';
 import '../../models/exam_eligibility_model.dart';
 import '../../providers/exam_provider.dart';
 import '../../providers/student_provider.dart';
@@ -45,23 +43,29 @@ class _ExclusionInclusionScreenState extends State<ExclusionInclusionScreen> {
   Widget build(BuildContext context) {
     return Consumer3<ExamProvider, StudentProvider, ClassProvider>(
       builder: (context, examProvider, studentProvider, classProvider, child) {
-        return SingleChildScrollView(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              ModuleHeader(
-                title: widget.isExclusion ? 'Exclude Students' : 'Include Students',
-                subtitle: widget.isExclusion
-                    ? 'Remove students from examination eligibility'
-                    : 'Add students back to examination list',
-              ),
-              const SizedBox(height: AppSpacing.xl),
-              _buildFilters(examProvider, classProvider),
-              const SizedBox(height: AppSpacing.lg),
-              if (_selectedExamId != null && _selectedClassId != null)
-                _buildStudentTable(examProvider, studentProvider),
-            ],
+        return Scaffold(
+          appBar: CustomAppBar(
+            title: widget.isExclusion ? 'Exclude Students' : 'Include Students',
+          ),
+          body: SingleChildScrollView(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ModuleHeader(
+                  title: widget.isExclusion ? 'Exclude Students' : 'Include Students',
+                  subtitle: widget.isExclusion
+                      ? 'Remove students from examination eligibility'
+                      : 'Add students back to examination list',
+                  showBackButton: false,
+                ),
+                const SizedBox(height: AppSpacing.xl),
+                _buildFilters(examProvider, classProvider),
+                const SizedBox(height: AppSpacing.lg),
+                if (_selectedExamId != null && _selectedClassId != null)
+                  _buildStudentTable(examProvider, studentProvider),
+              ],
+            ),
           ),
         );
       },
@@ -69,57 +73,106 @@ class _ExclusionInclusionScreenState extends State<ExclusionInclusionScreen> {
   }
 
   Widget _buildFilters(ExamProvider examProvider, ClassProvider classProvider) {
+    final examsById = {
+      for (final exam in examProvider.exams)
+        if (exam.id != null) exam.id!: exam,
+    };
+    final classesById = {
+      for (final cls in classProvider.classes)
+        if (cls.id != null) cls.id!: cls,
+    };
+    final exams = examsById.values.toList();
+    final classes = classesById.values.toList();
+    final safeExamId = examsById.containsKey(_selectedExamId)
+        ? _selectedExamId
+        : null;
+    final safeClassId = classesById.containsKey(_selectedClassId)
+        ? _selectedClassId
+        : null;
+
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.md),
-        child: Row(
-          children: [
-            Expanded(
-              child: DropdownButtonFormField<int>(
-                value: _selectedExamId,
-                decoration: const InputDecoration(
-                  labelText: 'Select Exam',
-                  border: OutlineInputBorder(),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final compact = constraints.maxWidth < 760;
+            final fieldWidth = compact
+                ? constraints.maxWidth
+                : (constraints.maxWidth - AppSpacing.md * 2 - 140) / 2;
+            return Wrap(
+              spacing: AppSpacing.md,
+              runSpacing: AppSpacing.md,
+              crossAxisAlignment: WrapCrossAlignment.end,
+              children: [
+                SizedBox(
+                  width: fieldWidth,
+                  child: DropdownButtonFormField<int>(
+                    key: ValueKey('eligibility-exam-$safeExamId-${examsById.keys.join(",")}'),
+                    initialValue: safeExamId,
+                    isExpanded: true,
+                    decoration: const InputDecoration(
+                      labelText: 'Select Exam',
+                      border: OutlineInputBorder(),
+                    ),
+                    items: exams.map((e) {
+                      return DropdownMenuItem<int>(
+                        value: e.id,
+                        child: Text(
+                          e.examName,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      );
+                    }).toList(),
+                    onChanged: exams.isEmpty
+                        ? null
+                        : (v) {
+                            setState(() {
+                              _selectedExamId = v;
+                              if (_selectedExamId != null) {
+                                examProvider.fetchEligibility(_selectedExamId!);
+                              }
+                            });
+                          },
+                  ),
                 ),
-                items: examProvider.exams.map((e) {
-                  return DropdownMenuItem(value: e.id, child: Text(e.examName));
-                }).toList(),
-                onChanged: (v) {
-                  setState(() {
-                    _selectedExamId = v;
-                    if (_selectedExamId != null) {
-                      examProvider.fetchEligibility(_selectedExamId!);
+                SizedBox(
+                  width: fieldWidth,
+                  child: DropdownButtonFormField<int>(
+                    key: ValueKey('eligibility-class-$safeClassId-${classesById.keys.join(",")}'),
+                    initialValue: safeClassId,
+                    isExpanded: true,
+                    decoration: const InputDecoration(
+                      labelText: 'Select Class',
+                      border: OutlineInputBorder(),
+                    ),
+                    items: classes.map((c) {
+                      return DropdownMenuItem<int>(
+                        value: c.id,
+                        child: Text(
+                          '${c.className} - ${c.section}',
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      );
+                    }).toList(),
+                    onChanged: classes.isEmpty
+                        ? null
+                        : (v) => setState(() => _selectedClassId = v),
+                  ),
+                ),
+                PrimaryButton(
+                  label: 'Fetch List',
+                  width: compact ? constraints.maxWidth : 140,
+                  onPressed: () {
+                    if (_selectedClassId != null) {
+                      context
+                          .read<StudentProvider>()
+                          .fetchStudentsByClass(_selectedClassId!);
                     }
-                  });
-                },
-              ),
-            ),
-            const SizedBox(width: AppSpacing.md),
-            Expanded(
-              child: DropdownButtonFormField<int>(
-                value: _selectedClassId,
-                decoration: const InputDecoration(
-                  labelText: 'Select Class',
-                  border: OutlineInputBorder(),
+                  },
                 ),
-                items: classProvider.classes.map((c) {
-                  return DropdownMenuItem(value: c.id, child: Text('${c.className} - ${c.section}'));
-                }).toList(),
-                onChanged: (v) {
-                  setState(() => _selectedClassId = v);
-                },
-              ),
-            ),
-            const SizedBox(width: AppSpacing.md),
-            PrimaryButton(
-              label: 'Fetch List',
-              onPressed: () {
-                if (_selectedClassId != null) {
-                  context.read<StudentProvider>().fetchStudentsByClass(_selectedClassId!);
-                }
-              },
-            ),
-          ],
+              ],
+            );
+          },
         ),
       ),
     );

@@ -9,9 +9,6 @@ import '../models/models.dart';
 import '../repositories/user_repository.dart';
 import '../repositories/settings_repository.dart';
 import '../repositories/reminder_repository.dart';
-import '../repositories/library_repository.dart';
-import '../repositories/transport_repository.dart';
-import '../services/model_mappers.dart';
 import '../services/settings_service.dart';
 import 'notification_provider.dart';
 import 'notice_provider.dart';
@@ -26,7 +23,6 @@ export 'notice_provider.dart';
 export 'timetable_provider.dart';
 export 'transport_provider.dart';
 export 'library_provider.dart';
-
 
 // Theme Provider
 class ThemeProvider extends ChangeNotifier {
@@ -65,7 +61,7 @@ class UserProvider extends ChangeNotifier {
   void logout(BuildContext context) {
     _currentUser = null;
     _error = null;
-    
+
     // NOTE: We do NOT clear all providers on logout to maintain data persistence
     // Data will be reloaded from SQLite on next login
     // Only clear sensitive authentication-related data
@@ -104,14 +100,25 @@ class UserProvider extends ChangeNotifier {
         _error = 'Invalid username or password';
         return false;
       }
-      setUser(User(
-        id: '${model.id}',
-        name: model.username,
-        email: model.email ?? '',
-        role: portalRole,
-        phone: model.phone,
-        username: model.username,
-      ));
+      final storedRole = model.role.toLowerCase();
+      final requestedRole = portalRole.toLowerCase();
+      final roleMatches = requestedRole == 'admin'
+          ? storedRole == 'admin' || storedRole == 'super_admin'
+          : storedRole == requestedRole;
+      if (!roleMatches) {
+        _error = 'These credentials do not belong to the $portalRole portal';
+        return false;
+      }
+      setUser(
+        User(
+          id: '${model.id}',
+          name: model.username,
+          email: model.email ?? '',
+          role: portalRole,
+          phone: model.phone,
+          username: model.username,
+        ),
+      );
       return true;
     } catch (e) {
       _error = 'Login failed: $e';
@@ -124,14 +131,17 @@ class UserProvider extends ChangeNotifier {
 
   /// Refresh all data after successful login - KEY FOR SESSION PERSISTENCE
   Future<void> refreshAllData(BuildContext context) async {
+    if (!context.mounted) return;
     try {
       // Load school settings first (needed for branding)
       await context.read<SchoolSettingsProvider>().loadSettings();
-      
+      if (!context.mounted) return;
+
       // Load ALL reminders (not filtered by userId) - filtering happens in UI
       // This ensures reminders assigned to 'All', 'Student', 'Parent', 'Teacher', 'Admin' are all loaded
       await context.read<ReminderProvider>().loadReminders();
-      
+      if (!context.mounted) return;
+
       // Load notifications for current user
       if (_currentUser != null) {
         final userId = int.tryParse(_currentUser!.id) ?? 1;
@@ -141,25 +151,29 @@ class UserProvider extends ChangeNotifier {
           refresh: true,
         );
       }
-      
+      if (!context.mounted) return;
+
       // Load core data via individual providers (they load from SQLite)
       // AdminProvider acts as a coordinator, data is managed by:
       // - StudentProvider, TeacherProvider, ClassProvider, etc.
       // These are automatically loaded when their screens are accessed
-      
+
       // Load transport data (persisted)
       await context.read<TransportProvider>().loadVehicles();
+      if (!context.mounted) return;
       await context.read<TransportProvider>().loadAssignments();
-      
+      if (!context.mounted) return;
+
       // Load library data (persisted)
       await context.read<LibraryProvider>().fetchBooks();
+      if (!context.mounted) return;
       await context.read<LibraryProvider>().fetchActiveIssues();
-      
+      if (!context.mounted) return;
+
       // Load timetable and notices
       await context.read<NoticeProvider>().fetchNotices(refresh: true);
+      if (!context.mounted) return;
       await context.read<TimetableProvider>().fetchTimetable(refresh: true);
-      
-      debugPrint('All data refreshed successfully after login');
     } catch (e) {
       debugPrint('Error refreshing data after login: $e');
     }
@@ -218,8 +232,6 @@ class ExaminationProvider extends ChangeNotifier {
   }
 }
 
-
-
 // Reminder Provider
 class ReminderProvider extends ChangeNotifier {
   final ReminderRepository _repository = ReminderRepository();
@@ -228,21 +240,24 @@ class ReminderProvider extends ChangeNotifier {
   String? _error;
 
   List<Reminder> get reminders => _reminders;
-  List<Reminder> get pendingReminders => _reminders.where((r) => !r.isCompleted).toList();
-  List<Reminder> get completedReminders => _reminders.where((r) => r.isCompleted).toList();
+  List<Reminder> get pendingReminders =>
+      _reminders.where((r) => !r.isCompleted).toList();
+  List<Reminder> get completedReminders =>
+      _reminders.where((r) => r.isCompleted).toList();
   List<Reminder> get todayReminders {
     final today = DateTime.now();
     return _reminders.where((r) {
       try {
         final reminderDate = DateTime.parse(r.reminderDate);
         return reminderDate.year == today.year &&
-               reminderDate.month == today.month &&
-               reminderDate.day == today.day;
+            reminderDate.month == today.month &&
+            reminderDate.day == today.day;
       } catch (e) {
         return false;
       }
     }).toList();
   }
+
   List<Reminder> get upcomingReminders {
     final today = DateTime.now();
     return _reminders.where((r) {
@@ -255,12 +270,15 @@ class ReminderProvider extends ChangeNotifier {
       }
     }).toList();
   }
+
   List<Reminder> get priorityReminders {
     return _reminders.where((r) {
       if (r.isCompleted) return false;
-      return r.priority.toLowerCase() == 'high' || r.priority.toLowerCase() == 'urgent';
+      return r.priority.toLowerCase() == 'high' ||
+          r.priority.toLowerCase() == 'urgent';
     }).toList();
   }
+
   bool get isLoading => _isLoading;
   String? get error => _error;
 
@@ -270,7 +288,10 @@ class ReminderProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      _reminders = await _repository.getReminders(userId: userId, isCompleted: isCompleted);
+      _reminders = await _repository.getReminders(
+        userId: userId,
+        isCompleted: isCompleted,
+      );
     } catch (e) {
       _error = e.toString();
     } finally {
@@ -281,8 +302,25 @@ class ReminderProvider extends ChangeNotifier {
 
   Future<void> addReminder(Reminder reminder) async {
     try {
-      await _repository.insertReminder(reminder);
-      _reminders.insert(0, reminder);
+      final rowId = await _repository.insertReminder(reminder);
+      if (rowId <= 0) {
+        throw StateError('Reminder could not be saved');
+      }
+      _reminders.insert(
+        0,
+        Reminder(
+          id: rowId.toString(),
+          title: reminder.title,
+          description: reminder.description,
+          reminderDate: reminder.reminderDate,
+          reminderTime: reminder.reminderTime,
+          reminderType: reminder.reminderType,
+          priority: reminder.priority,
+          assignedUser: reminder.assignedUser,
+          isCompleted: reminder.isCompleted,
+          createdAt: reminder.createdAt,
+        ),
+      );
       notifyListeners();
     } catch (e) {
       _error = e.toString();
@@ -339,7 +377,7 @@ class ReminderProvider extends ChangeNotifier {
         try {
           final currentDate = DateTime.parse(r.reminderDate);
           final newDate = currentDate.add(const Duration(days: 1));
-          
+
           final updatedReminder = Reminder(
             id: r.id,
             title: r.title,
@@ -352,7 +390,7 @@ class ReminderProvider extends ChangeNotifier {
             isCompleted: r.isCompleted,
             createdAt: r.createdAt,
           );
-          
+
           await _repository.updateReminder(updatedReminder);
           _reminders[index] = updatedReminder;
           notifyListeners();
@@ -398,7 +436,6 @@ class ReminderProvider extends ChangeNotifier {
 // Transport Route Provider
 // REMOVED - Exported from standalone file
 
-
 // School Settings Provider
 class SchoolSettingsProvider extends ChangeNotifier {
   final SettingsRepository _repository = SettingsRepository();
@@ -433,12 +470,12 @@ class SchoolSettingsProvider extends ChangeNotifier {
 
     try {
       _settings = await _repository.getSettings();
-      
-      // Sync with centralized SettingsService
+
+      // Sync the in-memory service without performing a second database write.
       if (_settings != null) {
-        await _settingsService.updateSettings(_settings!);
+        _settingsService.setCurrentSettings(_settings!);
       }
-      
+
       if (_settings != null) {
         if (_settings!.logoPath != null && _settings!.logoPath!.isNotEmpty) {
           final file = File(_settings!.logoPath!);
@@ -461,7 +498,7 @@ class SchoolSettingsProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> saveSettings(SchoolSettings settings) async {
+  Future<bool> saveSettings(SchoolSettings settings) async {
     _isLoading = true;
     notifyListeners();
 
@@ -502,11 +539,14 @@ class SchoolSettingsProvider extends ChangeNotifier {
         stampBytes: null,
       );
 
-      await _repository.updateSettings(finalSettings);
-      
+      final changed = await _repository.updateSettings(finalSettings);
+      if (changed <= 0) {
+        throw StateError('Settings were not saved to SQLite');
+      }
+
       // Fixed: Reload settings from database to ensure all fields are updated
       _settings = finalSettings;
-      
+
       // Load bytes from file paths
       if (logoPath != null && logoPath.isNotEmpty) {
         final file = File(logoPath);
@@ -521,15 +561,17 @@ class SchoolSettingsProvider extends ChangeNotifier {
           _schoolStampBytes = await file.readAsBytes();
         }
       }
-      
+
       // Also update the centralized SettingsService
       try {
-        await _settingsService.updateSettings(finalSettings);
+        _settingsService.setCurrentSettings(finalSettings);
       } catch (e) {
         debugPrint('Error updating SettingsService: $e');
       }
+      return true;
     } catch (e) {
       _error = e.toString();
+      return false;
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -897,7 +939,9 @@ class StudentPortalProvider extends ChangeNotifier {
 
   double get attendancePercentage {
     if (_attendanceRecords.isEmpty) return 0.0;
-    final present = _attendanceRecords.where((r) => r.status == 'Present' || r.status == 'Late').length;
+    final present = _attendanceRecords
+        .where((r) => r.status == 'Present' || r.status == 'Late')
+        .length;
     return (present / _attendanceRecords.length) * 100;
   }
 
@@ -908,7 +952,9 @@ class StudentPortalProvider extends ChangeNotifier {
 
   double get gpa {
     if (_grades.isEmpty) return 0.0;
-    return _grades.map((g) => g.percentage).reduce((a, b) => a + b) / _grades.length / 10;
+    return _grades.map((g) => g.percentage).reduce((a, b) => a + b) /
+        _grades.length /
+        10;
   }
 
   void setTimetableEntries(List<TimetableEntry> entries) {
@@ -928,7 +974,9 @@ class StudentPortalProvider extends ChangeNotifier {
 
   String get feeStatus {
     if (_fees.isEmpty) return 'No Fees';
-    final hasPending = _fees.any((f) => f.status == 'Pending' || f.status == 'Overdue');
+    final hasPending = _fees.any(
+      (f) => f.status == 'Pending' || f.status == 'Overdue',
+    );
     return hasPending ? 'Pending' : 'Paid';
   }
 
@@ -1005,7 +1053,8 @@ class ParentPortalProvider extends ChangeNotifier {
   }
 
   double get totalPendingFees {
-    return _fees.where((f) => f.status == 'Pending' || f.status == 'Overdue')
+    return _fees
+        .where((f) => f.status == 'Pending' || f.status == 'Overdue')
         .map((f) => f.pendingAmount)
         .fold(0.0, (a, b) => a + b);
   }

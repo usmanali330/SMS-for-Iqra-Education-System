@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
-import '../providers/notification_provider.dart';
 import '../providers/providers.dart';
 import '../themes/app_theme.dart';
-import '../utils/utils.dart';
 
 /// Notification Center Widget
 /// 
@@ -211,7 +209,7 @@ class _NotificationCenterState extends State<NotificationCenter> {
           _filterCategory = label;
         });
       },
-      selectedColor: AppTheme.primaryBlue.withOpacity(0.2),
+      selectedColor: AppTheme.primaryBlue.withValues(alpha: 0.2),
       checkmarkColor: AppTheme.primaryBlue,
     );
   }
@@ -222,8 +220,6 @@ class _NotificationCenterState extends State<NotificationCenter> {
     bool isRead,
     NotificationProvider provider,
   ) {
-    final isMobile = ResponsiveSize.isMobile(context);
-
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       elevation: isRead ? 1 : 3,
@@ -287,7 +283,7 @@ class _NotificationCenterState extends State<NotificationCenter> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
-                      color: _getCategoryColor(notification.category).withOpacity(0.1),
+                      color: _getCategoryColor(notification.category).withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(

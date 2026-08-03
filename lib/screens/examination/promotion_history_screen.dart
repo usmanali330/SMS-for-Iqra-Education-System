@@ -13,6 +13,7 @@ class _PromotionHistoryScreenState extends State<PromotionHistoryScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      appBar: const CustomAppBar(title: 'Promotion History'),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(AppSpacing.lg),
         child: Column(
@@ -21,7 +22,7 @@ class _PromotionHistoryScreenState extends State<PromotionHistoryScreen> {
             const ModuleHeader(
               title: 'Promotion History',
               subtitle: 'View student advancement records',
-              showBackButton: true,
+              showBackButton: false,
             ),
             const SizedBox(height: AppSpacing.xl),
             _buildFilters(),

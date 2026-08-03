@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../providers/class_provider.dart';
 import '../../providers/exam_provider.dart';
 import '../../providers/subject_provider.dart';
+import '../../providers/providers.dart' show SchoolSettingsProvider;
 import '../../models/date_sheet_model.dart';
 import '../../services/pdf_service.dart';
 import '../../utils/utils.dart';
@@ -42,23 +43,40 @@ class _DateSheetScreenState extends State<DateSheetScreen> {
     final examProvider = context.read<ExamProvider>();
     final classProvider = context.read<ClassProvider>();
     final subjectProvider = context.read<SubjectProvider>();
+    final settings = context.read<SchoolSettingsProvider>();
 
-    final exam = examProvider.exams.where((e) => e.id == _selectedExamId).firstOrNull;
-    final cls = classProvider.classes.where((c) => c.id == _selectedClassId).firstOrNull;
+    final exam = examProvider.exams
+        .where((e) => e.id == _selectedExamId)
+        .firstOrNull;
+    final cls = classProvider.classes
+        .where((c) => c.id == _selectedClassId)
+        .firstOrNull;
 
     if (exam == null || cls == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select an examination and a class')),
+        const SnackBar(
+          content: Text('Please select an examination and a class'),
+        ),
       );
       return;
     }
 
     final scheduleData = examProvider.dateSheets.map((ds) {
-      final subject = subjectProvider.subjects.where((s) => s.id == ds.subjectId).firstOrNull;
+      final subject = subjectProvider.subjects
+          .where((s) => s.id == ds.subjectId)
+          .firstOrNull;
       return {
         'date': ds.date,
-        'day': DateTime.tryParse(ds.date) != null 
-            ? ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][DateTime.parse(ds.date).weekday - 1]
+        'day': DateTime.tryParse(ds.date) != null
+            ? [
+                'Monday',
+                'Tuesday',
+                'Wednesday',
+                'Thursday',
+                'Friday',
+                'Saturday',
+                'Sunday',
+              ][DateTime.parse(ds.date).weekday - 1]
             : '',
         'subject': subject?.subjectName ?? 'Unknown',
         'time': '${ds.startTime} - ${ds.endTime}',
@@ -69,34 +87,44 @@ class _DateSheetScreenState extends State<DateSheetScreen> {
       examName: exam.examName,
       className: classProvider.classLabel(cls),
       schedule: scheduleData,
+      schoolName: settings.schoolName,
+      schoolAddress: settings.schoolAddress,
+      schoolPhone: settings.schoolPhone,
+      logoBytes: settings.schoolLogoBytes,
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ModuleHeader(
-            title: 'Date Sheet Management',
-            subtitle: 'Generate and manage examination schedules',
-            actions: [
-              PrimaryButton(
-                label: 'Add Entry',
-                onPressed: _selectedExamId == null ? null : () => _showAddEntryDialog(context),
-                icon: Icons.add,
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.xl),
-          _buildFilters(),
-          const SizedBox(height: AppSpacing.lg),
-          _buildDateSheetTable(),
-          const SizedBox(height: AppSpacing.xl),
-          _buildActionButtons(),
-        ],
+    return Scaffold(
+      appBar: const CustomAppBar(title: 'Date Sheet Management'),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ModuleHeader(
+              title: 'Date Sheet Management',
+              subtitle: 'Generate and manage examination schedules',
+              showBackButton: false,
+              actions: [
+                PrimaryButton(
+                  label: 'Add Entry',
+                  onPressed: _selectedExamId == null
+                      ? null
+                      : () => _showAddEntryDialog(context),
+                  icon: Icons.add,
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.xl),
+            _buildFilters(),
+            const SizedBox(height: AppSpacing.lg),
+            _buildDateSheetTable(),
+            const SizedBox(height: AppSpacing.xl),
+            _buildActionButtons(),
+          ],
+        ),
       ),
     );
   }
@@ -120,7 +148,8 @@ class _DateSheetScreenState extends State<DateSheetScreen> {
                 label: 'Examination',
                 value: _selectedExamId,
                 items: exams.map((e) => e.id).toList(),
-                itemLabelBuilder: (id) => exams.firstWhere((e) => e.id == id).examName,
+                itemLabelBuilder: (id) =>
+                    exams.firstWhere((e) => e.id == id).examName,
                 onChanged: _onExamChanged,
               ),
             ),
@@ -130,7 +159,9 @@ class _DateSheetScreenState extends State<DateSheetScreen> {
                 label: 'Class',
                 value: _selectedClassId,
                 items: classes.map((c) => c.id).toList(),
-                itemLabelBuilder: (id) => context.read<ClassProvider>().classLabel(classes.firstWhere((c) => c.id == id)),
+                itemLabelBuilder: (id) => context
+                    .read<ClassProvider>()
+                    .classLabel(classes.firstWhere((c) => c.id == id)),
                 onChanged: (v) {
                   setState(() => _selectedClassId = v);
                   if (v != null) {
@@ -148,14 +179,22 @@ class _DateSheetScreenState extends State<DateSheetScreen> {
   Widget _buildDateSheetTable() {
     return Consumer<ExamProvider>(
       builder: (context, provider, child) {
-        final cls = context.read<ClassProvider>().classes.where((c) => c.id == _selectedClassId).firstOrNull;
-        final exam = provider.exams.where((e) => e.id == _selectedExamId).firstOrNull;
-        
+        final cls = context
+            .read<ClassProvider>()
+            .classes
+            .where((c) => c.id == _selectedClassId)
+            .firstOrNull;
+        final exam = provider.exams
+            .where((e) => e.id == _selectedExamId)
+            .firstOrNull;
+
         if (_selectedExamId == null) {
-          return const Center(child: Padding(
-            padding: EdgeInsets.all(20.0),
-            child: Text('Select an examination to view its date sheet'),
-          ));
+          return const Center(
+            child: Padding(
+              padding: EdgeInsets.all(20.0),
+              child: Text('Select an examination to view its date sheet'),
+            ),
+          );
         }
 
         if (provider.isLoading) {
@@ -200,15 +239,25 @@ class _DateSheetScreenState extends State<DateSheetScreen> {
                     ),
                   ),
                   const DataTableHeader(
-                    columns: ['Date', 'Subject', 'Start Time', 'End Time', 'Room'],
+                    columns: [
+                      'Date',
+                      'Subject',
+                      'Start Time',
+                      'End Time',
+                      'Room',
+                    ],
                     columnWidths: [150, 200, 150, 150, 150],
                     showActions: true,
                   ),
                   ...provider.dateSheets.asMap().entries.map((entry) {
                     final index = entry.key;
                     final ds = entry.value;
-                    final subject = context.read<SubjectProvider>().subjects.where((s) => s.id == ds.subjectId).firstOrNull;
-                    
+                    final subject = context
+                        .read<SubjectProvider>()
+                        .subjects
+                        .where((s) => s.id == ds.subjectId)
+                        .firstOrNull;
+
                     return DataTableRow(
                       isEven: index % 2 != 0,
                       values: [
@@ -254,9 +303,14 @@ class _DateSheetScreenState extends State<DateSheetScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Delete Entry'),
-        content: const Text('Are you sure you want to delete this date sheet entry?'),
+        content: const Text(
+          'Are you sure you want to delete this date sheet entry?',
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
             style: TextButton.styleFrom(foregroundColor: AppTheme.error),
@@ -267,6 +321,7 @@ class _DateSheetScreenState extends State<DateSheetScreen> {
     );
 
     if (confirmed == true && ds.id != null) {
+      if (!mounted) return;
       await context.read<ExamProvider>().deleteDateSheet(ds.id!, ds.examId);
     }
   }
@@ -288,7 +343,12 @@ class DateSheetEntryDialog extends StatefulWidget {
   final int examId;
   final int? classId;
   final DateSheetModel? dateSheet;
-  const DateSheetEntryDialog({super.key, required this.examId, this.classId, this.dateSheet});
+  const DateSheetEntryDialog({
+    super.key,
+    required this.examId,
+    this.classId,
+    this.dateSheet,
+  });
 
   @override
   State<DateSheetEntryDialog> createState() => _DateSheetEntryDialogState();
@@ -317,10 +377,19 @@ class _DateSheetEntryDialogState extends State<DateSheetEntryDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final subjects = context.watch<SubjectProvider>().subjects;
+    final subjectsById = {
+      for (final subject in context.watch<SubjectProvider>().subjects)
+        if (subject.id != null) subject.id!: subject,
+    };
+    final subjects = subjectsById.values.toList();
+    final safeSubjectId = subjectsById.containsKey(_subjectId)
+        ? _subjectId
+        : null;
 
     return AlertDialog(
-      title: Text(widget.dateSheet == null ? 'Add Date Sheet Entry' : 'Edit Entry'),
+      title: Text(
+        widget.dateSheet == null ? 'Add Date Sheet Entry' : 'Edit Entry',
+      ),
       content: SizedBox(
         width: 400,
         child: Form(
@@ -329,10 +398,24 @@ class _DateSheetEntryDialogState extends State<DateSheetEntryDialog> {
             mainAxisSize: MainAxisSize.min,
             children: [
               DropdownButtonFormField<int>(
+                key: ValueKey('date-sheet-subject-$safeSubjectId-${subjectsById.keys.join(",")}'),
                 decoration: const InputDecoration(labelText: 'Subject'),
-                value: _subjectId,
-                items: subjects.map((s) => DropdownMenuItem(value: s.id, child: Text(s.subjectName))).toList(),
-                onChanged: (v) => setState(() => _subjectId = v),
+                initialValue: safeSubjectId,
+                isExpanded: true,
+                items: subjects
+                    .map(
+                      (s) => DropdownMenuItem<int>(
+                        value: s.id,
+                        child: Text(
+                          s.subjectName,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    )
+                    .toList(),
+                onChanged: subjects.isEmpty
+                    ? null
+                    : (v) => setState(() => _subjectId = v),
                 validator: (v) => v == null ? 'Required' : null,
               ),
               const SizedBox(height: AppSpacing.md),
@@ -347,7 +430,11 @@ class _DateSheetEntryDialogState extends State<DateSheetEntryDialog> {
                   if (d != null) setState(() => _date = d);
                 },
                 icon: const Icon(Icons.calendar_today),
-                label: Text(_date == null ? 'Select Date' : _date!.toString().split(' ').first),
+                label: Text(
+                  _date == null
+                      ? 'Select Date'
+                      : _date!.toString().split(' ').first,
+                ),
               ),
               const SizedBox(height: AppSpacing.md),
               Row(
@@ -355,20 +442,32 @@ class _DateSheetEntryDialogState extends State<DateSheetEntryDialog> {
                   Expanded(
                     child: OutlinedButton(
                       onPressed: () async {
-                        final t = await showTimePicker(context: context, initialTime: _startTime ?? TimeOfDay.now());
+                        final t = await showTimePicker(
+                          context: context,
+                          initialTime: _startTime ?? TimeOfDay.now(),
+                        );
                         if (t != null) setState(() => _startTime = t);
                       },
-                      child: Text(_startTime == null ? 'Start' : _startTime!.format(context)),
+                      child: Text(
+                        _startTime == null
+                            ? 'Start'
+                            : _startTime!.format(context),
+                      ),
                     ),
                   ),
                   const SizedBox(width: AppSpacing.md),
                   Expanded(
                     child: OutlinedButton(
                       onPressed: () async {
-                        final t = await showTimePicker(context: context, initialTime: _endTime ?? TimeOfDay.now());
+                        final t = await showTimePicker(
+                          context: context,
+                          initialTime: _endTime ?? TimeOfDay.now(),
+                        );
                         if (t != null) setState(() => _endTime = t);
                       },
-                      child: Text(_endTime == null ? 'End' : _endTime!.format(context)),
+                      child: Text(
+                        _endTime == null ? 'End' : _endTime!.format(context),
+                      ),
                     ),
                   ),
                 ],
@@ -388,8 +487,14 @@ class _DateSheetEntryDialogState extends State<DateSheetEntryDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-        ElevatedButton(onPressed: _submit, child: Text(widget.dateSheet == null ? 'Add' : 'Update')),
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        ElevatedButton(
+          onPressed: _submit,
+          child: Text(widget.dateSheet == null ? 'Add' : 'Update'),
+        ),
       ],
     );
   }
@@ -397,7 +502,9 @@ class _DateSheetEntryDialogState extends State<DateSheetEntryDialog> {
   void _submit() async {
     if (_formKey.currentState?.validate() ?? false) {
       if (_date == null || _startTime == null || _endTime == null) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Please select date and times')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Please select date and times')),
+        );
         return;
       }
 

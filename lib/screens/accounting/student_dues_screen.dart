@@ -26,8 +26,11 @@ class _StudentDuesScreenState extends State<StudentDuesScreen> {
     super.initState();
     _searchController.addListener(() => setState(() => _search = _searchController.text));
     WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
       await context.read<StudentProvider>().fetchStudents();
+      if (!mounted) return;
       await context.read<SchoolFeeProvider>().fetchPendingFees();
+      if (!mounted) return;
       await context.read<AccountingProvider>().fetchStudentDues();
     });
   }
@@ -40,6 +43,7 @@ class _StudentDuesScreenState extends State<StudentDuesScreen> {
 
   Future<void> _refresh() async {
     await context.read<SchoolFeeProvider>().fetchPendingFees(refresh: true);
+    if (!mounted) return;
     await context.read<AccountingProvider>().fetchStudentDues(query: _search);
   }
 
@@ -89,81 +93,85 @@ class _StudentDuesScreenState extends State<StudentDuesScreen> {
       return studentProvider.classLabel(matches.first);
     }
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ModuleHeader(
-            title: 'Pending Dues',
-            subtitle: '${dues.length} outstanding fee records · '
-                '${accounting.studentDues.length} students with balances',
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          Wrap(
-            spacing: AppSpacing.md,
-            runSpacing: AppSpacing.md,
-            children: [
-              SizedBox(
-                width: ResponsiveSize.isMobile(context) ? double.infinity : 350,
-                child: CustomTextField(
-                  controller: _searchController,
-                  hint: 'Search by student or fee type...',
-                  prefixIcon: Icons.search,
+    return Scaffold(
+      appBar: const CustomAppBar(title: 'Student Dues'),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ModuleHeader(
+              title: 'Pending Dues',
+              subtitle: '${dues.length} outstanding fee records · '
+                  '${accounting.studentDues.length} students with balances',
+              showBackButton: false,
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            Wrap(
+              spacing: AppSpacing.md,
+              runSpacing: AppSpacing.md,
+              children: [
+                SizedBox(
+                  width: ResponsiveSize.isMobile(context) ? double.infinity : 350,
+                  child: CustomTextField(
+                    controller: _searchController,
+                    hint: 'Search by student or fee type...',
+                    prefixIcon: Icons.search,
+                  ),
+                ),
+                OutlinedButton.icon(
+                  onPressed: _refresh,
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('Refresh'),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            if (feeProvider.isLoading || accounting.isLoading)
+              const Center(child: Padding(padding: EdgeInsets.all(32), child: CircularProgressIndicator()))
+            else if (dues.isEmpty)
+              const EmptyState(
+                icon: Icons.check_circle_outline,
+                title: 'No pending dues',
+                message: 'All fees are up to date',
+              )
+            else
+              Container(
+                decoration: BoxDecoration(
+                  color: AppTheme.white,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppTheme.border),
+                ),
+                child: Column(
+                  children: [
+                    const DataTableHeader(
+                      columns: ['Student', 'Class', 'Fee Type', 'Amount', 'Due Date', 'Status'],
+                      columnWidths: [180, 120, 140, 100, 110, 90],
+                      showActions: true,
+                    ),
+                    ...List.generate(dues.length, (i) {
+                      final fee = dues[i];
+                      return DataTableRow(
+                        isEven: i.isOdd,
+                        values: [
+                          feeProvider.studentName(fee.studentId),
+                          classFor(fee),
+                          fee.feeType ?? '-',
+                          '₹${fee.amount.toStringAsFixed(0)}',
+                          fee.dueDate ?? '-',
+                          fee.paymentStatus ?? '-',
+                        ],
+                        columnWidths: const [180, 120, 140, 100, 110, 90],
+                        showActions: true,
+                        onEdit: () => context.go('/fees/edit/${fee.id}'),
+                        onMarkPaid: () => _confirmMarkPaid(fee),
+                      );
+                    }),
+                  ],
                 ),
               ),
-              OutlinedButton.icon(
-                onPressed: _refresh,
-                icon: const Icon(Icons.refresh),
-                label: const Text('Refresh'),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          if (feeProvider.isLoading || accounting.isLoading)
-            const Center(child: Padding(padding: EdgeInsets.all(32), child: CircularProgressIndicator()))
-          else if (dues.isEmpty)
-            const EmptyState(
-              icon: Icons.check_circle_outline,
-              title: 'No pending dues',
-              message: 'All fees are up to date',
-            )
-          else
-            Container(
-              decoration: BoxDecoration(
-                color: AppTheme.white,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppTheme.border),
-              ),
-              child: Column(
-                children: [
-                  const DataTableHeader(
-                    columns: ['Student', 'Class', 'Fee Type', 'Amount', 'Due Date', 'Status'],
-                    columnWidths: [180, 120, 140, 100, 110, 90],
-                    showActions: true,
-                  ),
-                  ...List.generate(dues.length, (i) {
-                    final fee = dues[i];
-                    return DataTableRow(
-                      isEven: i.isOdd,
-                      values: [
-                        feeProvider.studentName(fee.studentId),
-                        classFor(fee),
-                        fee.feeType ?? '-',
-                        '₹${fee.amount.toStringAsFixed(0)}',
-                        fee.dueDate ?? '-',
-                        fee.paymentStatus ?? '-',
-                      ],
-                      columnWidths: const [180, 120, 140, 100, 110, 90],
-                      showActions: true,
-                      onEdit: () => context.go('/fees/edit/${fee.id}'),
-                      onMarkPaid: () => _confirmMarkPaid(fee),
-                    );
-                  }),
-                ],
-              ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }

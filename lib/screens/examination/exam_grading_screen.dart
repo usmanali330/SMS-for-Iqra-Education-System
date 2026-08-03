@@ -24,25 +24,29 @@ class _ExamGradingScreenState extends State<ExamGradingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ModuleHeader(
-            title: 'Grading System',
-            subtitle: 'Configure exam grading rules and GPAs',
-            actions: [
-              PrimaryButton(
-                label: 'Add New Grade',
-                onPressed: () => _showGradeDialog(context),
-                icon: Icons.add,
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.xl),
-          _buildGradingTable(),
-        ],
+    return Scaffold(
+      appBar: const CustomAppBar(title: 'Grading System'),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ModuleHeader(
+              title: 'Grading System',
+              subtitle: 'Configure exam grading rules and GPAs',
+              showBackButton: false,
+              actions: [
+                PrimaryButton(
+                  label: 'Add New Grade',
+                  onPressed: () => _showGradeDialog(context),
+                  icon: Icons.add,
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.xl),
+            _buildGradingTable(),
+          ],
+        ),
       ),
     );
   }
@@ -125,7 +129,9 @@ class _ExamGradingScreenState extends State<ExamGradingScreen> {
     );
 
     if (confirmed == true && grade.id != null) {
-      await context.read<ExamProvider>().deleteGrade(grade.id!);
+      if (mounted) {
+        await context.read<ExamProvider>().deleteGrade(grade.id!);
+      }
     }
   }
 
@@ -246,7 +252,9 @@ class _GradeDialogState extends State<GradeDialog> {
       );
 
       final success = await context.read<ExamProvider>().addGrade(grade);
-      if (success && mounted) Navigator.pop(context);
+      if (success && mounted) {
+        Navigator.pop(context);
+      }
     }
   }
 }

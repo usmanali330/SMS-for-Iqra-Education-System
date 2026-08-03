@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import '../models/models.dart';
 import '../repositories/notification_repository.dart';
 
-
 class NotificationProvider extends ChangeNotifier {
   final NotificationRepository _repository = NotificationRepository();
   List<AppNotification> _notifications = [];
@@ -13,10 +12,15 @@ class NotificationProvider extends ChangeNotifier {
   int _currentPage = 1;
   int _totalNotifications = 0;
   bool _hasMore = true;
+  String? _activeUserId;
+  String? _activeRole;
+  String? _activeClassId;
+  bool _showingAll = false;
   static const int _pageSize = 20;
 
   List<AppNotification> get notifications => _notifications;
-  int get unreadCount => _notifications.where((n) => !_readIds.contains(n.id)).length;
+  int get unreadCount =>
+      _notifications.where((n) => !_readIds.contains(n.id)).length;
   bool get isLoading => _isLoading;
   bool get isLoadingMore => _isLoadingMore;
   String? get error => _error;
@@ -24,7 +28,15 @@ class NotificationProvider extends ChangeNotifier {
   bool get hasMore => _hasMore;
 
   /// Fetch notifications for a specific user with role-based filtering
-  Future<void> fetchNotifications(int userId, {String? role, bool refresh = false}) async {
+  Future<void> fetchNotifications(
+    int userId, {
+    String? role,
+    bool refresh = false,
+  }) async {
+    _activeUserId = userId.toString();
+    _activeRole = role;
+    _activeClassId = null;
+    _showingAll = false;
     if (refresh) {
       _currentPage = 1;
       _notifications = [];
@@ -37,7 +49,7 @@ class NotificationProvider extends ChangeNotifier {
 
     try {
       final userIdStr = userId.toString();
-      
+
       // Fetch read IDs first if refreshing or empty
       if (refresh || _readIds.isEmpty) {
         _readIds = await _repository.getReadNotificationIds(userIdStr);
@@ -49,7 +61,7 @@ class NotificationProvider extends ChangeNotifier {
         limit: _pageSize,
         offset: (_currentPage - 1) * _pageSize,
       );
-      
+
       if (refresh) {
         _notifications = result;
       } else {
@@ -57,7 +69,10 @@ class NotificationProvider extends ChangeNotifier {
       }
 
       _hasMore = result.length == _pageSize;
-      _totalNotifications = await _repository.getTotalNotificationCount(userIdStr, role: role);
+      _totalNotifications = await _repository.getTotalNotificationCount(
+        userIdStr,
+        role: role,
+      );
     } catch (e) {
       _error = e.toString();
     } finally {
@@ -67,6 +82,10 @@ class NotificationProvider extends ChangeNotifier {
   }
 
   Future<void> fetchAllNotifications({bool refresh = false}) async {
+    _showingAll = true;
+    _activeUserId = null;
+    _activeRole = null;
+    _activeClassId = null;
     if (refresh) {
       _currentPage = 1;
       _notifications = [];
@@ -82,7 +101,7 @@ class NotificationProvider extends ChangeNotifier {
         limit: _pageSize,
         offset: (_currentPage - 1) * _pageSize,
       );
-      
+
       if (refresh) {
         _notifications = result;
       } else {
@@ -107,10 +126,18 @@ class NotificationProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final result = await _repository.getAllNotifications(
-        limit: _pageSize,
-        offset: (_currentPage - 1) * _pageSize,
-      );
+      final result = _showingAll
+          ? await _repository.getAllNotifications(
+              limit: _pageSize,
+              offset: (_currentPage - 1) * _pageSize,
+            )
+          : await _repository.getNotificationsForUser(
+              _activeUserId!,
+              role: _activeRole,
+              classId: _activeClassId,
+              limit: _pageSize,
+              offset: (_currentPage - 1) * _pageSize,
+            );
 
       _notifications.addAll(result);
       _hasMore = result.length == _pageSize;
@@ -124,8 +151,20 @@ class NotificationProvider extends ChangeNotifier {
 
   Future<bool> addNotification(AppNotification notification) async {
     try {
-      await _repository.insertNotification(notification);
-      _notifications.insert(0, notification);
+      final rowId = await _repository.insertNotification(notification);
+      if (rowId <= 0) return false;
+      final persistedNotification = AppNotification(
+        id: rowId.toString(),
+        title: notification.title,
+        description: notification.description,
+        category: notification.category,
+        targetUsers: notification.targetUsers,
+        priority: notification.priority,
+        expiryDate: notification.expiryDate,
+        createdBy: notification.createdBy,
+        createdDate: notification.createdDate,
+      );
+      _notifications.insert(0, persistedNotification);
       _totalNotifications++;
       notifyListeners();
       return true;
@@ -172,7 +211,9 @@ class NotificationProvider extends ChangeNotifier {
       await _repository.deleteNotification(notificationId);
       _notifications.removeWhere((n) => n.id == notificationId);
       _readIds.remove(notificationId);
-      _totalNotifications = (_totalNotifications > 0) ? _totalNotifications - 1 : 0;
+      _totalNotifications = (_totalNotifications > 0)
+          ? _totalNotifications - 1
+          : 0;
       notifyListeners();
       return true;
     } catch (e) {
@@ -229,6 +270,10 @@ class NotificationProvider extends ChangeNotifier {
     _currentPage = 1;
     _totalNotifications = 0;
     _hasMore = true;
+    _activeUserId = null;
+    _activeRole = null;
+    _activeClassId = null;
+    _showingAll = false;
     notifyListeners();
   }
 }

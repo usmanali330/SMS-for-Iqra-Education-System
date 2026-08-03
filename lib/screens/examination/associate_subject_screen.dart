@@ -35,25 +35,29 @@ class _AssociateSubjectScreenState extends State<AssociateSubjectScreen> {
           return const Center(child: CircularProgressIndicator());
         }
 
-        return SingleChildScrollView(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              ModuleHeader(
-                title: 'Associate Subjects',
-                subtitle: 'Map subjects to classes and assign teachers',
-                actions: [
-                  PrimaryButton(
-                    label: 'Add Mapping',
-                    onPressed: () => _showMappingDialog(context, null),
-                    icon: Icons.link,
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.xl),
-              _buildMappingTable(subjectProvider, classProvider, teacherProvider),
-            ],
+        return Scaffold(
+          appBar: const CustomAppBar(title: 'Associate Subjects'),
+          body: SingleChildScrollView(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ModuleHeader(
+                  title: 'Associate Subjects',
+                  subtitle: 'Map subjects to classes and assign teachers',
+                  showBackButton: false,
+                  actions: [
+                    PrimaryButton(
+                      label: 'Add Mapping',
+                      onPressed: () => _showMappingDialog(context, null),
+                      icon: Icons.link,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.xl),
+                _buildMappingTable(subjectProvider, classProvider, teacherProvider),
+              ],
+            ),
           ),
         );
       },
@@ -218,12 +222,27 @@ class _SubjectMappingDialogState extends State<SubjectMappingDialog> {
               ),
               const SizedBox(height: AppSpacing.md),
               DropdownButtonFormField<int>(
-                value: _selectedClassId,
+                key: ValueKey(
+                  'associate-class-$_selectedClassId-${classProvider.classes.map((c) => c.id).join(",")}',
+                ),
+                initialValue: {
+                  for (final c in classProvider.classes)
+                    if (c.id != null) c.id!: c,
+                }.containsKey(_selectedClassId)
+                    ? _selectedClassId
+                    : null,
+                isExpanded: true,
                 decoration: const InputDecoration(labelText: 'Class'),
-                items: classProvider.classes.map((c) {
+                items: {
+                  for (final c in classProvider.classes)
+                    if (c.id != null) c.id!: c,
+                }.values.map((c) {
                   return DropdownMenuItem(
                     value: c.id,
-                    child: Text('${c.className} - ${c.section}'),
+                    child: Text(
+                      '${c.className} - ${c.section}',
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   );
                 }).toList(),
                 onChanged: (v) => setState(() => _selectedClassId = v),
@@ -231,12 +250,24 @@ class _SubjectMappingDialogState extends State<SubjectMappingDialog> {
               ),
               const SizedBox(height: AppSpacing.md),
               DropdownButtonFormField<int>(
-                value: _selectedTeacherId,
+                key: ValueKey(
+                  'associate-teacher-$_selectedTeacherId-${teacherProvider.teachers.map((t) => t.id).join(",")}',
+                ),
+                initialValue: {
+                  for (final t in teacherProvider.teachers)
+                    if (t.id != null) t.id!: t,
+                }.containsKey(_selectedTeacherId)
+                    ? _selectedTeacherId
+                    : null,
+                isExpanded: true,
                 decoration: const InputDecoration(labelText: 'Teacher'),
-                items: teacherProvider.teachers.map((t) {
+                items: {
+                  for (final t in teacherProvider.teachers)
+                    if (t.id != null) t.id!: t,
+                }.values.map((t) {
                   return DropdownMenuItem(
                     value: t.id,
-                    child: Text(t.name),
+                    child: Text(t.name, overflow: TextOverflow.ellipsis),
                   );
                 }).toList(),
                 onChanged: (v) => setState(() => _selectedTeacherId = v),

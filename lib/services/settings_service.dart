@@ -3,7 +3,7 @@ import '../models/models.dart';
 import '../repositories/settings_repository.dart';
 
 /// Centralized Settings Service
-/// 
+///
 /// This service provides a single source of truth for school settings across the entire application.
 /// It ensures that whenever settings are updated by Admin, they are immediately available everywhere.
 class SettingsService {
@@ -12,16 +12,16 @@ class SettingsService {
   SettingsService._internal();
 
   final SettingsRepository _repository = SettingsRepository();
-  
+
   // Current settings state (using SchoolSettings for consistency with repository)
   SchoolSettings? _currentSettings;
-  
+
   // Listeners for real-time updates
   final List<Function(SchoolSettings)> _listeners = [];
 
   // Getters
   SchoolSettings? get currentSettings => _currentSettings;
-  
+
   String get schoolName => _currentSettings?.schoolName ?? 'Enterprise School';
   String get schoolAddress => _currentSettings?.schoolAddress ?? '';
   String get schoolPhone => _currentSettings?.schoolPhone ?? '';
@@ -50,12 +50,18 @@ class SettingsService {
     }
   }
 
+  /// Synchronize an already-persisted settings value without writing it again.
+  void setCurrentSettings(SchoolSettings settings) {
+    _currentSettings = settings;
+    _notifyListeners();
+  }
+
   /// Update settings and notify all listeners
   /// Accepts SettingsModel and converts to SchoolSettings for repository
   Future<bool> updateSettings(dynamic settings) async {
     try {
       SchoolSettings schoolSettings;
-      
+
       // Convert SettingsModel to SchoolSettings if needed
       if (settings is SchoolSettings) {
         schoolSettings = settings;
@@ -77,7 +83,7 @@ class SettingsService {
           examPassPercentage: settings.examPassPercentage ?? 40,
         );
       }
-      
+
       final result = await _repository.updateSettings(schoolSettings);
       if (result > 0) {
         _currentSettings = schoolSettings;

@@ -133,14 +133,20 @@ class AppRouter {
             path: '/students',
             pageBuilder: (context, state) => _buildPageWithTransition(
               state: state,
-              child: const StudentManagementScreen(),
+              child: StudentManagementScreen(
+                fromAdministrator:
+                    state.uri.queryParameters['from'] == 'administrator',
+              ),
             ),
             routes: [
               GoRoute(
                 path: 'add',
                 pageBuilder: (context, state) => _buildPageWithTransition(
                   state: state,
-                  child: const StudentFormScreen(),
+                  child: StudentFormScreen(
+                    fromAdministrator:
+                        state.uri.queryParameters['from'] == 'administrator',
+                  ),
                 ),
               ),
               GoRoute(
@@ -149,6 +155,8 @@ class AppRouter {
                   state: state,
                   child: StudentFormScreen(
                     studentId: int.parse(state.pathParameters['id']!),
+                    fromAdministrator:
+                        state.uri.queryParameters['from'] == 'administrator',
                   ),
                 ),
               ),
@@ -158,14 +166,20 @@ class AppRouter {
             path: '/teachers',
             pageBuilder: (context, state) => _buildPageWithTransition(
               state: state,
-              child: const TeacherManagementScreen(),
+              child: TeacherManagementScreen(
+                fromAdministrator:
+                    state.uri.queryParameters['from'] == 'administrator',
+              ),
             ),
             routes: [
               GoRoute(
                 path: 'add',
                 pageBuilder: (context, state) => _buildPageWithTransition(
                   state: state,
-                  child: const TeacherFormScreen(),
+                  child: TeacherFormScreen(
+                    fromAdministrator:
+                        state.uri.queryParameters['from'] == 'administrator',
+                  ),
                 ),
               ),
               GoRoute(
@@ -174,6 +188,8 @@ class AppRouter {
                   state: state,
                   child: TeacherFormScreen(
                     teacherId: int.parse(state.pathParameters['id']!),
+                    fromAdministrator:
+                        state.uri.queryParameters['from'] == 'administrator',
                   ),
                 ),
               ),
@@ -183,14 +199,20 @@ class AppRouter {
             path: '/classes',
             pageBuilder: (context, state) => _buildPageWithTransition(
               state: state,
-              child: const ClassManagementScreen(),
+              child: ClassManagementScreen(
+                fromAdministrator:
+                    state.uri.queryParameters['from'] == 'administrator',
+              ),
             ),
             routes: [
               GoRoute(
                 path: 'add',
                 pageBuilder: (context, state) => _buildPageWithTransition(
                   state: state,
-                  child: const ClassFormScreen(),
+                  child: ClassFormScreen(
+                    fromAdministrator:
+                        state.uri.queryParameters['from'] == 'administrator',
+                  ),
                 ),
               ),
               GoRoute(
@@ -199,6 +221,8 @@ class AppRouter {
                   state: state,
                   child: ClassFormScreen(
                     classId: int.parse(state.pathParameters['id']!),
+                    fromAdministrator:
+                        state.uri.queryParameters['from'] == 'administrator',
                   ),
                 ),
               ),
@@ -215,7 +239,10 @@ class AppRouter {
                 path: 'add',
                 pageBuilder: (context, state) => _buildPageWithTransition(
                   state: state,
-                  child: const FeeFormScreen(),
+                  child: FeeFormScreen(
+                    fromAdministrator:
+                        state.uri.queryParameters['from'] == 'administrator',
+                  ),
                 ),
               ),
               GoRoute(
@@ -224,6 +251,8 @@ class AppRouter {
                   state: state,
                   child: FeeFormScreen(
                     feeId: int.parse(state.pathParameters['id']!),
+                    fromAdministrator:
+                        state.uri.queryParameters['from'] == 'administrator',
                   ),
                 ),
               ),
@@ -238,19 +267,23 @@ class AppRouter {
             routes: [
               GoRoute(
                 path: 'add-teacher',
-                redirect: (context, state) => '/teachers/add',
+                redirect: (context, state) =>
+                    '/teachers/add?from=administrator',
               ),
               GoRoute(
                 path: 'add-student',
-                redirect: (context, state) => '/students/add',
+                redirect: (context, state) =>
+                    '/students/add?from=administrator',
               ),
               GoRoute(
                 path: 'student-list',
-                redirect: (context, state) => '/students',
+                redirect: (context, state) =>
+                    '/students?from=administrator',
               ),
               GoRoute(
                 path: 'add-class',
-                redirect: (context, state) => '/classes/add',
+                redirect: (context, state) =>
+                    '/classes/add?from=administrator',
               ),
               GoRoute(
                 path: 'add-subject',
@@ -282,7 +315,8 @@ class AppRouter {
               ),
               GoRoute(
                 path: 'add-fee',
-                redirect: (context, state) => '/fees/add',
+                redirect: (context, state) =>
+                    '/fees/add?from=administrator',
               ),
               GoRoute(
                 path: 'add-timetable',
@@ -564,21 +598,30 @@ class AppRouter {
             path: '/transport',
             pageBuilder: (context, state) => _buildPageWithTransition(
               state: state,
-              child: const TransportRoutesScreen(),
+              child: TransportRoutesScreen(
+                fromAdministrator:
+                    state.uri.queryParameters['from'] == 'administrator',
+              ),
             ),
           ),
           GoRoute(
             path: '/hostel',
             pageBuilder: (context, state) => _buildPageWithTransition(
               state: state,
-              child: const HostelManagementScreen(),
+              child: HostelManagementScreen(
+                fromAdministrator:
+                    state.uri.queryParameters['from'] == 'administrator',
+              ),
             ),
           ),
           GoRoute(
             path: '/library',
             pageBuilder: (context, state) => _buildPageWithTransition(
               state: state,
-              child: const LibraryBooksScreen(),
+              child: LibraryBooksScreen(
+                fromAdministrator:
+                    state.uri.queryParameters['from'] == 'administrator',
+              ),
             ),
           ),
           GoRoute(

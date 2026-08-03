@@ -44,21 +44,16 @@ class AttendanceRepository {
     );
   }
 
-  Future<List<AttendanceModel>> getAttendanceByDateAndClass(String date, int classId) async {
+  Future<List<AttendanceModel>> getAttendanceByDateAndClass(
+    String date,
+    int classId,
+  ) async {
     final db = await _dbHelper.database;
-    if (db == null) {
-      // Web Fallback: Mock Data
-      return List.generate(5, (i) => AttendanceModel(
-        id: i + 1,
-        studentId: i + 1,
-        classId: classId,
-        date: date,
-        status: i % 4 == 0 ? 'Absent' : 'Present',
-      ));
-    }
+    if (db == null) return [];
     final List<Map<String, dynamic>> maps = await db.query(
       DatabaseConstants.tableAttendance,
-      where: '${DatabaseConstants.colAttendanceDate} = ? AND ${DatabaseConstants.colAttendanceClassId} = ?',
+      where:
+          '${DatabaseConstants.colAttendanceDate} = ? AND ${DatabaseConstants.colAttendanceClassId} = ?',
       whereArgs: [date, classId],
     );
     return List.generate(maps.length, (i) => AttendanceModel.fromMap(maps[i]));
@@ -66,16 +61,7 @@ class AttendanceRepository {
 
   Future<List<AttendanceModel>> getStudentAttendance(int studentId) async {
     final db = await _dbHelper.database;
-    if (db == null) {
-      // Web Fallback: Mock Data
-      return List.generate(10, (i) => AttendanceModel(
-        id: i + 1,
-        studentId: studentId,
-        classId: 1,
-        date: DateTime.now().subtract(Duration(days: i)).toIso8601String().split('T')[0],
-        status: i % 5 == 0 ? 'Absent' : 'Present',
-      ));
-    }
+    if (db == null) return [];
     final List<Map<String, dynamic>> maps = await db.query(
       DatabaseConstants.tableAttendance,
       where: '${DatabaseConstants.colAttendanceStudentId} = ?',

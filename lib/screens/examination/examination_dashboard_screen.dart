@@ -2,11 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../providers/exam_provider.dart';
 import '../../providers/class_provider.dart';
-import '../../providers/student_provider.dart';
 import '../../models/result_model.dart';
 import '../../utils/utils.dart';
 import '../../widgets/widgets.dart';
-import '../../themes/app_theme.dart';
 import '../../themes/app_colors.dart';
 
 class ExaminationDashboardScreen extends StatefulWidget {
@@ -42,6 +40,7 @@ class _ExaminationDashboardScreenState extends State<ExaminationDashboardScreen>
     final results = examProvider.results;
 
     return Scaffold(
+      appBar: const CustomAppBar(title: 'Examination Dashboard'),
       body: RefreshIndicator(
         onRefresh: _loadData,
         child: SingleChildScrollView(
@@ -52,7 +51,6 @@ class _ExaminationDashboardScreenState extends State<ExaminationDashboardScreen>
               const ModuleHeader(
                 title: 'Examination Dashboard',
                 subtitle: 'Analytics, performance metrics, and exam summaries.',
-                showBackButton: true,
               ),
               const SizedBox(height: AppSpacing.xl),
               _buildQuickStats(exams, results),
@@ -154,7 +152,7 @@ class _ExaminationDashboardScreenState extends State<ExaminationDashboardScreen>
               style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: AppSpacing.xl),
-            Container(
+            SizedBox(
               height: 200,
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
@@ -242,7 +240,7 @@ class _ExaminationDashboardScreenState extends State<ExaminationDashboardScreen>
                   ],
                 ),
               );
-            }).toList(),
+            }),
           ],
         ),
       ),
@@ -315,7 +313,7 @@ class _ExaminationDashboardScreenState extends State<ExaminationDashboardScreen>
             subtitle: Text('${e.examType} • ${e.startDate}'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () {},
-          )).toList(),
+          )),
           const SizedBox(height: AppSpacing.md),
         ],
       ),

@@ -7,13 +7,16 @@ import '../providers/fee_provider.dart';
 import '../providers/notice_provider.dart';
 import '../providers/student_provider.dart';
 import '../providers/teacher_provider.dart';
-import '../providers/exam_provider.dart';
 import '../themes/app_theme.dart';
 import '../utils/utils.dart';
 import '../widgets/widgets.dart';
+import '../services/pdf_service.dart';
+import '../services/pdf_output_service.dart';
 
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({super.key});
+
+  static bool _isExporting = false;
 
   @override
   Widget build(BuildContext context) {
@@ -34,34 +37,39 @@ class DashboardScreen extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           ModuleHeader(
-            title: isAdmin ? schoolName : 'Teacher Portal',
+            title: schoolName,
             subtitle: isAdmin
                 ? 'Welcome back, here\'s what\'s happening today.'
-                : 'Welcome back, ${user?.name ?? 'Teacher'}. Check your schedule.',
+                : 'Teacher Portal • Welcome back, ${user?.name ?? 'Teacher'}.',
           ),
           const SizedBox(height: AppSpacing.xl),
-          isAdmin ? _buildAdminStatsGrid(context) : _buildTeacherStatsGrid(context),
+          isAdmin
+              ? _buildAdminStatsGrid(context)
+              : _buildTeacherStatsGrid(context),
           const SizedBox(height: AppSpacing.xl),
-          isAdmin ? _buildAdminMainContent(context, user) : _buildTeacherMainContent(context, user),
+          isAdmin
+              ? _buildAdminMainContent(context, user)
+              : _buildTeacherMainContent(context, user),
         ],
       ),
     );
   }
 
-  Widget _buildSectionHeader(BuildContext context, String title, VoidCallback onViewAll) {
+  Widget _buildSectionHeader(
+    BuildContext context,
+    String title,
+    VoidCallback onViewAll,
+  ) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(
           title,
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w800,
-              ),
+          style: Theme.of(
+            context,
+          ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
         ),
-        TextButton(
-          onPressed: onViewAll,
-          child: const Text('View All'),
-        ),
+        TextButton(onPressed: onViewAll, child: const Text('View All')),
       ],
     );
   }
@@ -75,10 +83,40 @@ class DashboardScreen extends StatelessWidget {
     return AdaptiveFormGrid(
       crossAxisCount: ResponsiveSize.getGridCrossAxisCount(context),
       children: [
-        _buildStatCard(context, students.toDouble(), 'Total Students', Icons.people_alt_rounded, AppTheme.primaryBlue),
-        _buildStatCard(context, teachers.toDouble(), 'Total Teachers', Icons.school_rounded, AppTheme.secondaryIndigo),
-        _buildStatCard(context, classes.toDouble(), 'Total Classes', Icons.class_rounded, AppTheme.success),
-        _buildStatCard(context, revenueM, 'Revenue', Icons.account_balance_wallet_rounded, AppTheme.warning, prefix: 'PKR ', suffix: 'M'),
+        _buildStatCard(
+          context,
+          students.toDouble(),
+          'Total Students',
+          Icons.people_alt_rounded,
+          AppTheme.primaryBlue,
+          onTap: () => context.push('/students'),
+        ),
+        _buildStatCard(
+          context,
+          teachers.toDouble(),
+          'Total Teachers',
+          Icons.school_rounded,
+          AppTheme.secondaryIndigo,
+          onTap: () => context.push('/teachers'),
+        ),
+        _buildStatCard(
+          context,
+          classes.toDouble(),
+          'Total Classes',
+          Icons.class_rounded,
+          AppTheme.success,
+          onTap: () => context.push('/classes'),
+        ),
+        _buildStatCard(
+          context,
+          revenueM,
+          'Revenue',
+          Icons.account_balance_wallet_rounded,
+          AppTheme.warning,
+          prefix: 'PKR ',
+          suffix: 'M',
+          onTap: () => context.push('/accounting'),
+        ),
       ],
     );
   }
@@ -89,10 +127,38 @@ class DashboardScreen extends StatelessWidget {
     return AdaptiveFormGrid(
       crossAxisCount: ResponsiveSize.getGridCrossAxisCount(context),
       children: [
-        _buildStatCard(context, classes.toDouble(), 'Classes', Icons.book_rounded, AppTheme.primaryBlue),
-        _buildStatCard(context, students.toDouble(), 'Total Students', Icons.people_alt_rounded, AppTheme.secondaryIndigo),
-        _buildStatCard(context, context.watch<SchoolFeeProvider>().pendingFeeCount.toDouble(), 'Pending Fees', Icons.payments_rounded, AppTheme.warning),
-        _buildStatCard(context, context.watch<NoticeProvider>().notices.length.toDouble(), 'Notices', Icons.announcement_rounded, AppTheme.success),
+        _buildStatCard(
+          context,
+          classes.toDouble(),
+          'Classes',
+          Icons.book_rounded,
+          AppTheme.primaryBlue,
+          onTap: () => context.go('/classes'),
+        ),
+        _buildStatCard(
+          context,
+          students.toDouble(),
+          'Total Students',
+          Icons.people_alt_rounded,
+          AppTheme.secondaryIndigo,
+          onTap: () => context.go('/students'),
+        ),
+        _buildStatCard(
+          context,
+          context.watch<SchoolFeeProvider>().pendingFeeCount.toDouble(),
+          'Pending Fees',
+          Icons.payments_rounded,
+          AppTheme.warning,
+          onTap: () => context.go('/fees'),
+        ),
+        _buildStatCard(
+          context,
+          context.watch<NoticeProvider>().notices.length.toDouble(),
+          'Notices',
+          Icons.announcement_rounded,
+          AppTheme.success,
+          onTap: () => context.go('/notification'),
+        ),
       ],
     );
   }
@@ -105,6 +171,7 @@ class DashboardScreen extends StatelessWidget {
     Color color, {
     String prefix = '',
     String suffix = '',
+    VoidCallback? onTap,
   }) {
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: value),
@@ -119,6 +186,7 @@ class DashboardScreen extends StatelessWidget {
           value: textValue,
           icon: icon,
           color: color,
+          onTap: onTap,
         );
       },
     );
@@ -127,7 +195,7 @@ class DashboardScreen extends StatelessWidget {
   Widget _buildAdminMainContent(BuildContext context, User? user) {
     final isMobile = ResponsiveSize.isMobile(context);
     final isTablet = ResponsiveSize.isTablet(context);
-    
+
     final mainWidgets = [
       _buildMainCharts(context),
       const SizedBox(height: AppSpacing.xl),
@@ -172,7 +240,7 @@ class DashboardScreen extends StatelessWidget {
   Widget _buildTeacherMainContent(BuildContext context, User? user) {
     final isMobile = ResponsiveSize.isMobile(context);
     final isTablet = ResponsiveSize.isTablet(context);
-    
+
     final mainWidgets = [
       _buildTodaySchedule(context),
       const SizedBox(height: AppSpacing.xl),
@@ -223,17 +291,49 @@ class DashboardScreen extends StatelessWidget {
           children: [
             _buildSectionHeader(context, 'Today\'s Schedule', () {}),
             const SizedBox(height: AppSpacing.lg),
-            _buildScheduleItem(context, '08:30 AM', 'Mathematics', 'Grade 10-A', AppTheme.primaryBlue),
-            _buildScheduleItem(context, '09:30 AM', 'Physics', 'Grade 9-B', AppTheme.secondaryIndigo),
-            _buildScheduleItem(context, '11:00 AM', 'Break', 'School Hall', AppTheme.warning, isBreak: true),
-            _buildScheduleItem(context, '11:30 AM', 'Mathematics', 'Grade 10-B', AppTheme.primaryBlue),
+            _buildScheduleItem(
+              context,
+              '08:30 AM',
+              'Mathematics',
+              'Grade 10-A',
+              AppTheme.primaryBlue,
+            ),
+            _buildScheduleItem(
+              context,
+              '09:30 AM',
+              'Physics',
+              'Grade 9-B',
+              AppTheme.secondaryIndigo,
+            ),
+            _buildScheduleItem(
+              context,
+              '11:00 AM',
+              'Break',
+              'School Hall',
+              AppTheme.warning,
+              isBreak: true,
+            ),
+            _buildScheduleItem(
+              context,
+              '11:30 AM',
+              'Mathematics',
+              'Grade 10-B',
+              AppTheme.primaryBlue,
+            ),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildScheduleItem(BuildContext context, String time, String subject, String room, Color color, {bool isBreak = false}) {
+  Widget _buildScheduleItem(
+    BuildContext context,
+    String time,
+    String subject,
+    String room,
+    Color color, {
+    bool isBreak = false,
+  }) {
     return Container(
       margin: const EdgeInsets.only(bottom: AppSpacing.md),
       padding: const EdgeInsets.all(AppSpacing.md),
@@ -268,16 +368,17 @@ class DashboardScreen extends StatelessWidget {
                 ),
                 Text(
                   room,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: AppTheme.textSecondary,
-                  ),
+                  style: TextStyle(fontSize: 12, color: AppTheme.textSecondary),
                 ),
               ],
             ),
           ),
           if (!isBreak)
-            Icon(Icons.arrow_forward_ios_rounded, size: 14, color: AppTheme.mediumGray),
+            Icon(
+              Icons.arrow_forward_ios_rounded,
+              size: 14,
+              color: AppTheme.mediumGray,
+            ),
         ],
       ),
     );
@@ -292,13 +393,18 @@ class DashboardScreen extends StatelessWidget {
           children: [
             Text(
               'Class Performance (Average Marks)',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
+              style: Theme.of(
+                context,
+              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: AppSpacing.xl),
             _buildPerformanceBar(context, 'Grade 10-A', 0.85, AppTheme.success),
-            _buildPerformanceBar(context, 'Grade 9-B', 0.72, AppTheme.primaryBlue),
+            _buildPerformanceBar(
+              context,
+              'Grade 9-B',
+              0.72,
+              AppTheme.primaryBlue,
+            ),
             _buildPerformanceBar(context, 'Grade 10-B', 0.65, AppTheme.warning),
           ],
         ),
@@ -306,7 +412,12 @@ class DashboardScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildPerformanceBar(BuildContext context, String label, double value, Color color) {
+  Widget _buildPerformanceBar(
+    BuildContext context,
+    String label,
+    double value,
+    Color color,
+  ) {
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.lg),
       child: Column(
@@ -370,7 +481,7 @@ class DashboardScreen extends StatelessWidget {
                   ),
                 ),
                 TextButton.icon(
-                  onPressed: () {},
+                  onPressed: () => _exportDashboard(context),
                   icon: const Icon(Icons.download_rounded, size: 18),
                   label: const Text('Export Report'),
                 ),
@@ -380,6 +491,75 @@ class DashboardScreen extends StatelessWidget {
             _buildAttendanceChart(context),
           ],
         ),
+      ),
+    );
+  }
+
+  Future<void> _exportDashboard(BuildContext context) async {
+    if (_isExporting) return;
+    _isExporting = true;
+
+    final settings = context.read<SchoolSettingsProvider>();
+    try {
+      final result = await PdfService.generateDashboardSummary(
+        statistics: {
+          'Students': '${context.read<StudentProvider>().totalStudents}',
+          'Teachers': '${context.read<TeacherProvider>().totalTeachers}',
+          'Classes': '${context.read<ClassProvider>().totalClasses}',
+          'Paid Revenue': context
+              .read<SchoolFeeProvider>()
+              .paidRevenue
+              .toStringAsFixed(2),
+          'Generated': DateTime.now().toString(),
+        },
+        schoolName: settings.schoolName,
+        schoolAddress: settings.schoolAddress,
+        schoolPhone: settings.schoolPhone,
+        logoBytes: settings.schoolLogoBytes,
+      );
+
+      if (!context.mounted) return;
+      if (result == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Export cancelled')),
+        );
+        return;
+      }
+
+      _showSavedPdfDialog(context, result);
+    } catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Export failed: $error')),
+      );
+    } finally {
+      _isExporting = false;
+    }
+  }
+
+  void _showSavedPdfDialog(BuildContext context, PdfSaveResult result) {
+    PdfOutputService.showSavedSnackBar(context, result);
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Report saved'),
+        content: SelectableText(result.filePath),
+        actions: [
+          TextButton.icon(
+            onPressed: () => PdfOutputService.openFolder(result.folderPath),
+            icon: const Icon(Icons.folder_open),
+            label: const Text('Open Folder'),
+          ),
+          TextButton.icon(
+            onPressed: () => PdfOutputService.openFile(result.filePath),
+            icon: const Icon(Icons.picture_as_pdf),
+            label: const Text('Open File'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Done'),
+          ),
+        ],
       ),
     );
   }
@@ -458,10 +638,18 @@ class DashboardScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Notices', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+            Text(
+              'Notices',
+              style: Theme.of(
+                context,
+              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+            ),
             const SizedBox(height: AppSpacing.lg),
             if (notices.isEmpty)
-              const Text('No notices yet', style: TextStyle(color: AppTheme.textSecondary))
+              const Text(
+                'No notices yet',
+                style: TextStyle(color: AppTheme.textSecondary),
+              )
             else
               ...notices.map(
                 (n) => _buildActivityItem(
@@ -478,10 +666,6 @@ class DashboardScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildRemindersCard(BuildContext context) {
-    final user = context.read<UserProvider>().currentUser;
-    return ReminderWidget(userRole: user?.role, userId: user?.id);
-  }
 
   Widget _buildRecentActivity(BuildContext context) {
     final studentProvider = context.watch<StudentProvider>();
@@ -494,7 +678,9 @@ class DashboardScreen extends StatelessWidget {
             padding: const EdgeInsets.all(AppSpacing.xl),
             child: Text(
               'Recent Student Admissions',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+              style: Theme.of(
+                context,
+              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
             ),
           ),
           OverflowFix.scrollableTable(
@@ -507,9 +693,15 @@ class DashboardScreen extends StatelessWidget {
               ),
               child: Column(
                 children: [
-                  const DataTableHeader(columns: ['Student Name', 'ID', 'Class', 'Status']),
+                  const DataTableHeader(
+                    columns: ['Student Name', 'ID', 'Class', 'Status'],
+                  ),
                   if (recent.isEmpty)
-                    const EmptyState(icon: Icons.school, title: 'No students', message: 'Add students to see them here')
+                    const EmptyState(
+                      icon: Icons.school,
+                      title: 'No students',
+                      message: 'Add students to see them here',
+                    )
                   else
                     ...List.generate(recent.length, (i) {
                       final s = recent[i];
@@ -581,92 +773,4 @@ class DashboardScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildReminderItem(
-    BuildContext context,
-    String title,
-    String deadline,
-    bool isUrgent, {
-    String? priority,
-  }) {
-    final theme = Theme.of(context);
-    final priorityColor = _getPriorityColor(priority);
-    
-    return Container(
-      margin: const EdgeInsets.only(bottom: AppSpacing.md),
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: isUrgent
-            ? AppTheme.danger.withValues(alpha: 0.06)
-            : priorityColor.withValues(alpha: 0.04),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color: isUrgent
-              ? AppTheme.danger.withValues(alpha: 0.2)
-              : priorityColor.withValues(alpha: 0.2),
-        ),
-      ),
-      child: Row(
-        children: [
-          Icon(
-            Icons.circle,
-            size: 8,
-            color: isUrgent ? AppTheme.danger : priorityColor,
-          ),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 13,
-                    color: theme.colorScheme.onSurface,
-                  ),
-                ),
-                Text(
-                  deadline,
-                  style: TextStyle(
-                    color: theme.colorScheme.onSurface.withValues(alpha: 0.62),
-                    fontSize: 11,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (priority != null && priority.isNotEmpty)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
-                color: priorityColor.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(6),
-              ),
-              child: Text(
-                priority,
-                style: TextStyle(
-                  color: priorityColor,
-                  fontSize: 10,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Color _getPriorityColor(String? priority) {
-    if (priority == null) return AppTheme.info;
-    switch (priority.toLowerCase()) {
-      case 'high':
-        return AppTheme.danger;
-      case 'medium':
-        return AppTheme.warning;
-      case 'low':
-        return AppTheme.success;
-      default:
-        return AppTheme.info;
-    }
-  }
 }

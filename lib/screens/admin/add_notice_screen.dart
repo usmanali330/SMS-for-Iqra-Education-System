@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../../models/notice_model.dart';
 import '../../providers/notice_provider.dart';
@@ -54,7 +55,7 @@ class _AddNoticeScreenState extends State<AddNoticeScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Notice published')),
       );
-      Navigator.pop(context);
+      context.go('/administrator');
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(context.read<NoticeProvider>().errorMessage ?? 'Failed to publish')),
@@ -68,9 +69,11 @@ class _AddNoticeScreenState extends State<AddNoticeScreen> {
       padding: const EdgeInsets.all(AppSpacing.lg),
       child: Column(
         children: [
-          const ModuleHeader(
+          ModuleHeader(
             title: 'Add Notice',
             subtitle: 'Broadcast announcements to school community',
+            showBackButton: true,
+            onBackTap: () => context.go('/administrator'),
           ),
           const SizedBox(height: AppSpacing.xl),
           CustomTextField(

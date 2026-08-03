@@ -6,7 +6,6 @@ import 'dart:math' as math;
 import '../themes/app_colors.dart';
 import '../utils/utils.dart';
 import '../providers/providers.dart';
-import '../models/models.dart';
 import '../services/app_bootstrap_service.dart';
 
 class RoleSelectionScreen extends StatefulWidget {
@@ -28,7 +27,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
   @override
   void initState() {
     super.initState();
-    
+
     // Fade animation
     _fadeController = AnimationController(
       duration: const Duration(milliseconds: 1000),
@@ -37,19 +36,17 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
     _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(parent: _fadeController, curve: Curves.easeInOut),
     );
-    
+
     // Slide animation
     _slideController = AnimationController(
       duration: const Duration(milliseconds: 800),
       vsync: this,
     );
-    _slideAnimation = Tween<Offset>(
-      begin: const Offset(0, 0.3),
-      end: Offset.zero,
-    ).animate(
-      CurvedAnimation(parent: _slideController, curve: Curves.easeOutCubic),
-    );
-    
+    _slideAnimation =
+        Tween<Offset>(begin: const Offset(0, 0.3), end: Offset.zero).animate(
+          CurvedAnimation(parent: _slideController, curve: Curves.easeOutCubic),
+        );
+
     // Pulse animation for icon
     _pulseController = AnimationController(
       duration: const Duration(milliseconds: 2000),
@@ -58,7 +55,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
     _pulseAnimation = Tween<double>(begin: 1.0, end: 1.05).animate(
       CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
     );
-    
+
     // Start animations
     _fadeController.forward();
     _slideController.forward();
@@ -76,7 +73,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
   Widget build(BuildContext context) {
     final isMobile = ResponsiveSize.isMobile(context);
     final isTablet = ResponsiveSize.isTablet(context);
-    
+
     return Scaffold(
       body: Container(
         decoration: const BoxDecoration(
@@ -96,7 +93,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
           children: [
             // Animated background particles
             _AnimatedBackground(),
-            
+
             // Main content
             SafeArea(
               child: FadeTransition(
@@ -115,11 +112,11 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
                           // Header Section
                           _buildHeader(context, isMobile),
                           SizedBox(height: isMobile ? 32 : 48),
-                          
+
                           // Portal Cards
                           _buildPortalGrid(context, isMobile, isTablet),
                           SizedBox(height: isMobile ? 32 : 48),
-                          
+
                           // Footer
                           _buildFooter(isMobile),
                         ],
@@ -134,7 +131,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
       ),
     );
   }
-  
+
   Widget _buildHeader(BuildContext context, bool isMobile) {
     final settingsProvider = context.watch<SchoolSettingsProvider>();
     final schoolName = settingsProvider.schoolName.toUpperCase();
@@ -187,7 +184,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
           },
         ),
         SizedBox(height: isMobile ? 20 : 24),
-        
+
         // Welcome Text
         Text(
           'Welcome to',
@@ -199,7 +196,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
           ),
         ),
         SizedBox(height: isMobile ? 4 : 8),
-        
+
         // Brand Name with gradient effect
         ShaderMask(
           shaderCallback: (bounds) => const LinearGradient(
@@ -208,7 +205,9 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
           child: Text(
             schoolName,
             style: TextStyle(
-              fontSize: isMobile ? 32 : (ResponsiveSize.isTablet(context) ? 38 : 44),
+              fontSize: isMobile
+                  ? 32
+                  : (ResponsiveSize.isTablet(context) ? 38 : 44),
               fontWeight: FontWeight.bold,
               color: AppColors.white,
               letterSpacing: 2,
@@ -217,13 +216,13 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
           ),
         ),
         SizedBox(height: isMobile ? 8 : 12),
-        
+
         // Subtitle
         Consumer<SchoolSettingsProvider>(
           builder: (context, settings, _) {
             return Text(
-              settings.schoolMotto.isNotEmpty 
-                  ? settings.schoolMotto 
+              settings.schoolMotto.isNotEmpty
+                  ? settings.schoolMotto
                   : 'Management and Information System',
               textAlign: TextAlign.center,
               style: TextStyle(
@@ -236,7 +235,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
           },
         ),
         SizedBox(height: isMobile ? 16 : 24),
-        
+
         // Divider with decorative elements
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -276,7 +275,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
           ],
         ),
         SizedBox(height: isMobile ? 12 : 16),
-        
+
         // Instruction Text
         Container(
           padding: EdgeInsets.symmetric(
@@ -314,7 +313,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
       ],
     );
   }
-  
+
   Widget _buildPortalGrid(BuildContext context, bool isMobile, bool isTablet) {
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -369,7 +368,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
       },
     );
   }
-  
+
   Widget _buildAnimatedPortalCard(
     BuildContext context, {
     required String title,
@@ -387,10 +386,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
       builder: (context, value, child) {
         return Transform.translate(
           offset: Offset(0, 30 * (1 - value)),
-          child: Opacity(
-            opacity: value,
-            child: child,
-          ),
+          child: Opacity(opacity: value, child: child),
         );
       },
       child: _EnhancedPortalCard(
@@ -403,7 +399,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
       ),
     );
   }
-  
+
   Widget _buildFooter(bool isMobile) {
     return Column(
       children: [
@@ -442,7 +438,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
           ),
         ),
         SizedBox(height: isMobile ? 16 : 24),
-        
+
         // Copyright
         Text(
           '© ${DateTime.now().year} ${context.watch<SchoolSettingsProvider>().schoolName.toUpperCase()}. All rights reserved.',
@@ -457,16 +453,8 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
   }
 
   Future<void> _selectRole(BuildContext context, String role) async {
-    final defaults = switch (role) {
-      'Admin' => ('superadmin', 'password123'),
-      'Teacher' => ('admin1', 'adminpassword1'),
-      'Student' => ('admin1', 'adminpassword1'),
-      'Parent' => ('admin2', 'adminpassword2'),
-      _ => ('superadmin', 'password123'),
-    };
-
-    final usernameController = TextEditingController(text: defaults.$1);
-    final passwordController = TextEditingController(text: defaults.$2);
+    final usernameController = TextEditingController();
+    final passwordController = TextEditingController();
 
     final confirmed = await showDialog<bool>(
       context: context,
@@ -477,7 +465,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
           children: [
             TextField(
               controller: usernameController,
-              decoration: const InputDecoration(labelText: 'Username'),
+              decoration: const InputDecoration(labelText: 'Email or username'),
             ),
             const SizedBox(height: 12),
             TextField(
@@ -488,8 +476,14 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Login')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Login'),
+          ),
         ],
       ),
     );
@@ -512,10 +506,10 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
     }
 
     final user = userProvider.currentUser!;
-    
-    // Refresh all data after login
-    await userProvider.refreshAllData(context);
-    
+
+    // Hydrate the selected portal from the authenticated SQLite relationships.
+    await AppBootstrapService.loadForUser(context, user);
+
     if (!context.mounted) return;
 
     switch (role) {
@@ -566,12 +560,14 @@ class _EnhancedPortalCardState extends State<_EnhancedPortalCard>
       duration: const Duration(milliseconds: 300),
       vsync: this,
     );
-    _scaleAnimation = Tween<double>(begin: 1.0, end: 1.03).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic),
-    );
-    _shadowAnimation = Tween<double>(begin: 0.15, end: 0.35).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic),
-    );
+    _scaleAnimation = Tween<double>(
+      begin: 1.0,
+      end: 1.03,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic));
+    _shadowAnimation = Tween<double>(
+      begin: 0.15,
+      end: 0.35,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic));
   }
 
   @override
@@ -583,15 +579,21 @@ class _EnhancedPortalCardState extends State<_EnhancedPortalCard>
   @override
   Widget build(BuildContext context) {
     final isMobile = ResponsiveSize.isMobile(context);
-    
+
     return MouseRegion(
       onEnter: (_) {
-        setState(() => _isHovered = true);
-        _controller.forward();
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          setState(() => _isHovered = true);
+          _controller.forward();
+        });
       },
       onExit: (_) {
-        setState(() => _isHovered = false);
-        _controller.reverse();
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          setState(() => _isHovered = false);
+          _controller.reverse();
+        });
       },
       child: GestureDetector(
         onTap: widget.onTap,
@@ -645,9 +647,7 @@ class _EnhancedPortalCardState extends State<_EnhancedPortalCard>
                                 // Icon Container
                                 AnimatedContainer(
                                   duration: const Duration(milliseconds: 300),
-                                  padding: EdgeInsets.all(
-                                    _isHovered ? 14 : 12,
-                                  ),
+                                  padding: EdgeInsets.all(_isHovered ? 14 : 12),
                                   decoration: BoxDecoration(
                                     color: AppColors.white.withValues(
                                       alpha: _isHovered ? 0.3 : 0.2,
@@ -667,11 +667,12 @@ class _EnhancedPortalCardState extends State<_EnhancedPortalCard>
                                   ),
                                 ),
                                 const SizedBox(width: 16),
-                                
+
                                 // Title & Subtitle
                                 Expanded(
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Text(
                                         widget.title,
@@ -704,9 +705,9 @@ class _EnhancedPortalCardState extends State<_EnhancedPortalCard>
                                 ),
                               ],
                             ),
-                            
+
                             SizedBox(height: isMobile ? 16 : 20),
-                            
+
                             // Divider
                             Container(
                               height: 1,
@@ -720,9 +721,9 @@ class _EnhancedPortalCardState extends State<_EnhancedPortalCard>
                                 ),
                               ),
                             ),
-                            
+
                             SizedBox(height: isMobile ? 16 : 20),
-                            
+
                             // Feature Chips
                             Wrap(
                               spacing: 6,
@@ -760,9 +761,9 @@ class _EnhancedPortalCardState extends State<_EnhancedPortalCard>
                                 );
                               }).toList(),
                             ),
-                            
+
                             SizedBox(height: isMobile ? 16 : 20),
-                            
+
                             // CTA Button
                             AnimatedContainer(
                               duration: const Duration(milliseconds: 300),
@@ -797,9 +798,7 @@ class _EnhancedPortalCardState extends State<_EnhancedPortalCard>
                                   SizedBox(width: 8),
                                   AnimatedContainer(
                                     duration: const Duration(milliseconds: 300),
-                                    padding: EdgeInsets.all(
-                                      _isHovered ? 7 : 6,
-                                    ),
+                                    padding: EdgeInsets.all(_isHovered ? 7 : 6),
                                     decoration: BoxDecoration(
                                       color: AppColors.white.withValues(
                                         alpha: 0.3,
@@ -848,19 +847,18 @@ class _AnimatedBackgroundState extends State<_AnimatedBackground>
       duration: const Duration(seconds: 20),
       vsync: this,
     )..repeat();
-    
+
     // Initialize particles
     final random = math.Random();
     for (int i = 0; i < 20; i++) {
-      _particles.add(_Particle(
-        position: Offset(
-          random.nextDouble(),
-          random.nextDouble(),
+      _particles.add(
+        _Particle(
+          position: Offset(random.nextDouble(), random.nextDouble()),
+          size: random.nextDouble() * 4 + 2,
+          speed: random.nextDouble() * 0.3 + 0.1,
+          opacity: random.nextDouble() * 0.3 + 0.1,
         ),
-        size: random.nextDouble() * 4 + 2,
-        speed: random.nextDouble() * 0.3 + 0.1,
-        opacity: random.nextDouble() * 0.3 + 0.1,
-      ));
+      );
     }
   }
 
@@ -905,10 +903,7 @@ class _ParticlePainter extends CustomPainter {
   final List<_Particle> particles;
   final Animation<double> animation;
 
-  _ParticlePainter({
-    required this.particles,
-    required this.animation,
-  });
+  _ParticlePainter({required this.particles, required this.animation});
 
   @override
   void paint(Canvas canvas, Size size) {

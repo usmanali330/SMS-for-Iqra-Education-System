@@ -1,6 +1,6 @@
-import 'dart:async';
-import 'dart:io' show Directory, File;
-import 'package:flutter/foundation.dart' show kIsWeb;
+﻿import 'dart:async';
+import 'dart:io' show Directory, File, Platform;
+import 'package:flutter/foundation.dart' show debugPrint, kIsWeb;
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:path_provider/path_provider.dart';
@@ -9,7 +9,6 @@ import 'database_constants.dart';
 import 'migrations.dart';
 import 'database_seeder_enhanced.dart';
 import 'database_seeding_system.dart';
-
 
 class DatabaseHelper {
   static final DatabaseHelper _instance = DatabaseHelper._internal();
@@ -20,7 +19,9 @@ class DatabaseHelper {
 
   Future<Database?> get database async {
     if (kIsWeb) {
-      print('⚠️ DATABASE INFO: Running on Web. SQLite is not supported. Using null database.');
+      debugPrint(
+        'âš ï¸ DATABASE INFO: Running on Web. SQLite is not supported. Using null database.',
+      );
       return null;
     }
     final db = _database;
@@ -32,28 +33,80 @@ class DatabaseHelper {
   Future<Database?> _initDatabase() async {
     if (kIsWeb) return null;
     try {
-      Directory documentsDirectory = await getApplicationDocumentsDirectory();
-      String path = join(documentsDirectory.path, DatabaseConstants.dbName);
-      
+      String path = await getDatabasePath();
+
+      // Ensure directory exists
+      final dbFile = File(path);
+      if (!await dbFile.parent.exists()) {
+        await dbFile.parent.create(recursive: true);
+      }
+
+      // Ensure other required directories exist
+      await _ensureRequiredDirectories();
+      await _backupDatabaseFileBeforeMigration(dbFile);
+
       // Print database location for DB Browser access
-      print('\n${'=' * 70}');
-      print('📁 SCHOOL ERP DATABASE LOCATION');
-      print('${'=' * 70}');
-      print('📍 Path: $path');
-      print('💡 Open this file in DB Browser for SQLite');
-      print('📥 Download: https://sqlitebrowser.org/dl/');
-      print('${'=' * 70}\n');
-      
-      return await openDatabase(
+      debugPrint('\n${'=' * 70}');
+      debugPrint('ðŸ“ SCHOOL ERP DATABASE LOCATION');
+      debugPrint('=' * 70);
+      debugPrint('ðŸ“ Path: $path');
+      debugPrint('ðŸ’¡ Open this file in DB Browser for SQLite');
+      debugPrint('ðŸ“¥ Download: https://sqlitebrowser.org/dl/');
+      debugPrint('${'=' * 70}\n');
+
+      final db = await openDatabase(
         path,
         version: DatabaseConstants.dbVersion,
         onCreate: _onCreate,
         onUpgrade: _onUpgrade,
         onConfigure: _onConfigure,
       );
+
+      // Trigger automatic backup check
+      _triggerAutoBackup();
+
+      return db;
     } catch (e) {
-      print('Error initializing database: $e');
+      debugPrint('Error initializing database: $e');
       return null;
+    }
+  }
+
+  Future<void> _ensureRequiredDirectories() async {
+    if (kIsWeb) return;
+    if (Platform.isWindows) {
+      final dirs = [
+        'C:\\SchoolERP\\data',
+        'C:\\SchoolERP\\backups',
+        await getExportDirectory(),
+      ];
+      for (var path in dirs) {
+        final dir = Directory(path);
+        if (!await dir.exists()) {
+          await dir.create(recursive: true);
+        }
+      }
+    }
+  }
+
+  Future<void> _triggerAutoBackup() async {
+    // Check if backup is needed for today
+    try {
+      final now = DateTime.now();
+      final dateStr = "${now.year}-${now.month}-${now.day}";
+
+      // Simple check using a file flag or settings.
+      // For now, let's just create a backup if it doesn't exist for today.
+      final backupDir = Directory(await getBackupDirectory());
+      final backupFileName = 'auto_backup_$dateStr.db';
+      final backupFile = File(join(backupDir.path, backupFileName));
+
+      if (!await backupFile.exists()) {
+        debugPrint('ðŸ•’ Starting automatic daily backup...');
+        await backupDatabase(isAuto: true);
+      }
+    } catch (e) {
+      debugPrint('Auto backup error: $e');
     }
   }
 
@@ -260,15 +313,21 @@ class DatabaseHelper {
         ${DatabaseConstants.colId} INTEGER PRIMARY KEY AUTOINCREMENT,
         ${DatabaseConstants.colResultStudentId} INTEGER,
         ${DatabaseConstants.colResultExamId} INTEGER,
+        ${DatabaseConstants.colResultClassId} INTEGER,
+        ${DatabaseConstants.colResultSectionId} INTEGER,
         ${DatabaseConstants.colResultTotalObtained} REAL,
         ${DatabaseConstants.colResultTotalMarks} REAL,
         ${DatabaseConstants.colResultPercentage} REAL,
         ${DatabaseConstants.colResultGrade} TEXT,
         ${DatabaseConstants.colResultGPA} REAL,
         ${DatabaseConstants.colResultRank} INTEGER,
+        ${DatabaseConstants.colResultPosition} INTEGER,
         ${DatabaseConstants.colResultStatus} TEXT,
+        ${DatabaseConstants.colResultRemarks} TEXT,
+        ${DatabaseConstants.colResultUpdatedDate} TEXT,
         FOREIGN KEY (${DatabaseConstants.colResultStudentId}) REFERENCES ${DatabaseConstants.tableStudents} (${DatabaseConstants.colId}) ON DELETE CASCADE,
-        FOREIGN KEY (${DatabaseConstants.colResultExamId}) REFERENCES ${DatabaseConstants.tableExams} (${DatabaseConstants.colId}) ON DELETE CASCADE
+        FOREIGN KEY (${DatabaseConstants.colResultExamId}) REFERENCES ${DatabaseConstants.tableExams} (${DatabaseConstants.colId}) ON DELETE CASCADE,
+        UNIQUE (${DatabaseConstants.colResultStudentId}, ${DatabaseConstants.colResultExamId})
       )
     ''');
 
@@ -522,14 +581,179 @@ class DatabaseHelper {
     ''');
 
     // Creating Indexes for performance
-    await db.execute('CREATE INDEX idx_student_class ON ${DatabaseConstants.tableStudents} (${DatabaseConstants.colStudentClassId})');
-    await db.execute('CREATE INDEX idx_attendance_student ON ${DatabaseConstants.tableAttendance} (${DatabaseConstants.colAttendanceStudentId})');
-    await db.execute('CREATE INDEX idx_attendance_date ON ${DatabaseConstants.tableAttendance} (${DatabaseConstants.colAttendanceDate})');
-    await db.execute('CREATE INDEX idx_marks_student ON ${DatabaseConstants.tableMarks} (${DatabaseConstants.colMarksStudentId})');
-    await db.execute('CREATE INDEX idx_marks_exam ON ${DatabaseConstants.tableMarks} (${DatabaseConstants.colMarksExamId})');
+    await db.execute(
+      'CREATE INDEX idx_student_class ON ${DatabaseConstants.tableStudents} (${DatabaseConstants.colStudentClassId})',
+    );
+    await db.execute(
+      'CREATE INDEX idx_attendance_student ON ${DatabaseConstants.tableAttendance} (${DatabaseConstants.colAttendanceStudentId})',
+    );
+    await db.execute(
+      'CREATE INDEX idx_attendance_date ON ${DatabaseConstants.tableAttendance} (${DatabaseConstants.colAttendanceDate})',
+    );
+    await db.execute(
+      'CREATE INDEX idx_marks_student ON ${DatabaseConstants.tableMarks} (${DatabaseConstants.colMarksStudentId})',
+    );
+    await db.execute(
+      'CREATE INDEX idx_marks_exam ON ${DatabaseConstants.tableMarks} (${DatabaseConstants.colMarksExamId})',
+    );
+    await _ensureRelationshipIndexes(db);
 
     // Seed initial data using enhanced seeder
     await DatabaseSeederEnhanced.seed(db);
+  }
+
+  Future<void> _backupDatabaseFileBeforeMigration(File dbFile) async {
+    if (!await dbFile.exists()) return;
+    try {
+      final oldVersion = await _readDatabaseUserVersion(dbFile.path);
+      if (oldVersion >= DatabaseConstants.dbVersion) return;
+
+      final now = DateTime.now();
+      String two(int value) => value.toString().padLeft(2, '0');
+      final stamp =
+          '${now.year}${two(now.month)}${two(now.day)}_${two(now.hour)}${two(now.minute)}';
+      final backupDir = Directory(await getBackupDirectory());
+      if (!await backupDir.exists()) {
+        await backupDir.create(recursive: true);
+      }
+      final backupPath = join(
+        backupDir.path,
+        'pre_migration_v${DatabaseConstants.dbVersion}_$stamp.db',
+      );
+      await dbFile.copy(backupPath);
+      debugPrint('Pre-migration database backup created: $backupPath');
+    } catch (e) {
+      debugPrint('Pre-migration database backup failed: $e');
+    }
+  }
+
+  Future<int> _readDatabaseUserVersion(String path) async {
+    Database? probe;
+    try {
+      probe = await databaseFactory.openDatabase(
+        path,
+        options: OpenDatabaseOptions(readOnly: true, singleInstance: false),
+      );
+      final rows = await probe.rawQuery('PRAGMA user_version');
+      return (rows.first['user_version'] as int?) ?? 0;
+    } finally {
+      await probe?.close();
+    }
+  }
+
+  Future<void> _ensureRelationshipIndexes(Database db) async {
+    final statements = [
+      'CREATE INDEX IF NOT EXISTS idx_student_student_id ON ${DatabaseConstants.tableStudents} (${DatabaseConstants.colStudentStudentId})',
+      'CREATE INDEX IF NOT EXISTS idx_student_class ON ${DatabaseConstants.tableStudents} (${DatabaseConstants.colStudentClassId})',
+      'CREATE INDEX IF NOT EXISTS idx_student_parent ON ${DatabaseConstants.tableStudents} (${DatabaseConstants.colStudentParentId})',
+      'CREATE INDEX IF NOT EXISTS idx_student_section ON ${DatabaseConstants.tableStudents} (${DatabaseConstants.colStudentSectionId})',
+      'CREATE INDEX IF NOT EXISTS idx_subject_class ON ${DatabaseConstants.tableSubjects} (${DatabaseConstants.colSubjectClassId})',
+      'CREATE INDEX IF NOT EXISTS idx_subject_teacher ON ${DatabaseConstants.tableSubjects} (${DatabaseConstants.colSubjectTeacherId})',
+      'CREATE INDEX IF NOT EXISTS idx_exam_class ON ${DatabaseConstants.tableExams} (${DatabaseConstants.colExamClassId})',
+      'CREATE INDEX IF NOT EXISTS idx_exam_subject ON ${DatabaseConstants.tableExams} (${DatabaseConstants.colExamSubjectId})',
+      'CREATE INDEX IF NOT EXISTS idx_marks_student ON ${DatabaseConstants.tableMarks} (${DatabaseConstants.colMarksStudentId})',
+      'CREATE INDEX IF NOT EXISTS idx_marks_exam ON ${DatabaseConstants.tableMarks} (${DatabaseConstants.colMarksExamId})',
+      'CREATE INDEX IF NOT EXISTS idx_marks_subject ON ${DatabaseConstants.tableMarks} (${DatabaseConstants.colMarksSubjectId})',
+      'CREATE INDEX IF NOT EXISTS idx_marks_exam_subject ON ${DatabaseConstants.tableMarks} (${DatabaseConstants.colMarksExamId}, ${DatabaseConstants.colMarksSubjectId})',
+      'CREATE INDEX IF NOT EXISTS idx_marks_student_exam_subject ON ${DatabaseConstants.tableMarks} (${DatabaseConstants.colMarksStudentId}, ${DatabaseConstants.colMarksExamId}, ${DatabaseConstants.colMarksSubjectId})',
+      'CREATE INDEX IF NOT EXISTS idx_results_student ON ${DatabaseConstants.tableResults} (${DatabaseConstants.colResultStudentId})',
+      'CREATE INDEX IF NOT EXISTS idx_results_exam ON ${DatabaseConstants.tableResults} (${DatabaseConstants.colResultExamId})',
+      'CREATE INDEX IF NOT EXISTS idx_results_student_exam ON ${DatabaseConstants.tableResults} (${DatabaseConstants.colResultStudentId}, ${DatabaseConstants.colResultExamId})',
+      'CREATE INDEX IF NOT EXISTS idx_results_exam_class_section ON ${DatabaseConstants.tableResults} (${DatabaseConstants.colResultExamId}, ${DatabaseConstants.colResultClassId}, ${DatabaseConstants.colResultSectionId})',
+      'CREATE INDEX IF NOT EXISTS idx_fees_student ON ${DatabaseConstants.tableFees} (${DatabaseConstants.colFeeStudentId})',
+      'CREATE INDEX IF NOT EXISTS idx_payments_student ON ${DatabaseConstants.tablePayments} (${DatabaseConstants.colPaymentStudentId})',
+      'CREATE INDEX IF NOT EXISTS idx_payments_fee ON ${DatabaseConstants.tablePayments} (${DatabaseConstants.colPaymentFeeId})',
+      'CREATE INDEX IF NOT EXISTS idx_student_transport_student ON ${DatabaseConstants.tableStudentTransport} (${DatabaseConstants.colStudentTransportStudentId})',
+      'CREATE INDEX IF NOT EXISTS idx_student_transport_vehicle ON ${DatabaseConstants.tableStudentTransport} (${DatabaseConstants.colStudentTransportVehicleId})',
+    ];
+    for (final statement in statements) {
+      await db.execute(statement);
+    }
+    try {
+      await db.execute(
+        'CREATE UNIQUE INDEX IF NOT EXISTS uq_results_student_exam ON ${DatabaseConstants.tableResults} (${DatabaseConstants.colResultStudentId}, ${DatabaseConstants.colResultExamId})',
+      );
+    } catch (e) {
+      debugPrint('Could not create unique result index because existing duplicate rows need manual review: $e');
+    }
+    try {
+      await db.execute(
+        'CREATE UNIQUE INDEX IF NOT EXISTS uq_marks_student_exam_subject ON ${DatabaseConstants.tableMarks} (${DatabaseConstants.colMarksStudentId}, ${DatabaseConstants.colMarksExamId}, ${DatabaseConstants.colMarksSubjectId})',
+      );
+    } catch (e) {
+      debugPrint('Could not create unique marks index because existing duplicate rows need manual review: $e');
+    }
+    await _ensureDuplicatePreventionTriggers(db);
+  }
+
+  Future<void> _ensureDuplicatePreventionTriggers(Database db) async {
+    final triggerStatements = [
+      '''
+      CREATE TRIGGER IF NOT EXISTS trg_marks_no_duplicate_insert
+      BEFORE INSERT ON ${DatabaseConstants.tableMarks}
+      WHEN NEW.${DatabaseConstants.colMarksStudentId} IS NOT NULL
+        AND NEW.${DatabaseConstants.colMarksExamId} IS NOT NULL
+        AND NEW.${DatabaseConstants.colMarksSubjectId} IS NOT NULL
+        AND EXISTS (
+          SELECT 1 FROM ${DatabaseConstants.tableMarks}
+          WHERE ${DatabaseConstants.colMarksStudentId} = NEW.${DatabaseConstants.colMarksStudentId}
+            AND ${DatabaseConstants.colMarksExamId} = NEW.${DatabaseConstants.colMarksExamId}
+            AND ${DatabaseConstants.colMarksSubjectId} = NEW.${DatabaseConstants.colMarksSubjectId}
+        )
+      BEGIN
+        SELECT RAISE(ABORT, 'Duplicate marks for student/exam/subject are not allowed');
+      END
+      ''',
+      '''
+      CREATE TRIGGER IF NOT EXISTS trg_marks_no_duplicate_update
+      BEFORE UPDATE ON ${DatabaseConstants.tableMarks}
+      WHEN NEW.${DatabaseConstants.colMarksStudentId} IS NOT NULL
+        AND NEW.${DatabaseConstants.colMarksExamId} IS NOT NULL
+        AND NEW.${DatabaseConstants.colMarksSubjectId} IS NOT NULL
+        AND EXISTS (
+          SELECT 1 FROM ${DatabaseConstants.tableMarks}
+          WHERE ${DatabaseConstants.colId} <> OLD.${DatabaseConstants.colId}
+            AND ${DatabaseConstants.colMarksStudentId} = NEW.${DatabaseConstants.colMarksStudentId}
+            AND ${DatabaseConstants.colMarksExamId} = NEW.${DatabaseConstants.colMarksExamId}
+            AND ${DatabaseConstants.colMarksSubjectId} = NEW.${DatabaseConstants.colMarksSubjectId}
+        )
+      BEGIN
+        SELECT RAISE(ABORT, 'Duplicate marks for student/exam/subject are not allowed');
+      END
+      ''',
+      '''
+      CREATE TRIGGER IF NOT EXISTS trg_results_no_duplicate_insert
+      BEFORE INSERT ON ${DatabaseConstants.tableResults}
+      WHEN NEW.${DatabaseConstants.colResultStudentId} IS NOT NULL
+        AND NEW.${DatabaseConstants.colResultExamId} IS NOT NULL
+        AND EXISTS (
+          SELECT 1 FROM ${DatabaseConstants.tableResults}
+          WHERE ${DatabaseConstants.colResultStudentId} = NEW.${DatabaseConstants.colResultStudentId}
+            AND ${DatabaseConstants.colResultExamId} = NEW.${DatabaseConstants.colResultExamId}
+        )
+      BEGIN
+        SELECT RAISE(ABORT, 'Duplicate result for student/exam is not allowed');
+      END
+      ''',
+      '''
+      CREATE TRIGGER IF NOT EXISTS trg_results_no_duplicate_update
+      BEFORE UPDATE ON ${DatabaseConstants.tableResults}
+      WHEN NEW.${DatabaseConstants.colResultStudentId} IS NOT NULL
+        AND NEW.${DatabaseConstants.colResultExamId} IS NOT NULL
+        AND EXISTS (
+          SELECT 1 FROM ${DatabaseConstants.tableResults}
+          WHERE ${DatabaseConstants.colId} <> OLD.${DatabaseConstants.colId}
+            AND ${DatabaseConstants.colResultStudentId} = NEW.${DatabaseConstants.colResultStudentId}
+            AND ${DatabaseConstants.colResultExamId} = NEW.${DatabaseConstants.colResultExamId}
+        )
+      BEGIN
+        SELECT RAISE(ABORT, 'Duplicate result for student/exam is not allowed');
+      END
+      ''',
+    ];
+    for (final statement in triggerStatements) {
+      await db.execute(statement);
+    }
   }
 
   // Method to clear all data from all tables (schema intact)
@@ -543,7 +767,6 @@ class DatabaseHelper {
     // 2) Clear all rows (schema intact)
     await DatabaseSeederEnhanced.clearDatabase(db);
   }
-
 
   // Method to reset database (Clear data and recreate schema)
   // - Drops all tables
@@ -575,14 +798,13 @@ class DatabaseHelper {
     await seedDatabase();
   }
 
-
   // Method to get database statistics
   Future<Map<String, int>> getDatabaseStats() async {
     if (kIsWeb) return {};
     final db = await database;
     if (db == null) return {};
     Map<String, int> stats = {};
-    
+
     try {
       final tables = [
         DatabaseConstants.tableUsers,
@@ -608,22 +830,44 @@ class DatabaseHelper {
 
       for (var table in tables) {
         final count = Sqflite.firstIntValue(
-          await db.rawQuery('SELECT COUNT(*) FROM $table')
+          await db.rawQuery('SELECT COUNT(*) FROM $table'),
         );
         stats[table] = count ?? 0;
       }
     } catch (e) {
-      print('Error getting database stats: $e');
+      debugPrint('Error getting database stats: $e');
     }
-    
+
     return stats;
   }
 
   // Method to get database file path
   Future<String> getDatabasePath() async {
     if (kIsWeb) return 'web_database';
+    if (Platform.isWindows) {
+      return 'C:\\SchoolERP\\data\\${DatabaseConstants.dbName}';
+    }
     Directory documentsDirectory = await getApplicationDocumentsDirectory();
     return join(documentsDirectory.path, DatabaseConstants.dbName);
+  }
+
+  Future<String> getBackupDirectory() async {
+    if (Platform.isWindows) {
+      return 'C:\\SchoolERP\\backups';
+    }
+    Directory? directory = await getExternalStorageDirectory();
+    directory ??= await getApplicationDocumentsDirectory();
+    return directory.path;
+  }
+
+  Future<String> getExportDirectory() async {
+    if (Platform.isWindows) {
+      final directory = await getApplicationDocumentsDirectory();
+      return '${directory.path}\\SchoolERP\\exports';
+    }
+    Directory? directory = await getExternalStorageDirectory();
+    directory ??= await getApplicationDocumentsDirectory();
+    return directory.path;
   }
 
   // Method to get database file size
@@ -649,13 +893,12 @@ class DatabaseHelper {
         'tables': {},
       };
     }
-    final db = await database;
     final stats = await getDatabaseStats();
     final size = await getDatabaseSize();
     final path = await getDatabasePath();
-    
+
     int totalRecords = stats.values.fold(0, (sum, count) => sum + count);
-    
+
     return {
       'path': path,
       'size': size,
@@ -670,34 +913,39 @@ class DatabaseHelper {
   String _formatBytes(int bytes) {
     if (bytes < 1024) return '$bytes B';
     if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(2)} KB';
-    if (bytes < 1024 * 1024 * 1024) return '${(bytes / (1024 * 1024)).toStringAsFixed(2)} MB';
+    if (bytes < 1024 * 1024 * 1024) {
+      return '${(bytes / (1024 * 1024)).toStringAsFixed(2)} MB';
+    }
     return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(2)} GB';
   }
 
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
     await Migrations.runMigrations(db, oldVersion, newVersion);
+    await _ensureRelationshipIndexes(db);
   }
 
   // Backup and Restore Methods
-  Future<String> backupDatabase() async {
+  Future<String> backupDatabase({bool isAuto = false}) async {
     if (kIsWeb) return "Backup not supported on Web";
     try {
-      Directory? directory = await getExternalStorageDirectory();
-      if (directory == null) {
-        directory = await getApplicationDocumentsDirectory();
-      }
-      
-      String backupPath = join(directory.path, 'school_erp_backup_${DateTime.now().millisecondsSinceEpoch}.db');
-      
-      Directory documentsDirectory = await getApplicationDocumentsDirectory();
-      String path = join(documentsDirectory.path, DatabaseConstants.dbName);
-      
-      File dbFile = File(path);
+      String backupDir = await getBackupDirectory();
+
+      final now = DateTime.now();
+      final timestamp =
+          "${now.year}${now.month.toString().padLeft(2, '0')}${now.day.toString().padLeft(2, '0')}_${now.hour.toString().padLeft(2, '0')}${now.minute.toString().padLeft(2, '0')}${now.second.toString().padLeft(2, '0')}";
+
+      String prefix = isAuto ? 'auto_backup' : 'manual_backup';
+      String backupFileName = '${prefix}_$timestamp.db';
+      String backupPath = join(backupDir, backupFileName);
+
+      String dbPath = await getDatabasePath();
+      File dbFile = File(dbPath);
+
       if (await dbFile.exists()) {
         await dbFile.copy(backupPath);
         return backupPath;
       }
-      return "Database file not found";
+      return "Database file not found at $dbPath";
     } catch (e) {
       return "Backup failed: $e";
     }
@@ -706,9 +954,8 @@ class DatabaseHelper {
   Future<bool> restoreDatabase(String backupFilePath) async {
     if (kIsWeb) return false;
     try {
-      Directory documentsDirectory = await getApplicationDocumentsDirectory();
-      String path = join(documentsDirectory.path, DatabaseConstants.dbName);
-      
+      String path = await getDatabasePath();
+
       File backupFile = File(backupFilePath);
       if (await backupFile.exists()) {
         if (_database != null) {
@@ -716,10 +963,14 @@ class DatabaseHelper {
           _database = null;
         }
         await backupFile.copy(path);
+
+        // Re-initialize database
+        _database = await _initDatabase();
         return true;
       }
       return false;
     } catch (e) {
+      debugPrint('Restore error: $e');
       return false;
     }
   }

@@ -4,8 +4,6 @@ import 'package:go_router/go_router.dart';
 import '../../providers/providers.dart';
 import '../../themes/app_theme.dart';
 import '../../themes/app_colors.dart';
-import '../../models/models.dart';
-import '../../utils/utils.dart';
 
 class ReminderWidget extends StatelessWidget {
   final String? userRole;
@@ -31,8 +29,6 @@ class ReminderWidget extends StatelessWidget {
       if (userRole != null && reminder.assignedUser.contains(userRole!)) return true;
       return false;
     }).take(5).toList();
-
-    final isMobile = ResponsiveSize.isMobile(context);
 
     return Container(
       decoration: BoxDecoration(
@@ -87,7 +83,7 @@ class ReminderWidget extends StatelessWidget {
                   ),
                 ),
                 TextButton.icon(
-                  onPressed: () => context.go('/reminder'),
+                  onPressed: () => context.push('/reminder'),
                   icon: const Icon(Icons.arrow_forward_rounded, size: 16),
                   label: const Text('View All'),
                   style: TextButton.styleFrom(
@@ -138,97 +134,101 @@ class _ReminderCard extends StatelessWidget {
     final theme = Theme.of(context);
     final priorityColor = _getPriorityColor(reminder.priority);
 
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: priorityColor.withValues(alpha: 0.05),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: priorityColor.withValues(alpha: 0.2),
+    return InkWell(
+      onTap: () => context.push('/reminder'),
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: priorityColor.withValues(alpha: 0.05),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: priorityColor.withValues(alpha: 0.2),
+          ),
         ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 8,
-                height: 8,
-                decoration: BoxDecoration(
-                  color: priorityColor,
-                  shape: BoxShape.circle,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  reminder.title,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: priorityColor.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  reminder.priority,
-                  style: theme.textTheme.labelSmall?.copyWith(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
                     color: priorityColor,
-                    fontWeight: FontWeight.bold,
+                    shape: BoxShape.circle,
                   ),
                 ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    reminder.title,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: priorityColor.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    reminder.priority,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: priorityColor,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            if (reminder.description.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(
+                reminder.description,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: AppTheme.textSecondary,
+                ),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
               ),
             ],
-          ),
-          if (reminder.description.isNotEmpty) ...[
             const SizedBox(height: 8),
-            Text(
-              reminder.description,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: AppTheme.textSecondary,
-              ),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
+            Row(
+              children: [
+                Icon(
+                  Icons.calendar_today_rounded,
+                  size: 12,
+                  color: AppTheme.textSecondary,
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  reminder.reminderDate,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: AppTheme.textSecondary,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Icon(
+                  Icons.access_time_rounded,
+                  size: 12,
+                  color: AppTheme.textSecondary,
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  reminder.reminderTime,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: AppTheme.textSecondary,
+                  ),
+                ),
+              ],
             ),
           ],
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Icon(
-                Icons.calendar_today_rounded,
-                size: 12,
-                color: AppTheme.textSecondary,
-              ),
-              const SizedBox(width: 4),
-              Text(
-                reminder.reminderDate,
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: AppTheme.textSecondary,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Icon(
-                Icons.access_time_rounded,
-                size: 12,
-                color: AppTheme.textSecondary,
-              ),
-              const SizedBox(width: 4),
-              Text(
-                reminder.reminderTime,
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: AppTheme.textSecondary,
-                ),
-              ),
-            ],
-          ),
-        ],
+        ),
       ),
     );
   }

@@ -1,8 +1,7 @@
 import 'dart:typed_data';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
-import 'package:printing/printing.dart';
-import 'package:barcode_widget/barcode_widget.dart';
+import 'pdf_output_service.dart';
 import '../models/student_model.dart';
 import '../models/exam_model.dart';
 import '../models/marks_model.dart';
@@ -10,7 +9,7 @@ import '../models/result_model.dart';
 import '../models/subject_model.dart';
 
 class PdfService {
-  static Future<void> generateDmc({
+  static Future<PdfSaveResult?> generateDmc({
     required StudentModel student,
     required ExamModel exam,
     required List<MarksModel> marks,
@@ -19,39 +18,49 @@ class PdfService {
     required String schoolName,
     String? schoolAddress,
     String? schoolPhone,
+    String? schoolEmail,
+    String? academicSession,
     Uint8List? logoBytes,
+    bool download = false,
     ResultModel? result,
   }) async {
     final pdf = pw.Document();
 
     pdf.addPage(
-      pw.Page(
-        pageFormat: PdfPageFormat.a4.landscape,
-        margin: const pw.EdgeInsets.all(30),
+      pw.MultiPage(
+        pageFormat: PdfPageFormat.a4,
+        margin: const pw.EdgeInsets.all(28),
         build: (pw.Context context) {
-          return _buildDmcPage(
-            student: student,
-            exam: exam,
-            marks: marks,
-            subjects: subjects,
-            classLabel: classLabel,
-            schoolName: schoolName,
-            schoolAddress: schoolAddress,
-            schoolPhone: schoolPhone,
-            logoBytes: logoBytes,
-            result: result,
-          );
+          return [
+            _buildDmcPage(
+              student: student,
+              exam: exam,
+              marks: marks,
+              subjects: subjects,
+              classLabel: classLabel,
+              schoolName: schoolName,
+              schoolAddress: schoolAddress,
+              schoolPhone: schoolPhone,
+              schoolEmail: schoolEmail,
+              academicSession: academicSession,
+              logoBytes: logoBytes,
+              result: result,
+            ),
+          ];
         },
       ),
     );
 
-    await Printing.layoutPdf(
-      onLayout: (PdfPageFormat format) async => pdf.save(),
-      name: 'DMC_${student.rollNo}_${student.firstName}.pdf',
+    return _outputPdf(
+      pdf,
+      _safePdfName(
+        'DMC_${student.rollNo}_${student.firstName}_${classLabel}_${exam.examName}',
+      ),
+      download,
     );
   }
 
-  static Future<void> generateBulkDmc({
+  static Future<PdfSaveResult?> generateBulkDmc({
     required List<StudentModel> students,
     required ExamModel exam,
     required List<MarksModel> allMarks,
@@ -61,40 +70,53 @@ class PdfService {
     required String schoolName,
     String? schoolAddress,
     String? schoolPhone,
+    String? schoolEmail,
+    String? academicSession,
     Uint8List? logoBytes,
+    String? fileNameStem,
+    bool download = false,
   }) async {
     final pdf = pw.Document();
 
     for (var student in students) {
-      final studentMarks = allMarks.where((m) => m.studentId == student.id).toList();
-      final result = results.where((r) => r.studentId == student.id).firstOrNull;
+      final studentMarks = allMarks
+          .where((m) => m.studentId == student.id)
+          .toList();
+      final result = results
+          .where((r) => r.studentId == student.id)
+          .firstOrNull;
       final classLabel = classLabels[student.id] ?? '-';
 
       pdf.addPage(
-        pw.Page(
-          pageFormat: PdfPageFormat.a4.landscape,
-          margin: const pw.EdgeInsets.all(30),
+        pw.MultiPage(
+          pageFormat: PdfPageFormat.a4,
+          margin: const pw.EdgeInsets.all(28),
           build: (pw.Context context) {
-            return _buildDmcPage(
-              student: student,
-              exam: exam,
-              marks: studentMarks,
-              subjects: subjects,
-              classLabel: classLabel,
-              schoolName: schoolName,
-              schoolAddress: schoolAddress,
-              schoolPhone: schoolPhone,
-              logoBytes: logoBytes,
-              result: result,
-            );
+            return [
+              _buildDmcPage(
+                student: student,
+                exam: exam,
+                marks: studentMarks,
+                subjects: subjects,
+                classLabel: classLabel,
+                schoolName: schoolName,
+                schoolAddress: schoolAddress,
+                schoolPhone: schoolPhone,
+                schoolEmail: schoolEmail,
+                academicSession: academicSession,
+                logoBytes: logoBytes,
+                result: result,
+              ),
+            ];
           },
         ),
       );
     }
 
-    await Printing.layoutPdf(
-      onLayout: (PdfPageFormat format) async => pdf.save(),
-      name: 'Bulk_DMCs_${exam.examName}.pdf',
+    return _outputPdf(
+      pdf,
+      _safePdfName(fileNameStem ?? 'Bulk_DMCs_${exam.examName}'),
+      download,
     );
   }
 
@@ -107,67 +129,43 @@ class PdfService {
     required String schoolName,
     String? schoolAddress,
     String? schoolPhone,
+    String? schoolEmail,
+    String? academicSession,
     Uint8List? logoBytes,
     ResultModel? result,
   }) {
     return pw.Container(
-      padding: const pw.EdgeInsets.all(30),
+      padding: const pw.EdgeInsets.all(14),
       decoration: pw.BoxDecoration(
-        border: pw.Border.all(width: 2, color: PdfColors.black),
+        border: pw.Border.all(width: 1.2, color: PdfColors.black),
       ),
-      child: pw.Stack(
-        children: [
-          pw.Container(
-            margin: const pw.EdgeInsets.all(5),
-            decoration: pw.BoxDecoration(
-              border: pw.Border.all(width: 0.5, color: PdfColors.grey),
+      child: pw.Padding(
+        padding: const pw.EdgeInsets.all(10),
+        child: pw.Column(
+          crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+          children: [
+            _buildDmcHeaderImproved(
+              schoolName,
+              exam.examName,
+              logoBytes,
+              schoolAddress: schoolAddress,
+              schoolPhone: schoolPhone,
+              schoolEmail: schoolEmail,
+              academicSession: academicSession,
             ),
-          ),
-          pw.Padding(
-            padding: const pw.EdgeInsets.all(20),
-            child: pw.Column(
-              crossAxisAlignment: pw.CrossAxisAlignment.center,
-              children: [
-                pw.Row(
-                  mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-                  crossAxisAlignment: pw.CrossAxisAlignment.start,
-                  children: [
-                    pw.SizedBox(width: 60), // Spacer for QR symmetry
-                    pw.Expanded(
-                      child: _buildDmcHeaderImproved(
-                        schoolName,
-                        exam.examName,
-                        logoBytes,
-                        schoolAddress: schoolAddress,
-                        schoolPhone: schoolPhone,
-                      ),
-                    ),
-                    pw.Container(
-                      height: 60,
-                      width: 60,
-                      child: pw.BarcodeWidget(
-                        barcode: pw.Barcode.qrCode(),
-                        data: 'STUDENT:${student.rollNo}|EXAM:${exam.id}|TOTAL:${result?.totalObtained}/${result?.totalMarks}',
-                        drawText: false,
-                      ),
-                    ),
-                  ],
-                ),
-                pw.SizedBox(height: 20),
-                _buildStudentInfoImproved(student, classLabel, result),
-                pw.SizedBox(height: 20),
-                _buildMarksTableImproved(marks, subjects, result),
-                pw.Spacer(),
-                _buildDmcFooterImproved(result),
-              ],
-            ),
-          ),
-        ],
+            pw.SizedBox(height: 14),
+            _buildStudentInfoImproved(student, classLabel, result),
+            pw.SizedBox(height: 14),
+            _buildMarksTableImproved(marks, subjects, result),
+            pw.SizedBox(height: 14),
+            _buildDmcFooterImproved(result),
+          ],
+        ),
       ),
     );
   }
 
-  static Future<void> generateRollNoSlips({
+  static Future<PdfSaveResult?> generateRollNoSlips({
     required String examName,
     required String className,
     required List<StudentModel> students,
@@ -175,12 +173,16 @@ class PdfService {
     String? schoolAddress,
     String? schoolPhone,
     Uint8List? logoBytes,
+    bool download = false,
   }) async {
     final pdf = pw.Document();
 
     // Group students 4 per page
     for (var i = 0; i < students.length; i += 4) {
-      final chunk = students.sublist(i, i + 4 > students.length ? students.length : i + 4);
+      final chunk = students.sublist(
+        i,
+        i + 4 > students.length ? students.length : i + 4,
+      );
       pdf.addPage(
         pw.Page(
           pageFormat: PdfPageFormat.a4,
@@ -190,9 +192,7 @@ class PdfService {
                 return pw.Container(
                   margin: const pw.EdgeInsets.only(bottom: 10),
                   padding: const pw.EdgeInsets.all(15),
-                  decoration: pw.BoxDecoration(
-                    border: pw.Border.all(width: 1),
-                  ),
+                  decoration: pw.BoxDecoration(border: pw.Border.all(width: 1)),
                   child: pw.Column(
                     children: [
                       if (logoBytes != null)
@@ -201,14 +201,27 @@ class PdfService {
                           margin: const pw.EdgeInsets.only(bottom: 5),
                           child: pw.Image(pw.MemoryImage(logoBytes)),
                         ),
-                      pw.Text(schoolName ?? 'EXAMINATION SLIP',
-                          style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 14)),
+                      pw.Text(
+                        schoolName ?? 'EXAMINATION SLIP',
+                        style: pw.TextStyle(
+                          fontWeight: pw.FontWeight.bold,
+                          fontSize: 14,
+                        ),
+                      ),
                       if (schoolAddress != null && schoolAddress.isNotEmpty)
-                        pw.Text(schoolAddress, style: const pw.TextStyle(fontSize: 8)),
+                        pw.Text(
+                          schoolAddress,
+                          style: const pw.TextStyle(fontSize: 8),
+                        ),
                       if (schoolPhone != null && schoolPhone.isNotEmpty)
-                        pw.Text("Contact: $schoolPhone", style: const pw.TextStyle(fontSize: 8)),
-                      pw.Text('EXAMINATION ENTRY SLIP - $examName',
-                          style: const pw.TextStyle(fontSize: 10)),
+                        pw.Text(
+                          "Contact: $schoolPhone",
+                          style: const pw.TextStyle(fontSize: 8),
+                        ),
+                      pw.Text(
+                        'EXAMINATION ENTRY SLIP - $examName',
+                        style: const pw.TextStyle(fontSize: 10),
+                      ),
                       pw.Divider(),
                       pw.Row(
                         mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
@@ -216,8 +229,17 @@ class PdfService {
                           pw.Column(
                             crossAxisAlignment: pw.CrossAxisAlignment.start,
                             children: [
-                              _infoRow('Student Name:', student.firstName + (student.lastName != null ? ' ${student.lastName}' : '')),
-                              _infoRow('Father Name:', student.fatherName ?? '-'),
+                              _infoRow(
+                                'Student Name:',
+                                student.firstName +
+                                    (student.lastName != null
+                                        ? ' ${student.lastName}'
+                                        : ''),
+                              ),
+                              _infoRow(
+                                'Father Name:',
+                                student.fatherName ?? '-',
+                              ),
                             ],
                           ),
                           pw.Column(
@@ -233,8 +255,10 @@ class PdfService {
                       pw.Row(
                         mainAxisAlignment: pw.MainAxisAlignment.end,
                         children: [
-                          pw.Text('Authorized Signature: _________________',
-                              style: const pw.TextStyle(fontSize: 8)),
+                          pw.Text(
+                            'Authorized Signature: _________________',
+                            style: const pw.TextStyle(fontSize: 8),
+                          ),
                         ],
                       ),
                     ],
@@ -247,13 +271,10 @@ class PdfService {
       );
     }
 
-    await Printing.layoutPdf(
-      onLayout: (PdfPageFormat format) async => pdf.save(),
-      name: 'RollNoSlips_$className.pdf',
-    );
+    return _outputPdf(pdf, _safePdfName('RollNoSlips_$className'), download);
   }
 
-  static Future<void> generateDateSheet({
+  static Future<PdfSaveResult?> generateDateSheet({
     required String examName,
     required String className,
     required List<Map<String, dynamic>> schedule,
@@ -261,6 +282,7 @@ class PdfService {
     String? schoolAddress,
     String? schoolPhone,
     Uint8List? logoBytes,
+    bool download = false,
   }) async {
     final pdf = pw.Document();
 
@@ -313,7 +335,10 @@ class PdfService {
                           border: pw.Border(top: pw.BorderSide()),
                         ),
                       ),
-                      pw.Text('Exam Controller', style: const pw.TextStyle(fontSize: 10)),
+                      pw.Text(
+                        'Exam Controller',
+                        style: const pw.TextStyle(fontSize: 10),
+                      ),
                     ],
                   ),
                   pw.Column(
@@ -324,7 +349,10 @@ class PdfService {
                           border: pw.Border(top: pw.BorderSide()),
                         ),
                       ),
-                      pw.Text('Principal Signature', style: const pw.TextStyle(fontSize: 10)),
+                      pw.Text(
+                        'Principal Signature',
+                        style: const pw.TextStyle(fontSize: 10),
+                      ),
                     ],
                   ),
                 ],
@@ -335,13 +363,14 @@ class PdfService {
       ),
     );
 
-    await Printing.layoutPdf(
-      onLayout: (PdfPageFormat format) async => pdf.save(),
-      name: 'DateSheet_${className}_$examName.pdf',
+    return _outputPdf(
+      pdf,
+      _safePdfName('DateSheet_${className}_$examName'),
+      download,
     );
   }
 
-  static Future<void> generateAttendanceSheet({
+  static Future<PdfSaveResult?> generateAttendanceSheet({
     required String examName,
     required String subjectName,
     required String className,
@@ -350,6 +379,7 @@ class PdfService {
     String? schoolAddress,
     String? schoolPhone,
     Uint8List? logoBytes,
+    bool download = false,
   }) async {
     final pdf = pw.Document();
 
@@ -390,7 +420,13 @@ class PdfService {
             pw.TableHelper.fromTextArray(
               context: null,
               headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold),
-              headers: ['Roll No', 'Student Name', 'Father Name', 'Student Signature', 'Status'],
+              headers: [
+                'Roll No',
+                'Student Name',
+                'Father Name',
+                'Student Signature',
+                'Status',
+              ],
               data: students.map((s) {
                 return [
                   s.rollNo ?? '-',
@@ -406,13 +442,14 @@ class PdfService {
       ),
     );
 
-    await Printing.layoutPdf(
-      onLayout: (PdfPageFormat format) async => pdf.save(),
-      name: 'AttendanceSheet_${className}_$subjectName.pdf',
+    return _outputPdf(
+      pdf,
+      _safePdfName('AttendanceSheet_${className}_$subjectName'),
+      download,
     );
   }
 
-  static Future<void> generateBlankAwardList({
+  static Future<PdfSaveResult?> generateBlankAwardList({
     required String examName,
     required String subjectName,
     required String className,
@@ -421,6 +458,7 @@ class PdfService {
     String? schoolAddress,
     String? schoolPhone,
     Uint8List? logoBytes,
+    bool download = false,
   }) async {
     final pdf = pw.Document();
 
@@ -461,7 +499,13 @@ class PdfService {
             pw.TableHelper.fromTextArray(
               context: null,
               headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold),
-              headers: ['Roll No', 'Student Name', 'Marks Obtained', 'Marks in Words', 'Remarks'],
+              headers: [
+                'Roll No',
+                'Student Name',
+                'Marks Obtained',
+                'Marks in Words',
+                'Remarks',
+              ],
               data: students.map((s) {
                 return [
                   s.rollNo ?? '-',
@@ -485,7 +529,10 @@ class PdfService {
                       ),
                     ),
                     pw.SizedBox(height: 5),
-                    pw.Text('Teacher Signature', style: const pw.TextStyle(fontSize: 10)),
+                    pw.Text(
+                      'Teacher Signature',
+                      style: const pw.TextStyle(fontSize: 10),
+                    ),
                   ],
                 ),
                 pw.Column(
@@ -497,7 +544,10 @@ class PdfService {
                       ),
                     ),
                     pw.SizedBox(height: 5),
-                    pw.Text('Controller Signature', style: const pw.TextStyle(fontSize: 10)),
+                    pw.Text(
+                      'Controller Signature',
+                      style: const pw.TextStyle(fontSize: 10),
+                    ),
                   ],
                 ),
               ],
@@ -507,13 +557,132 @@ class PdfService {
       ),
     );
 
-    await Printing.layoutPdf(
-      onLayout: (PdfPageFormat format) async => pdf.save(),
-      name: 'BlankAwardList_${className}_$subjectName.pdf',
+    return _outputPdf(
+      pdf,
+      _safePdfName('BlankAwardList_${className}_$subjectName'),
+      download,
     );
   }
 
-  static pw.Widget _buildHeader(String title, {String? schoolName, String? schoolAddress, String? schoolPhone, Uint8List? logoBytes}) {
+  static Future<PdfSaveResult?> generateTimetable({
+    required String className,
+    required List<Map<String, String>> entries,
+    String? schoolName,
+    String? schoolAddress,
+    String? schoolPhone,
+    Uint8List? logoBytes,
+    bool download = false,
+  }) async {
+    final pdf = pw.Document();
+    pdf.addPage(
+      pw.MultiPage(
+        pageFormat: PdfPageFormat.a4,
+        build: (_) => [
+          _buildHeader(
+            'CLASS TIMETABLE',
+            schoolName: schoolName,
+            schoolAddress: schoolAddress,
+            schoolPhone: schoolPhone,
+            logoBytes: logoBytes,
+          ),
+          pw.SizedBox(height: 12),
+          pw.Text('Class: $className'),
+          pw.SizedBox(height: 12),
+          pw.TableHelper.fromTextArray(
+            headers: const ['Day', 'Time', 'Subject', 'Teacher', 'Room'],
+            data: entries
+                .map(
+                  (entry) => [
+                    entry['day'],
+                    entry['time'],
+                    entry['subject'],
+                    entry['teacher'],
+                    entry['room'],
+                  ],
+                )
+                .toList(),
+          ),
+        ],
+      ),
+    );
+    return _outputPdf(pdf, _safePdfName('Timetable_$className'), download);
+  }
+
+  static Future<PdfSaveResult?> generateDashboardSummary({
+    required Map<String, String> statistics,
+    String? schoolName,
+    String? schoolAddress,
+    String? schoolPhone,
+    Uint8List? logoBytes,
+    bool download = true,
+  }) async {
+    final pdf = pw.Document();
+    pdf.addPage(
+      pw.Page(
+        pageFormat: PdfPageFormat.a4,
+        build: (_) => pw.Column(
+          crossAxisAlignment: pw.CrossAxisAlignment.start,
+          children: [
+            _buildHeader(
+              'DASHBOARD SUMMARY',
+              schoolName: schoolName,
+              schoolAddress: schoolAddress,
+              schoolPhone: schoolPhone,
+              logoBytes: logoBytes,
+            ),
+            pw.SizedBox(height: 24),
+            pw.TableHelper.fromTextArray(
+              headers: const ['Metric', 'Value'],
+              data: statistics.entries
+                  .map((entry) => [entry.key, entry.value])
+                  .toList(),
+            ),
+          ],
+        ),
+      ),
+    );
+    return _outputPdf(
+      pdf,
+      _safePdfName('Dashboard_Summary_${_timestamp()}'),
+      download,
+    );
+  }
+
+  static Future<PdfSaveResult?> _outputPdf(
+    pw.Document pdf,
+    String fileName,
+    bool download,
+  ) async {
+    final bytes = await pdf.save();
+    if (download) {
+      return PdfOutputService.previewThenDownload(bytes, fileName);
+    }
+    await PdfOutputService.preview(bytes, fileName);
+    return null;
+  }
+
+  static String _timestamp() {
+    final now = DateTime.now();
+    String two(int value) => value.toString().padLeft(2, '0');
+    return '${now.year}${two(now.month)}${two(now.day)}_${two(now.hour)}${two(now.minute)}';
+  }
+
+  static String _safePdfName(String rawName) {
+    final safe = rawName
+        .replaceAll(RegExp(r'[\\/:*?"<>|]+'), '_')
+        .replaceAll(RegExp(r'\s+'), '_')
+        .replaceAll(RegExp(r'_+'), '_')
+        .trim();
+    return safe.endsWith('.pdf') ? safe : '$safe.pdf';
+  }
+
+  static pw.Widget _buildHeader(
+    String title, {
+    String? schoolName,
+    String? schoolAddress,
+    String? schoolPhone,
+    Uint8List? logoBytes,
+  }) {
     return pw.Center(
       child: pw.Column(
         children: [
@@ -523,73 +692,156 @@ class PdfService {
               margin: const pw.EdgeInsets.only(bottom: 10),
               child: pw.Image(pw.MemoryImage(logoBytes)),
             ),
-          pw.Text(schoolName ?? 'EXAMINATION DEPARTMENT',
-              textAlign: pw.TextAlign.center,
-              style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold)),
+          pw.Text(
+            schoolName ?? 'EXAMINATION DEPARTMENT',
+            textAlign: pw.TextAlign.center,
+            style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold),
+          ),
           if (schoolAddress != null && schoolAddress.isNotEmpty)
-            pw.Text(schoolAddress,
-                textAlign: pw.TextAlign.center,
-                style: const pw.TextStyle(fontSize: 10)),
-          if (schoolPhone != null && schoolPhone.isNotEmpty)
-            pw.Text("Contact: $schoolPhone",
-                textAlign: pw.TextAlign.center,
-                style: const pw.TextStyle(fontSize: 10)),
-          pw.Text(title.toUpperCase(),
+            pw.Text(
+              schoolAddress,
               textAlign: pw.TextAlign.center,
-              style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold)),
+              style: const pw.TextStyle(fontSize: 10),
+            ),
+          if (schoolPhone != null && schoolPhone.isNotEmpty)
+            pw.Text(
+              "Contact: $schoolPhone",
+              textAlign: pw.TextAlign.center,
+              style: const pw.TextStyle(fontSize: 10),
+            ),
+          pw.Text(
+            title.toUpperCase(),
+            textAlign: pw.TextAlign.center,
+            style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold),
+          ),
         ],
       ),
     );
   }
 
-  static pw.Widget _buildDmcHeaderImproved(String schoolName, String examName, Uint8List? logoBytes, {String? schoolAddress, String? schoolPhone}) {
+  static pw.Widget _buildDmcHeaderImproved(
+    String schoolName,
+    String examName,
+    Uint8List? logoBytes, {
+    String? schoolAddress,
+    String? schoolPhone,
+    String? schoolEmail,
+    String? academicSession,
+  }) {
     return pw.Column(
       children: [
         if (logoBytes != null)
-          pw.Container(
-            height: 60,
-            child: pw.Image(pw.MemoryImage(logoBytes)),
+          pw.Container(height: 48, child: pw.Image(pw.MemoryImage(logoBytes))),
+        pw.SizedBox(height: 6),
+        pw.Text(
+          schoolName.toUpperCase(),
+          textAlign: pw.TextAlign.center,
+          style: pw.TextStyle(
+            fontSize: 19,
+            fontWeight: pw.FontWeight.bold,
+            color: PdfColors.indigo900,
           ),
-        pw.SizedBox(height: 10),
-        pw.Text(schoolName.toUpperCase(),
-            textAlign: pw.TextAlign.center,
-            style: pw.TextStyle(fontSize: 24, fontWeight: pw.FontWeight.bold, color: PdfColors.indigo900)),
+        ),
         if (schoolAddress != null && schoolAddress.isNotEmpty)
-          pw.Text(schoolAddress,
-              textAlign: pw.TextAlign.center,
-              style: const pw.TextStyle(fontSize: 10)),
-        if (schoolPhone != null && schoolPhone.isNotEmpty)
-          pw.Text("Contact: $schoolPhone",
-              textAlign: pw.TextAlign.center,
-              style: const pw.TextStyle(fontSize: 10)),
-        pw.SizedBox(height: 5),
-        pw.Text('DETAILED MARKS CERTIFICATE',
-            style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold, letterSpacing: 2)),
-        pw.Text(examName,
-            style: pw.TextStyle(fontSize: 12, fontStyle: pw.FontStyle.italic)),
-        pw.Container(height: 1, width: 200, color: PdfColors.indigo900, margin: const pw.EdgeInsets.only(top: 5)),
+          pw.Text(
+            schoolAddress,
+            textAlign: pw.TextAlign.center,
+            style: const pw.TextStyle(fontSize: 10),
+          ),
+        if ((schoolPhone != null && schoolPhone.isNotEmpty) ||
+            (schoolEmail != null && schoolEmail.isNotEmpty))
+          pw.Text(
+            [
+              if (schoolPhone != null && schoolPhone.isNotEmpty)
+                'Phone: $schoolPhone',
+              if (schoolEmail != null && schoolEmail.isNotEmpty)
+                'Email: $schoolEmail',
+            ].join('  |  '),
+            textAlign: pw.TextAlign.center,
+            style: const pw.TextStyle(fontSize: 10),
+          ),
+        if (academicSession != null && academicSession.isNotEmpty)
+          pw.Text(
+            'Academic Session: $academicSession',
+            textAlign: pw.TextAlign.center,
+            style: const pw.TextStyle(fontSize: 10),
+          ),
+        pw.SizedBox(height: 6),
+        pw.Text(
+          'DETAILED MARKS CERTIFICATE',
+          style: pw.TextStyle(
+            fontSize: 13,
+            fontWeight: pw.FontWeight.bold,
+            letterSpacing: 2,
+          ),
+        ),
+        pw.Text(
+          examName,
+          style: pw.TextStyle(fontSize: 12, fontStyle: pw.FontStyle.italic),
+        ),
+        pw.Container(
+          height: 1,
+          width: 200,
+          color: PdfColors.indigo900,
+          margin: const pw.EdgeInsets.only(top: 5),
+        ),
       ],
     );
   }
 
-  static pw.Widget _buildStudentInfoImproved(StudentModel student, String classLabel, ResultModel? result) {
-    return pw.Column(
-      children: [
-        pw.Row(
-          children: [
-            pw.Expanded(child: _infoRow('Student Name:', '${student.firstName} ${student.lastName ?? ""}')),
-            pw.Expanded(child: _infoRow('Father Name:', student.fatherName ?? '-')),
-          ],
-        ),
-        pw.SizedBox(height: 10),
-        pw.Row(
-          children: [
-            pw.Expanded(child: _infoRow('Roll Number:', student.rollNo ?? '-')),
-            pw.Expanded(child: _infoRow('Class:', classLabel)),
-            pw.Expanded(child: _infoRow('Position:', result?.rank?.toString() ?? '-')),
-          ],
-        ),
-      ],
+  static pw.Widget _buildStudentInfoImproved(
+    StudentModel student,
+    String classLabel,
+    ResultModel? result,
+  ) {
+    return pw.Container(
+      padding: const pw.EdgeInsets.all(8),
+      decoration: pw.BoxDecoration(
+        border: pw.Border.all(color: PdfColors.grey500, width: 0.5),
+      ),
+      child: pw.Column(
+        children: [
+          pw.Row(
+            children: [
+              pw.Expanded(
+                child: _infoText(
+                  'Student Name',
+                  '${student.firstName} ${student.lastName ?? ""}'.trim(),
+                ),
+              ),
+              pw.Expanded(
+                child: _infoText('Father Name', student.fatherName ?? '-'),
+              ),
+            ],
+          ),
+          pw.SizedBox(height: 6),
+          pw.Row(
+            children: [
+              pw.Expanded(
+                child: _infoText('Roll Number', student.rollNo ?? '-'),
+              ),
+              pw.Expanded(
+                child: _infoText('Admission No', student.admissionNo ?? '-'),
+              ),
+              pw.Expanded(child: _infoText('Class / Section', classLabel)),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  static pw.Widget _infoText(String label, String value) {
+    return pw.RichText(
+      text: pw.TextSpan(
+        children: [
+          pw.TextSpan(
+            text: '$label: ',
+            style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold),
+          ),
+          pw.TextSpan(text: value, style: const pw.TextStyle(fontSize: 9)),
+        ],
+      ),
     );
   }
 
@@ -599,75 +851,202 @@ class PdfService {
       child: pw.Row(
         mainAxisSize: pw.MainAxisSize.min,
         children: [
-          pw.Text(label, style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 10)),
+          pw.Text(
+            label,
+            style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 10),
+          ),
           pw.SizedBox(width: 5),
           pw.Text(value, style: const pw.TextStyle(fontSize: 10)),
           pw.SizedBox(width: 10),
-          pw.Expanded(
-            child: pw.Container(
-              height: 0.5,
-              color: PdfColors.grey,
-            ),
-          ),
+          pw.Expanded(child: pw.Container(height: 0.5, color: PdfColors.grey)),
         ],
       ),
     );
   }
 
-  static pw.Widget _buildMarksTableImproved(List<MarksModel> marks, List<SubjectModel> subjects, ResultModel? result) {
+  static pw.Widget _buildMarksTableImproved(
+    List<MarksModel> marks,
+    List<SubjectModel> subjects,
+    ResultModel? result,
+  ) {
+    final relevantSubjects = subjects.where((subject) {
+      if (subject.id == null) return false;
+      return marks.any((mark) => mark.subjectId == subject.id) ||
+          subject.classId == result?.classId;
+    }).toList()..sort((a, b) => a.subjectName.compareTo(b.subjectName));
+
+    final subjectsForRows = relevantSubjects.isNotEmpty
+        ? relevantSubjects
+        : subjects.where((subject) => subject.id != null).toList();
+
     return pw.TableHelper.fromTextArray(
       context: null,
-      headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 10),
-      cellStyle: const pw.TextStyle(fontSize: 10),
+      headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 8),
+      cellStyle: const pw.TextStyle(fontSize: 8),
       headerDecoration: const pw.BoxDecoration(color: PdfColors.grey100),
-      headers: ['S.No', 'Subject', 'Total Marks', 'Obtained', 'Grade', 'Remarks'],
+      headers: [
+        'S.No',
+        'Subject',
+        'Obtained',
+        'Total',
+        '%',
+        'Grade',
+        'Status',
+        'Remarks',
+      ],
       data: [
-        ...List.generate(marks.length, (index) {
-          final m = marks[index];
-          final subject = subjects.where((s) => s.id == m.subjectId).firstOrNull;
+        ...List.generate(subjectsForRows.length, (index) {
+          final subject = subjectsForRows[index];
+          final m = marks
+              .where((mark) => mark.subjectId == subject.id)
+              .firstOrNull;
+          final total = m?.totalMarks ?? subject.totalMarks?.toDouble() ?? 0;
+          final obtained = m?.obtainedMarks;
+          final percentage = m != null && total > 0
+              ? (m.obtainedMarks / total) * 100
+              : null;
+          final status = _subjectStatus(m);
           return [
             '${index + 1}',
-            subject?.subjectName.toUpperCase() ?? 'Unknown',
-            m.totalMarks.toStringAsFixed(0),
-            m.obtainedMarks.toStringAsFixed(0),
-            m.grade ?? '-',
-            m.remarks ?? '-',
+            subject.subjectName.toUpperCase(),
+            obtained == null ? '-' : obtained.toStringAsFixed(1),
+            total <= 0 ? '-' : total.toStringAsFixed(1),
+            percentage == null ? '-' : percentage.toStringAsFixed(1),
+            m?.grade ?? '-',
+            status,
+            m?.remarks ?? 'Missing marks',
           ];
         }),
         [
           '',
           'TOTAL',
-          result?.totalMarks.toStringAsFixed(0) ?? '0',
-          result?.totalObtained.toStringAsFixed(0) ?? '0',
+          result?.totalObtained.toStringAsFixed(1) ?? '0',
+          result?.totalMarks.toStringAsFixed(1) ?? '0',
+          result?.percentage.toStringAsFixed(1) ?? '0',
           result?.grade ?? '-',
+          result?.resultStatus ?? '-',
           '',
-        ]
+        ],
       ],
       columnWidths: {
-        0: const pw.FixedColumnWidth(40),
-        1: const pw.FlexColumnWidth(3),
+        0: const pw.FixedColumnWidth(28),
+        1: const pw.FlexColumnWidth(2.4),
         2: const pw.FlexColumnWidth(1),
         3: const pw.FlexColumnWidth(1),
-        4: const pw.FlexColumnWidth(1),
-        5: const pw.FlexColumnWidth(2),
+        4: const pw.FlexColumnWidth(0.8),
+        5: const pw.FlexColumnWidth(0.9),
+        6: const pw.FlexColumnWidth(1),
+        7: const pw.FlexColumnWidth(1.7),
       },
     );
+  }
+
+  static String _subjectStatus(MarksModel? mark) {
+    if (mark == null) return 'Missing';
+    final remarks = (mark.remarks ?? '').toLowerCase();
+    if (remarks == 'absent') return 'Absent';
+    if (remarks.contains('fail')) return 'Fail';
+    return 'Pass';
   }
 
   static pw.Widget _buildDmcFooterImproved(ResultModel? result) {
     return pw.Column(
       children: [
-        pw.Row(
-          mainAxisAlignment: pw.MainAxisAlignment.center,
-          children: [
-            pw.Text('Grade: ${result?.grade ?? "-"}', style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
-            pw.SizedBox(width: 30),
-            pw.Text('Percentage: ${result?.percentage.toStringAsFixed(1) ?? "0"}%'),
-            pw.SizedBox(width: 30),
-            pw.Text('Result Status: ${result?.resultStatus ?? "-"}'),
-          ],
+        pw.Container(
+          padding: const pw.EdgeInsets.all(8),
+          decoration: pw.BoxDecoration(
+            color: PdfColors.grey100,
+            border: pw.Border.all(color: PdfColors.grey500, width: 0.5),
+          ),
+          child: pw.Column(
+            children: [
+              pw.Row(
+                children: [
+                  pw.Expanded(
+                    child: _infoText(
+                      'Total Obtained',
+                      result?.totalObtained.toStringAsFixed(1) ?? '0',
+                    ),
+                  ),
+                  pw.Expanded(
+                    child: _infoText(
+                      'Total Maximum',
+                      result?.totalMarks.toStringAsFixed(1) ?? '0',
+                    ),
+                  ),
+                  pw.Expanded(
+                    child: _infoText(
+                      'Overall %',
+                      '${result?.percentage.toStringAsFixed(1) ?? "0"}%',
+                    ),
+                  ),
+                ],
+              ),
+              pw.SizedBox(height: 6),
+              pw.Row(
+                children: [
+                  pw.Expanded(
+                    child: _infoText(
+                      'GPA',
+                      result?.gpa?.toStringAsFixed(2) ?? '-',
+                    ),
+                  ),
+                  pw.Expanded(child: _infoText('Grade', result?.grade ?? '-')),
+                  pw.Expanded(
+                    child: _infoText(
+                      'Class Rank',
+                      result?.rank?.toString() ?? '-',
+                    ),
+                  ),
+                ],
+              ),
+              pw.SizedBox(height: 6),
+              pw.Row(
+                children: [
+                  pw.Expanded(
+                    child: _infoText(
+                      'Section Rank',
+                      result?.position?.toString() ??
+                          result?.rank?.toString() ??
+                          '-',
+                    ),
+                  ),
+                  pw.Expanded(
+                    child: _infoText(
+                      'Position',
+                      result?.position?.toString() ??
+                          result?.rank?.toString() ??
+                          '-',
+                    ),
+                  ),
+                  pw.Expanded(
+                    child: _infoText(
+                      'Result Status',
+                      result?.resultStatus ?? '-',
+                    ),
+                  ),
+                ],
+              ),
+              pw.SizedBox(height: 6),
+              pw.Row(
+                children: [
+                  pw.Expanded(
+                    child: _infoText('Teacher Remarks', result?.remarks ?? '-'),
+                  ),
+                  pw.Expanded(
+                    child: _infoText(
+                      'Principal Remarks',
+                      result?.resultStatus == 'Pass'
+                          ? 'Promoted / Passed'
+                          : 'Needs improvement',
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
-        pw.SizedBox(height: 40),
+        pw.SizedBox(height: 34),
         pw.Row(
           mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
           children: [
@@ -685,89 +1064,9 @@ class PdfService {
       children: [
         pw.Container(width: 120, height: 0.5, color: PdfColors.black),
         pw.SizedBox(height: 5),
-        pw.Text(label, style: const pw.TextStyle(fontSize: 10, fontStyle: pw.FontStyle.italic)),
-      ],
-    );
-  }
-
-  static pw.Widget _buildDmcHeader(String examName) {
-    return pw.Center(
-      child: pw.Column(
-        children: [
-          pw.Text('EXAMINATION DEPARTMENT',
-              style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold)),
-          pw.Text('DETAILED MARKS CERTIFICATE',
-              style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold)),
-          pw.Text(examName.toUpperCase(),
-              style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold)),
-        ],
-      ),
-    );
-  }
-
-  static pw.Widget _buildStudentInfo(StudentModel student, String classLabel) {
-    return pw.Column(
-      children: [
-        pw.Row(
-          children: [
-            pw.Expanded(child: _infoRow('Student Name:', student.firstName + (student.lastName != null ? ' ${student.lastName}' : ''))),
-            pw.Expanded(child: _infoRow('Roll Number:', student.rollNo ?? '-')),
-          ],
-        ),
-        pw.Row(
-          children: [
-            pw.Expanded(child: _infoRow('Father Name:', student.fatherName ?? '-')),
-            pw.Expanded(child: _infoRow('Class:', classLabel)),
-          ],
-        ),
-      ],
-    );
-  }
-
-  static pw.Widget _buildMarksTable(List<MarksModel> marks, List<SubjectModel> subjects) {
-    return pw.TableHelper.fromTextArray(
-      context: null,
-      headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold),
-      headers: ['Subject', 'Total Marks', 'Obtained', 'Grade', 'Remarks'],
-      data: marks.map((m) {
-        final subject = subjects.where((s) => s.id == m.subjectId).firstOrNull;
-        return [
-          subject?.subjectName ?? 'Unknown',
-          m.totalMarks.toString(),
-          m.obtainedMarks.toString(),
-          m.grade ?? '-',
-          m.remarks ?? '-',
-        ];
-      }).toList(),
-    );
-  }
-
-  static pw.Widget _buildFooter(ResultModel? result) {
-    if (result == null) return pw.SizedBox();
-    return pw.Row(
-      mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-      crossAxisAlignment: pw.CrossAxisAlignment.end,
-      children: [
-        pw.Column(
-          crossAxisAlignment: pw.CrossAxisAlignment.start,
-          children: [
-            pw.Text('Total: ${result.totalObtained}/${result.totalMarks}',
-                style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
-            pw.Text('Percentage: ${result.percentage.toStringAsFixed(1)}%'),
-            pw.Text('Grade: ${result.grade}'),
-            pw.Text('Position: ${result.rank ?? "-"}'),
-          ],
-        ),
-        pw.Column(
-          children: [
-            pw.Container(
-              width: 120,
-              decoration: const pw.BoxDecoration(
-                border: pw.Border(top: pw.BorderSide()),
-              ),
-            ),
-            pw.Text('Principal Signature', style: const pw.TextStyle(fontSize: 10)),
-          ],
+        pw.Text(
+          label,
+          style: pw.TextStyle(fontSize: 10, fontStyle: pw.FontStyle.italic),
         ),
       ],
     );

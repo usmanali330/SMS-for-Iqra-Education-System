@@ -15,7 +15,9 @@ class ParentRepository {
   Future<List<ParentModel>> getAllParents() async {
     final db = await _dbHelper.database;
     if (db == null) return [];
-    final List<Map<String, dynamic>> maps = await db.query(DatabaseConstants.tableParents);
+    final List<Map<String, dynamic>> maps = await db.query(
+      DatabaseConstants.tableParents,
+    );
     return List.generate(maps.length, (i) => ParentModel.fromMap(maps[i]));
   }
 
@@ -31,6 +33,18 @@ class ParentRepository {
       return ParentModel.fromMap(maps.first);
     }
     return null;
+  }
+
+  Future<ParentModel?> getParentByEmail(String email) async {
+    final db = await _dbHelper.database;
+    if (db == null || email.trim().isEmpty) return null;
+    final rows = await db.query(
+      DatabaseConstants.tableParents,
+      where: 'LOWER(${DatabaseConstants.colParentEmail}) = LOWER(?)',
+      whereArgs: [email.trim()],
+      limit: 1,
+    );
+    return rows.isEmpty ? null : ParentModel.fromMap(rows.first);
   }
 
   Future<int> updateParent(ParentModel parent) async {

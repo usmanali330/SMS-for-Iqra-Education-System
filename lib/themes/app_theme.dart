@@ -18,6 +18,7 @@ class AppTheme {
   static const Color accentRose = AppColors.accentRose;
   static const Color accentGold = AppColors.accentGold;
   static const Color accentViolet = AppColors.accentViolet;
+  static const Color accentPurple = AppColors.accentViolet; // Added for compatibility
   
   /// Neutral colors
   static const Color white = AppColors.white;

@@ -5,10 +5,14 @@ import '../../utils/utils.dart';
 import '../../widgets/widgets.dart';
 import '../../providers/providers.dart';
 import '../../providers/student_provider.dart';
-import '../../models/models.dart';
 
 class TransportRoutesScreen extends StatefulWidget {
-  const TransportRoutesScreen({super.key});
+  final bool fromAdministrator;
+
+  const TransportRoutesScreen({
+    super.key,
+    this.fromAdministrator = false,
+  });
 
   @override
   State<TransportRoutesScreen> createState() => _TransportRoutesScreenState();
@@ -50,7 +54,7 @@ class _TransportRoutesScreenState extends State<TransportRoutesScreen>
     final provider = context.read<TransportProvider>();
     await provider.fetchMaintenanceLogs(int.parse(vehicle.id!));
     
-    if (!mounted) return;
+    if (!mounted || !context.mounted) return;
 
     showDialog(
       context: context,
@@ -275,80 +279,53 @@ class _TransportRoutesScreenState extends State<TransportRoutesScreen>
     }
   }
 
-  Future<void> _updateVehicleStatus(TransportVehicle vehicle, String newStatus) async {
-    try {
-      final updatedVehicle = TransportVehicle(
-        id: vehicle.id,
-        vehicleNumber: vehicle.vehicleNumber,
-        vehicleName: vehicle.vehicleName,
-        vehicleType: vehicle.vehicleType,
-        driverName: vehicle.driverName,
-        driverPhone: vehicle.driverPhone,
-        capacity: vehicle.capacity,
-        route: vehicle.route,
-        status: newStatus,
-        createdAt: vehicle.createdAt,
-      );
-      await context.read<TransportProvider>().updateVehicle(updatedVehicle);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Vehicle status updated to $newStatus')),
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to update status: $e')),
-        );
-      }
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
-    final isMobile = ResponsiveSize.isMobile(context);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const ModuleHeader(
-                title: 'Transport Management',
-                subtitle: 'Manage vehicles, drivers, and routes',
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              TabBar(
-                controller: _tabController,
-                labelColor: AppTheme.primaryBlue,
-                unselectedLabelColor: AppTheme.secondaryGray,
-                indicatorColor: AppTheme.primaryBlue,
-                tabs: const [
-                  Tab(text: 'All Vehicles'),
-                  Tab(text: 'Vehicle Groups'),
-                  Tab(text: 'Add Vehicle'),
-                ],
-              ),
-            ],
+    return Scaffold(
+      appBar: const CustomAppBar(title: 'Transport Management'),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const ModuleHeader(
+                  title: 'Transport',
+                  subtitle: 'Manage vehicles, drivers, and routes',
+                  showBackButton: false,
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                TabBar(
+                  controller: _tabController,
+                  labelColor: AppTheme.primaryBlue,
+                  unselectedLabelColor: AppTheme.secondaryGray,
+                  indicatorColor: AppTheme.primaryBlue,
+                  tabs: const [
+                    Tab(text: 'All Vehicles'),
+                    Tab(text: 'Vehicle Groups'),
+                    Tab(text: 'Add Vehicle'),
+                  ],
+                ),
+              ],
+            ),
           ),
-        ),
-        Expanded(
-          child: TabBarView(
-            controller: _tabController,
-            children: [
-              // Tab 1: All Vehicles
-              _buildVehiclesList(context),
-              // Tab 2: Vehicle Groups with Students
-              _buildVehicleGroups(context),
-              // Tab 3: Add Vehicle Form
-              _buildAddVehicleForm(context),
-            ],
+          Expanded(
+            child: TabBarView(
+              controller: _tabController,
+              children: [
+                // Tab 1: All Vehicles
+                _buildVehiclesList(context),
+                // Tab 2: Vehicle Groups with Students
+                _buildVehicleGroups(context),
+                // Tab 3: Add Vehicle Form
+                _buildAddVehicleForm(context),
+              ],
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -638,7 +615,7 @@ class _TransportRoutesScreenState extends State<TransportRoutesScreen>
                           ),
                         ),
                       );
-                    }).toList(),
+                    }),
                 ],
               ),
             );
@@ -758,7 +735,7 @@ class _TransportRoutesScreenState extends State<TransportRoutesScreen>
       await studentProvider.fetchStudents(refresh: true);
     }
     
-    if (!mounted) return;
+    if (!mounted || !context.mounted) return;
     
     // Get already assigned student IDs for this vehicle
     final assignedStudentIds = transportProvider.assignments
@@ -770,6 +747,9 @@ class _TransportRoutesScreenState extends State<TransportRoutesScreen>
     final availableStudents = studentProvider.students
         .where((s) => s.id != null && !assignedStudentIds.contains(s.id))
         .toList();
+    final availableStudentsById = {
+      for (final student in availableStudents) student.id!: student,
+    };
     
     if (!mounted) return;
     
@@ -788,7 +768,7 @@ class _TransportRoutesScreenState extends State<TransportRoutesScreen>
               children: [
                 Text(
                   'Vehicle: ${vehicle.vehicleName} (${vehicle.vehicleNumber})',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  style: Theme.of(dialogContext).textTheme.bodyMedium?.copyWith(
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -800,20 +780,31 @@ class _TransportRoutesScreenState extends State<TransportRoutesScreen>
                   )
                 else
                   DropdownButtonFormField<int>(
+                    key: ValueKey(
+                      'transport-student-$selectedStudentId-${availableStudentsById.keys.join(",")}',
+                    ),
                     decoration: const InputDecoration(
                       labelText: 'Select Student',
                       border: OutlineInputBorder(),
                       prefixIcon: Icon(Icons.person),
                     ),
                     hint: const Text('Choose a student'),
-                    value: selectedStudentId,
-                    items: availableStudents.map((student) {
+                    initialValue:
+                        availableStudentsById.containsKey(selectedStudentId)
+                        ? selectedStudentId
+                        : null,
+                    isExpanded: true,
+                    items: availableStudentsById.values.map((student) {
                       return DropdownMenuItem<int>(
                         value: student.id!,
-                        child: Text('${student.firstName} ${student.lastName ?? ''}'.trim()),
+                        child: Text(
+                          '${student.firstName} ${student.lastName ?? ''}'
+                              .trim(),
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       );
                     }).toList(),
-                    onChanged: (value) {
+                    onChanged: availableStudentsById.isEmpty ? null : (value) {
                       setDialogState(() {
                         selectedStudentId = value;
                       });
@@ -842,7 +833,7 @@ class _TransportRoutesScreenState extends State<TransportRoutesScreen>
                         );
                         
                         if (mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
+                          ScaffoldMessenger.of(this.context).showSnackBar(
                             const SnackBar(
                               content: Text('Student assigned successfully!'),
                               backgroundColor: Colors.green,
@@ -851,7 +842,7 @@ class _TransportRoutesScreenState extends State<TransportRoutesScreen>
                         }
                       } catch (e) {
                         if (mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
+                          ScaffoldMessenger.of(this.context).showSnackBar(
                             SnackBar(
                               content: Text('Failed to assign student: $e'),
                               backgroundColor: Colors.red,

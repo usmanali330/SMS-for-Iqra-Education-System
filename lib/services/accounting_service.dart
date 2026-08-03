@@ -49,7 +49,8 @@ class AccountingService {
   final PaymentRepository _paymentRepository = PaymentRepository();
   final StudentRepository _studentRepository = StudentRepository();
   final TeacherRepository _teacherRepository = TeacherRepository();
-  final SalaryPayoutRepository _salaryPayoutRepository = SalaryPayoutRepository();
+  final SalaryPayoutRepository _salaryPayoutRepository =
+      SalaryPayoutRepository();
 
   static const _pendingStatuses = ['Pending', 'Unpaid', 'Partial'];
   static const _criticalOverdueDays = 30;
@@ -67,19 +68,31 @@ class AccountingService {
       return PaymentRecordResult(success: false, message: 'Invalid fee record');
     }
     if (amount <= 0) {
-      return PaymentRecordResult(success: false, message: 'Amount must be greater than zero');
+      return PaymentRecordResult(
+        success: false,
+        message: 'Amount must be greater than zero',
+      );
     }
 
-    final date = paymentDate ?? DateTime.now().toIso8601String().split('T').first;
+    final date =
+        paymentDate ?? DateTime.now().toIso8601String().split('T').first;
     final paymentIds = <int>[];
     final updatedFeeIds = <int>[];
 
     try {
       final db = await _dbHelper.database;
-      if (db == null) return PaymentRecordResult(success: false, message: 'Database not available on Web');
+      if (db == null) {
+        return PaymentRecordResult(
+          success: false,
+          message: 'Database not available on Web',
+        );
+      }
 
       await db.transaction((txn) async {
-        final paidSoFar = await _paymentRepository.getPaidAmountForFee(fee.id!, executor: txn);
+        final paidSoFar = await _paymentRepository.getPaidAmountForFee(
+          fee.id!,
+          executor: txn,
+        );
         final balance = fee.amount - paidSoFar;
         if (balance <= 0) {
           throw Exception('This fee is already fully paid');
@@ -112,11 +125,16 @@ class AccountingService {
           final pending = await _getPendingFeesForStudent(txn, fee.studentId);
           for (final nextFee in pending) {
             if (nextFee.id == fee.id || remaining <= 0) continue;
-            final nextPaid = await _paymentRepository.getPaidAmountForFee(nextFee.id!, executor: txn);
+            final nextPaid = await _paymentRepository.getPaidAmountForFee(
+              nextFee.id!,
+              executor: txn,
+            );
             final nextBalance = nextFee.amount - nextPaid;
             if (nextBalance <= 0) continue;
 
-            final nextApplied = remaining > nextBalance ? nextBalance : remaining;
+            final nextApplied = remaining > nextBalance
+                ? nextBalance
+                : remaining;
             final nextPaymentId = await _paymentRepository.insertPayment(
               PaymentModel(
                 feeId: nextFee.id,
@@ -166,7 +184,10 @@ class AccountingService {
 
     final pending = await _feeRepository.getPendingFeesByStudent(student.id!);
     if (pending.isEmpty) {
-      return PaymentRecordResult(success: false, message: 'No pending fees for this student');
+      return PaymentRecordResult(
+        success: false,
+        message: 'No pending fees for this student',
+      );
     }
 
     return recordFeePayment(
@@ -180,7 +201,9 @@ class AccountingService {
     );
   }
 
-  Future<StudentFinancialSummary?> getStudentFinancialSummary(int studentId) async {
+  Future<StudentFinancialSummary?> getStudentFinancialSummary(
+    int studentId,
+  ) async {
     final student = await _studentRepository.getStudentById(studentId);
     if (student == null) return null;
 
@@ -194,7 +217,8 @@ class AccountingService {
     double previousDuesGross = 0;
 
     final now = DateTime.now();
-    final currentMonthKey = '${now.year}-${now.month.toString().padLeft(2, '0')}';
+    final currentMonthKey =
+        '${now.year}-${now.month.toString().padLeft(2, '0')}';
 
     for (final fee in fees) {
       final paid = await _paymentRepository.getPaidAmountForFee(fee.id ?? 0);
@@ -204,14 +228,16 @@ class AccountingService {
         final balance = fee.amount - paid;
         if (balance > 0) {
           totalDue += balance;
-          pendingLines.add(PendingFeeLine(
-            feeId: fee.id!,
-            feeType: fee.feeType,
-            amount: fee.amount,
-            paidAmount: paid,
-            balance: balance,
-            dueDate: fee.dueDate,
-          ));
+          pendingLines.add(
+            PendingFeeLine(
+              feeId: fee.id!,
+              feeType: fee.feeType,
+              amount: fee.amount,
+              paidAmount: paid,
+              balance: balance,
+              dueDate: fee.dueDate,
+            ),
+          );
 
           final dueMonth = fee.dueDate?.substring(0, 7);
           if (dueMonth == currentMonthKey) {
@@ -248,24 +274,30 @@ class AccountingService {
       final student = await _studentRepository.getStudentById(studentId);
       if (student == null) continue;
 
-      summaries.add(StudentDueSummary(
-        studentId: studentId,
-        studentName: _studentFullName(student),
-        fatherName: student.fatherName,
-        totalDue: (row['total_due'] as num?)?.toDouble() ?? 0,
-        overdueFeeCount: (row['overdue_count'] as num?)?.toInt() ?? 0,
-        oldestDueDate: row['oldest_due_date'] as String?,
-      ));
+      summaries.add(
+        StudentDueSummary(
+          studentId: studentId,
+          studentName: _studentFullName(student),
+          fatherName: student.fatherName,
+          totalDue: (row['total_due'] as num?)?.toDouble() ?? 0,
+          overdueFeeCount: (row['overdue_count'] as num?)?.toInt() ?? 0,
+          oldestDueDate: row['oldest_due_date'] as String?,
+        ),
+      );
     }
     return summaries;
   }
 
-  Future<List<StudentDueSummary>> getCriticallyOverdueStudents({int? overdueDays}) async {
+  Future<List<StudentDueSummary>> getCriticallyOverdueStudents({
+    int? overdueDays,
+  }) async {
     final days = overdueDays ?? _criticalOverdueDays;
     final cutoff = DateTime.now().subtract(Duration(days: days));
     final cutoffStr = cutoff.toIso8601String().split('T').first;
 
-    final rows = await _feeRepository.getCriticallyOverdueStudents(cutoffDate: cutoffStr);
+    final rows = await _feeRepository.getCriticallyOverdueStudents(
+      cutoffDate: cutoffStr,
+    );
     final summaries = <StudentDueSummary>[];
 
     for (final row in rows) {
@@ -273,14 +305,16 @@ class AccountingService {
       final student = await _studentRepository.getStudentById(studentId);
       if (student == null) continue;
 
-      summaries.add(StudentDueSummary(
-        studentId: studentId,
-        studentName: _studentFullName(student),
-        fatherName: student.fatherName,
-        totalDue: (row['total_due'] as num?)?.toDouble() ?? 0,
-        overdueFeeCount: (row['overdue_count'] as num?)?.toInt() ?? 0,
-        oldestDueDate: row['oldest_due_date'] as String?,
-      ));
+      summaries.add(
+        StudentDueSummary(
+          studentId: studentId,
+          studentName: _studentFullName(student),
+          fatherName: student.fatherName,
+          totalDue: (row['total_due'] as num?)?.toDouble() ?? 0,
+          overdueFeeCount: (row['overdue_count'] as num?)?.toInt() ?? 0,
+          oldestDueDate: row['oldest_due_date'] as String?,
+        ),
+      );
     }
     return summaries;
   }
@@ -290,26 +324,32 @@ class AccountingService {
     required String subject,
     required String content,
     required double overdueAmount,
+    DateTime? generatedDate,
   }) async {
     final db = await _dbHelper.database;
     if (db == null) return 0;
-    return db!.insert(DatabaseConstants.tableWarningLetters, {
+    return db.insert(DatabaseConstants.tableWarningLetters, {
       DatabaseConstants.colWarningStudentId: studentId,
       DatabaseConstants.colWarningSubject: subject,
       DatabaseConstants.colWarningContent: content,
       DatabaseConstants.colWarningOverdueAmount: overdueAmount,
-      DatabaseConstants.colWarningGeneratedDate: DateTime.now().toIso8601String().split('T').first,
+      DatabaseConstants.colWarningGeneratedDate:
+          (generatedDate ?? DateTime.now()).toIso8601String().split('T').first,
     });
   }
 
   Future<SalaryDashboardStats> getSalaryDashboardStats() async {
-    final teachers = await _teacherRepository.getTeachersPage(status: 1, limit: 1000);
+    final teachers = await _teacherRepository.getTeachersPage(
+      status: 1,
+      limit: 1000,
+    );
     final salaries = teachers.where((t) => (t.salary ?? 0) > 0).toList();
     final totalPaid = await _salaryPayoutRepository.getTotalPaidAmount();
     final pending = await _salaryPayoutRepository.getPendingSalaryTotal();
     final avg = salaries.isEmpty
         ? 0.0
-        : salaries.map((t) => t.salary ?? 0).reduce((a, b) => a + b) / salaries.length;
+        : salaries.map((t) => t.salary ?? 0).reduce((a, b) => a + b) /
+              salaries.length;
 
     return SalaryDashboardStats(
       totalPaid: totalPaid,
@@ -332,12 +372,21 @@ class AccountingService {
     String? paymentDate,
   }) async {
     if (teacher.id == null) {
-      return PaymentRecordResult(success: false, message: 'Invalid teacher record');
+      return PaymentRecordResult(
+        success: false,
+        message: 'Invalid teacher record',
+      );
     }
 
-    final exists = await _salaryPayoutRepository.hasPayoutForMonth(teacher.id!, month);
+    final exists = await _salaryPayoutRepository.hasPayoutForMonth(
+      teacher.id!,
+      month,
+    );
     if (exists) {
-      return PaymentRecordResult(success: false, message: 'Salary already recorded for $month');
+      return PaymentRecordResult(
+        success: false,
+        message: 'Salary already recorded for $month',
+      );
     }
 
     try {
@@ -346,7 +395,8 @@ class AccountingService {
           teacherId: teacher.id!,
           amount: amount,
           month: month,
-          paymentDate: paymentDate ?? DateTime.now().toIso8601String().split('T').first,
+          paymentDate:
+              paymentDate ?? DateTime.now().toIso8601String().split('T').first,
           status: 'Paid',
           paymentMethod: paymentMethod,
           reference: reference,
@@ -354,7 +404,10 @@ class AccountingService {
           createdAt: DateTime.now().toIso8601String(),
         ),
       );
-      return PaymentRecordResult(success: true, message: 'Salary payout recorded');
+      return PaymentRecordResult(
+        success: true,
+        message: 'Salary payout recorded',
+      );
     } catch (e) {
       return PaymentRecordResult(success: false, message: e.toString());
     }
@@ -363,10 +416,13 @@ class AccountingService {
   Future<void> syncStudentFeeStatusForId(int studentId) async {
     final db = await _dbHelper.database;
     if (db == null) return;
-    await db!.transaction((txn) => _syncStudentFeeStatus(txn, studentId));
+    await db.transaction((txn) => _syncStudentFeeStatus(txn, studentId));
   }
 
-  Future<List<FeeModel>> _getPendingFeesForStudent(Transaction txn, int studentId) async {
+  Future<List<FeeModel>> _getPendingFeesForStudent(
+    Transaction txn,
+    int studentId,
+  ) async {
     final maps = await txn.query(
       DatabaseConstants.tableFees,
       where:
@@ -382,7 +438,10 @@ class AccountingService {
     FeeModel fee, {
     String? paymentDate,
   }) async {
-    final paid = await _paymentRepository.getPaidAmountForFee(fee.id!, executor: txn);
+    final paid = await _paymentRepository.getPaidAmountForFee(
+      fee.id!,
+      executor: txn,
+    );
     String status;
     String? date = paymentDate;
 
@@ -399,7 +458,9 @@ class AccountingService {
       DatabaseConstants.tableFees,
       {
         DatabaseConstants.colFeePaymentStatus: status,
-        DatabaseConstants.colFeePaymentDate: status == 'Paid' ? date : fee.paymentDate,
+        DatabaseConstants.colFeePaymentDate: status == 'Paid'
+            ? date
+            : fee.paymentDate,
       },
       where: '${DatabaseConstants.colId} = ?',
       whereArgs: [fee.id],
@@ -429,7 +490,10 @@ class AccountingService {
 
     for (final map in maps) {
       final fee = FeeModel.fromMap(map);
-      final paid = await _paymentRepository.getPaidAmountForFee(fee.id!, executor: txn);
+      final paid = await _paymentRepository.getPaidAmountForFee(
+        fee.id!,
+        executor: txn,
+      );
       if (paid >= fee.amount) {
         anyPaid = true;
       } else {

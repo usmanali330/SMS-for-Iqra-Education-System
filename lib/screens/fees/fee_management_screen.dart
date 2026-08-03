@@ -60,10 +60,16 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
         title: const Text('Delete Fee'),
         content: const Text('Delete this fee record?'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete', style: TextStyle(color: AppTheme.errorRed)),
+            child: const Text(
+              'Delete',
+              style: TextStyle(color: AppTheme.errorRed),
+            ),
           ),
         ],
       ),
@@ -73,7 +79,11 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
     final success = await provider.deleteFee(fee.id!);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(success ? 'Fee deleted' : provider.errorMessage ?? 'Failed')),
+      SnackBar(
+        content: Text(
+          success ? 'Fee deleted' : provider.errorMessage ?? 'Failed',
+        ),
+      ),
     );
   }
 
@@ -87,7 +97,10 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
           '${context.read<SchoolFeeProvider>().studentName(fee.studentId)}?',
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Confirm'),
@@ -101,7 +114,11 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
     final success = await provider.recordPayment(fee);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(success ? 'Payment recorded' : provider.errorMessage ?? 'Failed')),
+      SnackBar(
+        content: Text(
+          success ? 'Payment recorded' : provider.errorMessage ?? 'Failed',
+        ),
+      ),
     );
   }
 
@@ -110,80 +127,119 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
     final provider = context.watch<SchoolFeeProvider>();
     final fees = provider.fees;
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ModuleHeader(
-            title: 'Fees',
-            subtitle: '${provider.loadedFees} of ${provider.totalFees} fee records',
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.lg),
-              child: Wrap(
-                spacing: AppSpacing.md,
-                runSpacing: AppSpacing.md,
-                children: [
-                  SizedBox(
-                    width: ResponsiveSize.isMobile(context) ? double.infinity : 280,
-                    child: CustomTextField(
-                      controller: _searchController,
-                      hint: 'Search student or fee type...',
-                      prefixIcon: Icons.search,
+    return Scaffold(
+      appBar: const CustomAppBar(title: 'Fee Management'),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const ModuleHeader(
+              title: 'Fees',
+              subtitle: 'Fee records management',
+              showBackButton: false,
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.lg),
+                child: Wrap(
+                  spacing: AppSpacing.md,
+                  runSpacing: AppSpacing.md,
+                  children: [
+                    SizedBox(
+                      width: ResponsiveSize.isMobile(context)
+                          ? double.infinity
+                          : 280,
+                      child: CustomTextField(
+                        controller: _searchController,
+                        hint: 'Search student or fee type...',
+                        prefixIcon: Icons.search,
+                      ),
                     ),
-                  ),
-                  SizedBox(
-                    width: ResponsiveSize.isMobile(context) ? double.infinity : 160,
-                    child: CustomDropdown<String?>(
-                      label: 'Status',
-                      value: _statusFilter,
-                      items: const [null, 'Paid', 'Pending', 'Unpaid'],
-                      itemLabelBuilder: (v) => v ?? 'All',
-                      onChanged: (v) {
-                        setState(() => _statusFilter = v);
-                        _fetchFees();
-                      },
+                    SizedBox(
+                      width: ResponsiveSize.isMobile(context)
+                          ? double.infinity
+                          : 160,
+                      child: CustomDropdown<String?>(
+                        label: 'Status',
+                        value: _statusFilter,
+                        items: const [null, 'Paid', 'Pending', 'Unpaid'],
+                        itemLabelBuilder: (v) => v ?? 'All',
+                        onChanged: (v) {
+                          setState(() => _statusFilter = v);
+                          _fetchFees();
+                        },
+                      ),
                     ),
-                  ),
-                  PrimaryButton(
-                    label: 'Assign Fee',
-                    icon: Icons.add,
-                    onPressed: () => context.go('/fees/add'),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: _fetchFees,
-                    icon: const Icon(Icons.refresh),
-                    label: const Text('Refresh'),
-                  ),
-                ],
+                    PrimaryButton(
+                      label: 'Assign Fee',
+                      icon: Icons.add,
+                      onPressed: () => context.go('/fees/add'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: _fetchFees,
+                      icon: const Icon(Icons.refresh),
+                      label: const Text('Refresh'),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          if (provider.isLoading)
-            const Center(child: Padding(padding: EdgeInsets.all(32), child: CircularProgressIndicator()))
-          else ...[
-            _table(provider, fees),
-            PaginationFooter(
-              loadedCount: provider.loadedFees,
-              totalCount: provider.totalFees,
-              hasMore: provider.hasMore,
-              isLoadingMore: provider.isLoadingMore,
-              onLoadMore: provider.loadMoreFees,
-              onRefresh: _fetchFees,
-            ),
+            const SizedBox(height: AppSpacing.lg),
+            if (provider.isLoading)
+              const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(32),
+                  child: CircularProgressIndicator(),
+                ),
+              )
+            else ...[
+              _table(provider, fees),
+              PaginationFooter(
+                loadedCount: provider.loadedFees,
+                totalCount: provider.totalFees,
+                hasMore: provider.hasMore,
+                isLoadingMore: provider.isLoadingMore,
+                onLoadMore: provider.loadMoreFees,
+                onRefresh: _fetchFees,
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
 
   Widget _table(SchoolFeeProvider provider, List<FeeModel> fees) {
-    final columns = ['Student', 'Type', 'Amount', 'Due', 'Status'];
-    final widths = [180.0, 160.0, 100.0, 110.0, 100.0];
+    final columns = [
+      'Student',
+      'Student ID',
+      'Admission',
+      'Roll',
+      'Class/Section',
+      'Parent',
+      'Contact',
+      'Type',
+      'Amount',
+      'Due',
+      'Payment Date',
+      'Status',
+    ];
+    final widths = [
+      180.0,
+      120.0,
+      130.0,
+      90.0,
+      140.0,
+      170.0,
+      140.0,
+      150.0,
+      100.0,
+      120.0,
+      120.0,
+      110.0,
+    ];
 
     return Container(
       decoration: BoxDecoration(
@@ -195,9 +251,17 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
         scrollDirection: Axis.horizontal,
         child: Column(
           children: [
-            DataTableHeader(columns: columns, columnWidths: widths, showActions: true),
+            DataTableHeader(
+              columns: columns,
+              columnWidths: widths,
+              showActions: true,
+            ),
             if (fees.isEmpty)
-              const EmptyState(icon: Icons.payments, title: 'No fees', message: 'Assign a fee to get started')
+              const EmptyState(
+                icon: Icons.payments,
+                title: 'No fees',
+                message: 'Assign a fee to get started',
+              )
             else
               ...List.generate(fees.length, (i) {
                 final f = fees[i];
@@ -205,16 +269,25 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
                   isEven: i.isOdd,
                   values: [
                     provider.studentName(f.studentId),
+                    provider.studentIdentifier(f.studentId),
+                    provider.admissionNumber(f.studentId),
+                    provider.rollNumber(f.studentId),
+                    provider.classSectionLabel(f.studentId),
+                    provider.parentName(f.studentId),
+                    provider.parentContact(f.studentId),
                     f.feeType ?? '-',
                     '${f.amount}',
                     f.dueDate ?? '-',
+                    f.paymentDate ?? 'Not Available',
                     f.paymentStatus ?? '-',
                   ],
                   columnWidths: widths,
                   showActions: true,
                   onEdit: () => context.go('/fees/edit/${f.id}'),
                   onDelete: () => _delete(f),
-                  onMarkPaid: f.paymentStatus != 'Paid' ? () => _confirmMarkPaid(f) : null,
+                  onMarkPaid: f.paymentStatus != 'Paid'
+                      ? () => _confirmMarkPaid(f)
+                      : null,
                 );
               }),
           ],

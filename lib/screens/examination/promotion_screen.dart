@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../models/promotion_model.dart';
-import '../../models/student_model.dart';
 import '../../models/class_model.dart';
 import '../../providers/class_provider.dart';
 import '../../providers/student_provider.dart';
@@ -37,6 +36,7 @@ class _PromotionScreenState extends State<PromotionScreen> {
     final promotionProvider = context.watch<PromotionProvider>();
 
     return Scaffold(
+      appBar: const CustomAppBar(title: 'Student Promotion'),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(AppSpacing.lg),
         child: Column(
@@ -45,7 +45,7 @@ class _PromotionScreenState extends State<PromotionScreen> {
             const ModuleHeader(
               title: 'Student Promotion',
               subtitle: 'Promote students to next academic level',
-              showBackButton: true,
+              showBackButton: false,
             ),
             const SizedBox(height: AppSpacing.xl),
             _buildSelectionCriteria(classProvider),
@@ -300,8 +300,8 @@ class _PromotionScreenState extends State<PromotionScreen> {
       final student = studentProvider.students.firstWhere((s) => s.id == studentId);
       final promotion = PromotionModel(
         studentId: studentId,
-        oldClass: '${_fromClassId}', // Using ID as string for now to match model if needed, or better use name
-        newClass: '${_toClassId}',
+        oldClass: '$_fromClassId',
+        newClass: '$_toClassId',
         promotedDate: DateTime.now().toString(),
         promotedBy: 'Admin', // Placeholder
       );

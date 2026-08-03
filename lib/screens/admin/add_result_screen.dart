@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import '../../utils/utils.dart';
 import '../../widgets/widgets.dart';
 import '../../themes/app_theme.dart';
@@ -41,9 +42,11 @@ class _AddResultScreenState extends State<AddResultScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const ModuleHeader(
+              ModuleHeader(
                 title: 'Add Student Result',
                 subtitle: 'Enter examination marks for individual students.',
+                showBackButton: true,
+                onBackTap: () => context.go('/administrator'),
               ),
               const SizedBox(height: AppSpacing.xl),
               Center(
@@ -194,7 +197,7 @@ class _AddResultScreenState extends State<AddResultScreen> {
       children: [
         if (!isMobile) ...[
           OutlinedButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => context.go('/administrator'),
             style: OutlinedButton.styleFrom(
               padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
             ),
@@ -209,7 +212,7 @@ class _AddResultScreenState extends State<AddResultScreen> {
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(content: Text('Result saved successfully!')),
               );
-              Navigator.pop(context);
+              context.go('/administrator');
             }
           },
           width: isMobile ? double.infinity : 200,

@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
-import '../../themes/app_theme.dart';
 import '../../utils/utils.dart';
 import '../../widgets/widgets.dart';
 import '../../providers/providers.dart';
-import '../../models/models.dart';
 
 class ReminderScreen extends StatefulWidget {
   const ReminderScreen({super.key});
@@ -20,6 +18,7 @@ class _ReminderScreenState extends State<ReminderScreen> {
   final _messageController = TextEditingController();
   String _selectedTarget = 'All';
   DateTime? _selectedDateTime;
+  Reminder? _editingReminder;
   bool _isLoading = false;
 
   @override
@@ -33,15 +32,14 @@ class _ReminderScreenState extends State<ReminderScreen> {
   Future<void> _loadReminders() async {
     if (!mounted) return;
     try {
-      final user = context.read<UserProvider>().currentUser;
-      final userId = user?.id;
-      await context.read<ReminderProvider>().loadReminders(userId: userId);
+      // Load the shared reminder stream; filter it by role/recipient in the UI.
+      await context.read<ReminderProvider>().loadReminders();
     } catch (e) {
       debugPrint('Error loading reminders: $e');
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to load reminders: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Failed to load reminders: $e')));
       }
     }
   }
@@ -83,12 +81,10 @@ class _ReminderScreenState extends State<ReminderScreen> {
 
   Future<void> _saveReminder() async {
     if (!_formKey.currentState!.validate()) return;
-    
+
     if (_selectedDateTime == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please select a reminder date and time'),
-        ),
+        const SnackBar(content: Text('Please select a reminder date and time')),
       );
       return;
     }
@@ -97,22 +93,29 @@ class _ReminderScreenState extends State<ReminderScreen> {
 
     try {
       final user = context.read<UserProvider>().currentUser;
-      
+
       final reminder = Reminder(
-        id: DateTime.now().millisecondsSinceEpoch.toString(),
+        id:
+            _editingReminder?.id ??
+            DateTime.now().millisecondsSinceEpoch.toString(),
         title: _titleController.text.trim(),
         description: _messageController.text.trim(),
         reminderDate: _selectedDateTime!.toIso8601String().split('T')[0],
-        reminderTime: '${_selectedDateTime!.hour.toString().padLeft(2, '0')}:${_selectedDateTime!.minute.toString().padLeft(2, '0')}',
+        reminderTime:
+            '${_selectedDateTime!.hour.toString().padLeft(2, '0')}:${_selectedDateTime!.minute.toString().padLeft(2, '0')}',
         reminderType: _selectedTarget,
-        priority: 'Medium',
-        assignedUser: user?.name ?? 'Admin',
-        isCompleted: false,
-        createdAt: DateTime.now(),
+        priority: _editingReminder?.priority ?? 'Medium',
+        assignedUser: _editingReminder?.assignedUser ?? user?.name ?? 'Admin',
+        isCompleted: _editingReminder?.isCompleted ?? false,
+        createdAt: _editingReminder?.createdAt ?? DateTime.now(),
       );
 
-      await context.read<ReminderProvider>().addReminder(reminder);
-      
+      if (_editingReminder == null) {
+        await context.read<ReminderProvider>().addReminder(reminder);
+      } else {
+        await context.read<ReminderProvider>().updateReminder(reminder);
+      }
+
       if (!mounted) return;
 
       // Reset form
@@ -120,18 +123,19 @@ class _ReminderScreenState extends State<ReminderScreen> {
       _messageController.clear();
       _selectedTarget = 'All';
       _selectedDateTime = null;
+      _editingReminder = null;
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Reminder saved successfully!')),
       );
-      
+
       // Reload reminders
       await _loadReminders();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to save reminder: $e')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Failed to save reminder: $e')));
     } finally {
       if (mounted) {
         setState(() => _isLoading = false);
@@ -141,7 +145,6 @@ class _ReminderScreenState extends State<ReminderScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isMobile = ResponsiveSize.isMobile(context);
     final user = context.watch<UserProvider>().currentUser;
     final isAdmin = user?.role == 'Admin';
 
@@ -211,7 +214,9 @@ class _ReminderScreenState extends State<ReminderScreen> {
                       ),
                       const SizedBox(height: AppSpacing.xl),
                       PrimaryButton(
-                        label: 'Add Reminder',
+                        label: _editingReminder == null
+                            ? 'Add Reminder'
+                            : 'Update Reminder',
                         onPressed: _saveReminder,
                         isLoading: _isLoading,
                       ),
@@ -229,10 +234,10 @@ class _ReminderScreenState extends State<ReminderScreen> {
                   ? provider.reminders
                   : provider.reminders.where((r) {
                       // Fixed: Check reminderType (used when saving) instead of assignedUser
-                      return r.reminderType == 'All' || 
-                             r.reminderType == user?.role ||
-                             r.assignedUser == 'All' ||
-                             r.assignedUser == user?.name;
+                      return r.reminderType == 'All' ||
+                          r.reminderType == user?.role ||
+                          r.assignedUser == 'All' ||
+                          r.assignedUser == user?.name;
                     }).toList();
 
               if (visibleReminders.isEmpty) {
@@ -287,6 +292,44 @@ class _ReminderScreenState extends State<ReminderScreen> {
                                   ),
                                 ),
                               ),
+                              PopupMenuButton<String>(
+                                tooltip: 'Reminder actions',
+                                onSelected: (action) async {
+                                  final provider = context
+                                      .read<ReminderProvider>();
+                                  if (action == 'edit') {
+                                    _startEditing(reminder);
+                                  } else if (action == 'complete') {
+                                    await provider.markAsCompleted(reminder.id);
+                                  } else if (action == 'snooze') {
+                                    await provider.snoozeReminder(reminder.id);
+                                  } else if (action == 'delete') {
+                                    await provider.deleteReminder(reminder.id);
+                                  }
+                                },
+                                itemBuilder: (context) => [
+                                  if (isAdmin)
+                                    const PopupMenuItem(
+                                      value: 'edit',
+                                      child: Text('Edit'),
+                                    ),
+                                  if (!reminder.isCompleted)
+                                    const PopupMenuItem(
+                                      value: 'complete',
+                                      child: Text('Mark complete'),
+                                    ),
+                                  if (!reminder.isCompleted)
+                                    const PopupMenuItem(
+                                      value: 'snooze',
+                                      child: Text('Snooze one day'),
+                                    ),
+                                  if (isAdmin)
+                                    const PopupMenuItem(
+                                      value: 'delete',
+                                      child: Text('Delete'),
+                                    ),
+                                ],
+                              ),
                             ],
                           ),
                           const SizedBox(height: 8),
@@ -335,10 +378,7 @@ class _ReminderScreenState extends State<ReminderScreen> {
         RichText(
           text: TextSpan(
             children: [
-              TextSpan(
-                text: 'Remind At',
-                style: theme.textTheme.labelLarge,
-              ),
+              TextSpan(text: 'Remind At', style: theme.textTheme.labelLarge),
               TextSpan(
                 text: ' *',
                 style: theme.textTheme.labelLarge?.copyWith(
@@ -355,12 +395,11 @@ class _ReminderScreenState extends State<ReminderScreen> {
             height: 48,
             padding: const EdgeInsets.symmetric(horizontal: 16),
             decoration: BoxDecoration(
-              color: theme.inputDecorationTheme.fillColor ??
+              color:
+                  theme.inputDecorationTheme.fillColor ??
                   theme.colorScheme.surfaceContainerHighest,
               borderRadius: BorderRadius.circular(AppRadius.md),
-              border: Border.all(
-                color: theme.dividerColor,
-              ),
+              border: Border.all(color: theme.dividerColor),
             ),
             child: Row(
               children: [
@@ -384,5 +423,25 @@ class _ReminderScreenState extends State<ReminderScreen> {
         ),
       ],
     );
+  }
+
+  void _startEditing(Reminder reminder) {
+    final date = DateTime.tryParse(reminder.reminderDate);
+    final timeParts = reminder.reminderTime.split(':');
+    setState(() {
+      _editingReminder = reminder;
+      _titleController.text = reminder.title;
+      _messageController.text = reminder.description;
+      _selectedTarget = reminder.reminderType;
+      if (date != null) {
+        _selectedDateTime = DateTime(
+          date.year,
+          date.month,
+          date.day,
+          timeParts.isNotEmpty ? int.tryParse(timeParts[0]) ?? 0 : 0,
+          timeParts.length > 1 ? int.tryParse(timeParts[1]) ?? 0 : 0,
+        );
+      }
+    });
   }
 }

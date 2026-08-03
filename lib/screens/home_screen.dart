@@ -21,7 +21,9 @@ class _HomeScreenState extends State<HomeScreen> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   final LayerLink _profileMenuLink = LayerLink();
 
-  List<({String title, IconData icon, String route})> _getFilteredNavItems(String? role) {
+  List<({String title, IconData icon, String route})> _getFilteredNavItems(
+    String? role,
+  ) {
     final List<({String title, IconData icon, String route})> allItems = [
       (title: 'Dashboard', icon: Icons.home_rounded, route: '/'),
       (
@@ -29,32 +31,20 @@ class _HomeScreenState extends State<HomeScreen> {
         icon: Icons.admin_panel_settings_rounded,
         route: '/administrator',
       ),
-      (
-        title: 'Students',
-        icon: Icons.school_rounded,
-        route: '/students',
-      ),
-      (
-        title: 'Teachers',
-        icon: Icons.person_rounded,
-        route: '/teachers',
-      ),
-      (
-        title: 'Classes',
-        icon: Icons.class_rounded,
-        route: '/classes',
-      ),
-      (
-        title: 'Fees',
-        icon: Icons.payments_rounded,
-        route: '/fees',
-      ),
+      (title: 'Students', icon: Icons.school_rounded, route: '/students'),
+      (title: 'Teachers', icon: Icons.person_rounded, route: '/teachers'),
+      (title: 'Classes', icon: Icons.class_rounded, route: '/classes'),
+      (title: 'Fees', icon: Icons.payments_rounded, route: '/fees'),
       (
         title: 'Accounting',
         icon: Icons.account_balance_wallet_rounded,
         route: '/accounting',
       ),
-      (title: 'Attendance', icon: Icons.how_to_reg_rounded, route: '/attendance'),
+      (
+        title: 'Attendance',
+        icon: Icons.how_to_reg_rounded,
+        route: '/attendance',
+      ),
       (
         title: 'Examination',
         icon: Icons.assignment_rounded,
@@ -97,26 +87,86 @@ class _HomeScreenState extends State<HomeScreen> {
     // Student Portal - View only access
     if (role == 'Student') {
       return [
-        (title: 'Dashboard', icon: Icons.home_rounded, route: '/student-dashboard'),
-        (title: 'Timetable', icon: Icons.calendar_today_rounded, route: '/student-timetable'),
+        (
+          title: 'Dashboard',
+          icon: Icons.home_rounded,
+          route: '/student-dashboard',
+        ),
+        (
+          title: 'Timetable',
+          icon: Icons.calendar_today_rounded,
+          route: '/student-timetable',
+        ),
         (title: 'Grades', icon: Icons.grade_rounded, route: '/student-grades'),
-        (title: 'Attendance', icon: Icons.how_to_reg_rounded, route: '/student-attendance'),
-        (title: 'Notices', icon: Icons.notifications_rounded, route: '/student-notices'),
-        (title: 'Profile', icon: Icons.person_rounded, route: '/student-profile'),
+        (
+          title: 'Attendance',
+          icon: Icons.how_to_reg_rounded,
+          route: '/student-attendance',
+        ),
+        (
+          title: 'Notifications',
+          icon: Icons.notifications_active_rounded,
+          route: '/notification',
+        ),
+        (title: 'Reminders', icon: Icons.schedule_rounded, route: '/reminder'),
+        (
+          title: 'Notices',
+          icon: Icons.notifications_rounded,
+          route: '/student-notices',
+        ),
+        (
+          title: 'Profile',
+          icon: Icons.person_rounded,
+          route: '/student-profile',
+        ),
       ];
     }
 
     // Parent Portal - Child monitoring access
     if (role == 'Parent') {
       return [
-        (title: 'Dashboard', icon: Icons.home_rounded, route: '/parent-dashboard'),
-        (title: 'Attendance', icon: Icons.how_to_reg_rounded, route: '/parent-attendance'),
+        (
+          title: 'Dashboard',
+          icon: Icons.home_rounded,
+          route: '/parent-dashboard',
+        ),
+        (
+          title: 'Attendance',
+          icon: Icons.how_to_reg_rounded,
+          route: '/parent-attendance',
+        ),
         (title: 'Grades', icon: Icons.grade_rounded, route: '/parent-grades'),
-        (title: 'Fees', icon: Icons.account_balance_wallet_rounded, route: '/parent-fees'),
-        (title: 'Report Cards', icon: Icons.assignment_rounded, route: '/parent-reports'),
-        (title: 'Notices', icon: Icons.notifications_rounded, route: '/parent-notices'),
-        (title: 'Timetable', icon: Icons.calendar_today_rounded, route: '/parent-timetable'),
-        (title: 'Profile', icon: Icons.person_rounded, route: '/parent-profile'),
+        (
+          title: 'Fees',
+          icon: Icons.account_balance_wallet_rounded,
+          route: '/parent-fees',
+        ),
+        (
+          title: 'Report Cards',
+          icon: Icons.assignment_rounded,
+          route: '/parent-reports',
+        ),
+        (
+          title: 'Notifications',
+          icon: Icons.notifications_active_rounded,
+          route: '/notification',
+        ),
+        (title: 'Reminders', icon: Icons.schedule_rounded, route: '/reminder'),
+        (
+          title: 'Notices',
+          icon: Icons.notifications_rounded,
+          route: '/parent-notices',
+        ),
+        (
+          title: 'Timetable',
+          icon: Icons.calendar_today_rounded,
+          route: '/parent-timetable',
+        ),
+        (
+          title: 'Profile',
+          icon: Icons.person_rounded,
+          route: '/parent-profile',
+        ),
       ];
     }
 
@@ -124,11 +174,12 @@ class _HomeScreenState extends State<HomeScreen> {
     return allItems;
   }
 
-  int _getSelectedIndex(BuildContext context, List<({String title, IconData icon, String route})> items) {
+  int _getSelectedIndex(
+    BuildContext context,
+    List<({String title, IconData icon, String route})> items,
+  ) {
     final String location = GoRouterState.of(context).uri.path;
-    final exactIndex = items.indexWhere(
-      (item) => item.route == location,
-    );
+    final exactIndex = items.indexWhere((item) => item.route == location);
     if (exactIndex != -1) return exactIndex;
     return items.indexWhere(
       (item) => item.route != '/' && location.startsWith(item.route),
@@ -155,7 +206,9 @@ class _HomeScreenState extends State<HomeScreen> {
       key: _scaffoldKey,
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       drawer: isMobile
-          ? Drawer(child: _buildSidebar(context, navItems, selectedIndex, false))
+          ? Drawer(
+              child: _buildSidebar(context, navItems, selectedIndex, false),
+            )
           : null,
       body: SafeArea(
         child: Row(
@@ -175,7 +228,9 @@ class _HomeScreenState extends State<HomeScreen> {
                             gradient: LinearGradient(
                               colors: [
                                 Theme.of(context).scaffoldBackgroundColor,
-                                AppTheme.primaryBlueLight.withValues(alpha: 0.45),
+                                AppTheme.primaryBlueLight.withValues(
+                                  alpha: 0.45,
+                                ),
                               ],
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
@@ -345,7 +400,9 @@ class _HomeScreenState extends State<HomeScreen> {
       padding: EdgeInsets.symmetric(horizontal: isCollapsed ? 0 : 24),
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: theme.dividerColor, width: 0.5)),
+        border: Border(
+          bottom: BorderSide(color: theme.dividerColor, width: 0.5),
+        ),
       ),
       child: isCollapsed
           ? _buildLogoMark(logoBytes, size: 42, iconSize: 24)
@@ -365,7 +422,9 @@ class _HomeScreenState extends State<HomeScreen> {
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w900,
-                          color: isDark ? theme.colorScheme.primary : AppTheme.primaryBlueDark,
+                          color: isDark
+                              ? theme.colorScheme.primary
+                              : AppTheme.primaryBlueDark,
                         ),
                       ),
                       Text(
@@ -432,10 +491,9 @@ class _HomeScreenState extends State<HomeScreen> {
     final String location = GoRouterState.of(context).uri.path;
     final foregroundColor = theme.colorScheme.onSurface;
     final mutedColor = foregroundColor.withValues(alpha: 0.64);
+    final schoolName = context.watch<SchoolSettingsProvider>().schoolName;
 
-    final bool isSubRoute = !navItems.any(
-      (item) => item.route == location,
-    );
+    final bool isSubRoute = !navItems.any((item) => item.route == location);
 
     return Container(
       height: 80,
@@ -500,7 +558,9 @@ class _HomeScreenState extends State<HomeScreen> {
           const SizedBox(width: 16),
           if (!isMobile)
             Text(
-              isSubRoute ? 'Back' : 'Dashboard',
+              schoolName,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: Theme.of(
                 context,
               ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
@@ -570,15 +630,16 @@ class _HomeScreenState extends State<HomeScreen> {
               decoration: BoxDecoration(
                 color: AppTheme.danger,
                 shape: unreadCount < 10 ? BoxShape.circle : BoxShape.rectangle,
-                borderRadius: unreadCount >= 10 ? BorderRadius.circular(8) : null,
+                borderRadius: unreadCount >= 10
+                    ? BorderRadius.circular(8)
+                    : null,
                 border: Border.all(
                   color: theme.colorScheme.surface,
                   width: 1.5,
                 ),
               ),
               child: Text(
-                unreadCount > 99 ? '99+'
-                    : unreadCount.toString(),
+                unreadCount > 99 ? '99+' : unreadCount.toString(),
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: Colors.white,
@@ -653,19 +714,32 @@ class _HomeScreenState extends State<HomeScreen> {
             ListTile(
               dense: true,
               leading: const Icon(Icons.settings_rounded, size: 22),
-              title: const Text('Settings', style: TextStyle(fontWeight: FontWeight.w600)),
+              title: const Text(
+                'Settings',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
               onTap: () {
                 setState(() => _showProfileMenu = false);
                 context.go('/settings');
               },
             ),
-            Divider(height: 1, color: theme.dividerColor.withValues(alpha: 0.5)),
+            Divider(
+              height: 1,
+              color: theme.dividerColor.withValues(alpha: 0.5),
+            ),
             ListTile(
               dense: true,
-              leading: const Icon(Icons.logout_rounded, color: AppTheme.danger, size: 22),
+              leading: const Icon(
+                Icons.logout_rounded,
+                color: AppTheme.danger,
+                size: 22,
+              ),
               title: const Text(
                 'Logout',
-                style: TextStyle(color: AppTheme.danger, fontWeight: FontWeight.w600),
+                style: TextStyle(
+                  color: AppTheme.danger,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
               onTap: () {
                 setState(() => _showProfileMenu = false);
@@ -694,62 +768,62 @@ class _HomeScreenState extends State<HomeScreen> {
         onTap: () => setState(() => _showProfileMenu = !_showProfileMenu),
         borderRadius: BorderRadius.circular(12),
         child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (!isMobile && !isTablet)
-            Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.end,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  user?.name ?? 'Guest',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 14,
-                    color: foregroundColor,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (!isMobile && !isTablet)
+              Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    user?.name ?? 'Guest',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 14,
+                      color: foregroundColor,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                Text(
-                  user?.role ?? 'Unauthorized',
-                  style: TextStyle(
-                    color: mutedColor,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w500,
+                  Text(
+                    user?.role ?? 'Unauthorized',
+                    style: TextStyle(
+                      color: mutedColor,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                ],
+              ),
+            const SizedBox(width: 12),
+            Container(
+              padding: const EdgeInsets.all(2),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: AppTheme.accentTeal.withValues(alpha: 0.35),
+                  width: 2,
                 ),
-              ],
-            ),
-          const SizedBox(width: 12),
-          Container(
-            padding: const EdgeInsets.all(2),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: AppTheme.accentTeal.withValues(alpha: 0.35),
-                width: 2,
+              ),
+              child: const CircleAvatar(
+                radius: 18,
+                backgroundColor: AppTheme.primaryBlueLight,
+                child: Icon(Icons.person_rounded, color: AppTheme.primaryBlue),
               ),
             ),
-            child: const CircleAvatar(
-              radius: 18,
-              backgroundColor: AppTheme.primaryBlueLight,
-              child: Icon(Icons.person_rounded, color: AppTheme.primaryBlue),
-            ),
-          ),
-          if (!isMobile) ...[
-            const SizedBox(width: 4),
-            Icon(
-              Icons.keyboard_arrow_down_rounded,
-              size: 18,
-              color: mutedColor,
-            ),
+            if (!isMobile) ...[
+              const SizedBox(width: 4),
+              Icon(
+                Icons.keyboard_arrow_down_rounded,
+                size: 18,
+                color: mutedColor,
+              ),
+            ],
           ],
-        ],
-      ),
+        ),
       ),
     );
   }

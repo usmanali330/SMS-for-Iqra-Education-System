@@ -313,16 +313,15 @@ class _AddStudentScreenState extends State<AddStudentScreen> {
                                 prefixIcon: Icons.payments_outlined,
                               ),
                               if (vehicles.isNotEmpty)
-                                CustomDropdown<int>(
+                                CustomDropdown<String>(
                                   label: 'Transport Vehicle',
-                                  value: _selectedVehicleId,
-                                  items: vehicles.map((v) => v.id).toList(),
+                                  value: _selectedVehicleId?.toString(),
+                                  items: vehicles.map((v) => v.id!).toList(),
                                   itemLabelBuilder: (id) {
                                     final vehicle = vehicles.firstWhere((v) => v.id == id);
-                                    return '${vehicle.vehicleNumber} - ${vehicle.route ?? 'No Route'}';
+                                    return '${vehicle.vehicleNumber} - ${vehicle.route}';
                                   },
-                                  onChanged: (id) => setState(() => _selectedVehicleId = id),
-                                  prefixIcon: Icons.directions_bus_outlined,
+                                  onChanged: (id) => setState(() => _selectedVehicleId = int.tryParse(id ?? '')),
                                 )
                               else
                                 CustomTextField(

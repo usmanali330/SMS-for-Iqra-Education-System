@@ -1,7 +1,6 @@
 import '../database/database_helper.dart';
 import '../database/database_constants.dart';
 import '../models/hostel_model.dart';
-import 'package:sqflite/sqflite.dart';
 
 class HostelRepository {
   final DatabaseHelper _dbHelper = DatabaseHelper();

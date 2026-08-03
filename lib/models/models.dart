@@ -115,9 +115,13 @@ class AppNotification {
       category: json['category'] ?? '',
       targetUsers: json['target_users'] ?? 'All',
       priority: json['priority'] ?? 'Low',
-      expiryDate: json['expiry_date'] != null ? DateTime.parse(json['expiry_date']) : null,
+      expiryDate: json['expiry_date'] != null
+          ? DateTime.parse(json['expiry_date'])
+          : null,
       createdBy: json['created_by'] ?? '',
-      createdDate: DateTime.parse(json['created_date'] ?? json['created_at'] ?? DateTime.now().toString()),
+      createdDate: DateTime.parse(
+        json['created_date'] ?? json['created_at'] ?? DateTime.now().toString(),
+      ),
     );
   }
 
@@ -206,7 +210,9 @@ class Reminder {
       priority: json['priority'] ?? 'Low',
       assignedUser: json['assigned_user'] ?? '',
       isCompleted: (json['is_completed'] == 1 || json['is_completed'] == true),
-      createdAt: DateTime.parse(json['created_at'] ?? DateTime.now().toString()),
+      createdAt: DateTime.parse(
+        json['created_at'] ?? DateTime.now().toString(),
+      ),
     );
   }
 
@@ -288,9 +294,12 @@ class LibraryBook {
       author: json['author'] ?? '',
       isbn: json['isbn'] ?? '',
       quantity: json['quantity'] ?? 0,
-      availableQuantity: json['available_quantity'] ?? json['availableQuantity'] ?? 0,
+      availableQuantity:
+          json['available_quantity'] ?? json['availableQuantity'] ?? 0,
       category: json['category'],
-      createdAt: json['created_at'] != null ? DateTime.parse(json['created_at']) : null,
+      createdAt: json['created_at'] != null
+          ? DateTime.parse(json['created_at'])
+          : null,
     );
   }
 
@@ -363,9 +372,15 @@ class BookIssue {
       bookTitle: json['book_title'] ?? json['bookTitle'],
       studentId: json['student_id'],
       studentName: json['student_name'] ?? '',
-      issueDate: DateTime.parse(json['issue_date'] ?? json['issueDate'] ?? DateTime.now().toString()),
-      dueDate: DateTime.parse(json['due_date'] ?? json['dueDate'] ?? DateTime.now().toString()),
-      returnDate: json['return_date'] != null ? DateTime.parse(json['return_date']) : null,
+      issueDate: DateTime.parse(
+        json['issue_date'] ?? json['issueDate'] ?? DateTime.now().toString(),
+      ),
+      dueDate: DateTime.parse(
+        json['due_date'] ?? json['dueDate'] ?? DateTime.now().toString(),
+      ),
+      returnDate: json['return_date'] != null
+          ? DateTime.parse(json['return_date'])
+          : null,
       status: json['status'] ?? 'issued',
       fine: (json['fine'] ?? 0.0).toDouble(),
     );
@@ -385,10 +400,10 @@ class BookIssue {
       'fine': fine,
     };
   }
-  
+
   /// Check if book is overdue
   bool get isOverdue => status == 'issued' && DateTime.now().isAfter(dueDate);
-  
+
   /// Days remaining until due date (negative if overdue)
   int get daysRemaining => dueDate.difference(DateTime.now()).inDays;
 
@@ -517,8 +532,6 @@ class SchoolSettings {
       'logo_path': logoPath,
       'stamp_path': stampPath,
       'exam_pass_percentage': examPassPercentage,
-      'logo_bytes': logoBytes,
-      'stamp_bytes': stampBytes,
     };
   }
 
@@ -653,8 +666,12 @@ class Student {
       parentEmail: json['parentEmail'],
       bloodGroup: json['bloodGroup'],
       gender: json['gender'],
-      dateOfBirth: json['dateOfBirth'] != null ? DateTime.parse(json['dateOfBirth']) : null,
-      admissionDate: json['admissionDate'] != null ? DateTime.parse(json['admissionDate']) : DateTime.now(),
+      dateOfBirth: json['dateOfBirth'] != null
+          ? DateTime.parse(json['dateOfBirth'])
+          : null,
+      admissionDate: json['admissionDate'] != null
+          ? DateTime.parse(json['admissionDate'])
+          : DateTime.now(),
       address: json['address'],
       guardianName: json['guardianName'],
       guardianContact: json['guardianContact'],
@@ -732,7 +749,9 @@ class Teacher {
       phone: json['phone'] ?? '',
       subject: json['subject'],
       qualification: json['qualification'],
-      joinDate: json['joinDate'] != null ? DateTime.parse(json['joinDate']) : null,
+      joinDate: json['joinDate'] != null
+          ? DateTime.parse(json['joinDate'])
+          : null,
       address: json['address'],
       salary: (json['salary'] ?? 0.0).toDouble(),
       assignedClasses: List<String>.from(json['assignedClasses'] ?? []),
@@ -842,8 +861,12 @@ class Fee {
       amount: (json['amount'] ?? 0.0).toDouble(),
       paidAmount: (json['paidAmount'] ?? 0.0).toDouble(),
       pendingAmount: (json['pendingAmount'] ?? 0.0).toDouble(),
-      dueDate: json['dueDate'] != null ? DateTime.parse(json['dueDate']) : DateTime.now(),
-      paidDate: json['paidDate'] != null ? DateTime.parse(json['paidDate']) : null,
+      dueDate: json['dueDate'] != null
+          ? DateTime.parse(json['dueDate'])
+          : DateTime.now(),
+      paidDate: json['paidDate'] != null
+          ? DateTime.parse(json['paidDate'])
+          : null,
       status: json['status'] ?? 'Pending',
       fineAmount: json['fineAmount'],
     );
@@ -898,7 +921,9 @@ class AttendanceRecord {
       studentName: json['studentName'] ?? '',
       className: json['className'] ?? '',
       section: json['section'] ?? '',
-      date: json['date'] != null ? DateTime.parse(json['date']) : DateTime.now(),
+      date: json['date'] != null
+          ? DateTime.parse(json['date'])
+          : DateTime.now(),
       status: json['status'] ?? 'Absent',
       subject: json['subject'],
       remark: json['remark'],
@@ -963,7 +988,9 @@ class Grade {
       percentage: (json['percentage'] ?? 0.0).toDouble(),
       grade: json['grade'] ?? '',
       remark: json['remark'] ?? '',
-      examDate: json['examDate'] != null ? DateTime.parse(json['examDate']) : DateTime.now(),
+      examDate: json['examDate'] != null
+          ? DateTime.parse(json['examDate'])
+          : DateTime.now(),
     );
   }
 
@@ -1099,7 +1126,9 @@ class Notice {
       title: json['title'] ?? '',
       content: json['content'] ?? '',
       category: json['category'] ?? '',
-      date: json['date'] != null ? DateTime.parse(json['date']) : DateTime.now(),
+      date: json['date'] != null
+          ? DateTime.parse(json['date'])
+          : DateTime.now(),
       postedBy: json['postedBy'] ?? '',
       targetAudience: json['targetAudience'] ?? 'All',
       isPinned: json['isPinned'] ?? false,
@@ -1162,8 +1191,12 @@ class ReportCard {
       className: json['className'] ?? '',
       section: json['section'] ?? '',
       examName: json['examName'] ?? '',
-      examDate: json['examDate'] != null ? DateTime.parse(json['examDate']) : DateTime.now(),
-      grades: (json['grades'] as List<dynamic>? ?? []).map((g) => Grade.fromJson(g)).toList(),
+      examDate: json['examDate'] != null
+          ? DateTime.parse(json['examDate'])
+          : DateTime.now(),
+      grades: (json['grades'] as List<dynamic>? ?? [])
+          .map((g) => Grade.fromJson(g))
+          .toList(),
       totalObtained: (json['totalObtained'] ?? 0.0).toDouble(),
       totalMarks: (json['totalMarks'] ?? 0.0).toDouble(),
       percentage: (json['percentage'] ?? 0.0).toDouble(),
@@ -1230,7 +1263,9 @@ class TransportVehicle {
       capacity: json['capacity'] ?? 40,
       route: json['route'] ?? '',
       status: json['status'] ?? 'active',
-      createdAt: json['created_at'] != null ? DateTime.parse(json['created_at']) : null,
+      createdAt: json['created_at'] != null
+          ? DateTime.parse(json['created_at'])
+          : null,
     );
   }
 
@@ -1323,8 +1358,12 @@ class StudentTransport {
       studentId: json['student_id'] ?? 0,
       studentName: json['student_name'] ?? json['studentName'],
       vehicleId: json['vehicle_id'] ?? 0,
-      startDate: json['start_date'] != null ? DateTime.parse(json['start_date']) : DateTime.now(),
-      endDate: json['end_date'] != null ? DateTime.parse(json['end_date']) : null,
+      startDate: json['start_date'] != null
+          ? DateTime.parse(json['start_date'])
+          : DateTime.now(),
+      endDate: json['end_date'] != null
+          ? DateTime.parse(json['end_date'])
+          : null,
       status: json['status'] ?? 'active',
     );
   }

@@ -8,7 +8,7 @@ import '../providers/subject_provider.dart';
 import '../providers/teacher_provider.dart';
 import '../providers/timetable_provider.dart';
 import '../models/timetable_model.dart';
-import '../themes/app_theme.dart';
+import '../services/pdf_service.dart';
 
 class TimetableScreen extends StatefulWidget {
   const TimetableScreen({super.key});
@@ -46,27 +46,58 @@ class _TimetableScreenState extends State<TimetableScreen> {
     }
   }
 
-  void _printTimetable() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Timetable printing...')),
+  Future<void> _printTimetable() async {
+    final entries = context.read<TimetableProvider>().timetable;
+    if (entries.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No timetable data to print')),
+      );
+      return;
+    }
+    final settings = context.read<SchoolSettingsProvider>();
+    await PdfService.generateTimetable(
+      className: _selectedClassId == null
+          ? 'All Classes'
+          : _className(_selectedClassId!),
+      entries: entries
+          .map(
+            (entry) => {
+              'day': entry.day,
+              'time': '${entry.startTime} - ${entry.endTime}',
+              'subject': _subjectName(entry.subjectId),
+              'teacher': _teacherName(entry.teacherId),
+              'room': entry.roomNo ?? '-',
+            },
+          )
+          .toList(),
+      schoolName: settings.schoolName,
+      schoolAddress: settings.schoolAddress,
+      schoolPhone: settings.schoolPhone,
+      logoBytes: settings.schoolLogoBytes,
     );
   }
 
   String _subjectName(int subjectId) {
-    final subjects = context.read<SubjectProvider>().subjects.where((s) => s.id == subjectId);
+    final subjects = context.read<SubjectProvider>().subjects.where(
+      (s) => s.id == subjectId,
+    );
     if (subjects.isEmpty) return 'Subject $subjectId';
     return subjects.first.subjectName;
   }
 
   String _teacherName(int? teacherId) {
     if (teacherId == null) return '-';
-    final teachers = context.read<TeacherProvider>().teachers.where((t) => t.id == teacherId);
+    final teachers = context.read<TeacherProvider>().teachers.where(
+      (t) => t.id == teacherId,
+    );
     if (teachers.isEmpty) return '-';
     return teachers.first.name;
   }
 
   String _className(int classId) {
-    final matches = context.read<ClassProvider>().classes.where((c) => c.id == classId);
+    final matches = context.read<ClassProvider>().classes.where(
+      (c) => c.id == classId,
+    );
     if (matches.isEmpty) return 'Class $classId';
     final match = matches.first;
     final section = match.section;
@@ -85,28 +116,32 @@ class _TimetableScreenState extends State<TimetableScreen> {
 
     var entries = timetableProvider.timetable;
     if (user?.role == 'Teacher' && user?.name != null) {
-      final teacherMatches = context.watch<TeacherProvider>().teachers
-          .where((t) => t.name == user!.name || t.teacherId == user.username);
+      final teacherMatches = context.watch<TeacherProvider>().teachers.where(
+        (t) => t.name == user!.name || t.teacherId == user.username,
+      );
       final teacher = teacherMatches.isEmpty ? null : teacherMatches.first;
       if (teacher?.id != null) {
-        final filtered = entries.where((e) => e.teacherId == teacher!.id).toList();
+        final filtered = entries
+            .where((e) => e.teacherId == teacher!.id)
+            .toList();
         if (filtered.isNotEmpty) entries = filtered;
       }
     }
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ModuleHeader(
-            title: 'Timetable',
-            subtitle: isAdmin
-                ? 'Academic schedule and period management'
-                : 'Your weekly teaching schedule',
-          ),
-          const SizedBox(height: AppSpacing.xl),
-          Card(
+    return Scaffold(
+      appBar: const CustomAppBar(title: 'Timetable'),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const ModuleHeader(
+              title: 'Timetable',
+              subtitle: 'Academic schedule management',
+              showBackButton: false,
+            ),
+            const SizedBox(height: AppSpacing.xl),
+            Card(
             child: Padding(
               padding: const EdgeInsets.all(AppSpacing.lg),
               child: AdaptiveFormGrid(
@@ -119,14 +154,19 @@ class _TimetableScreenState extends State<TimetableScreen> {
                         .where((c) => c.id != null)
                         .map((c) => c.id!)
                         .toList(),
-                    itemLabelBuilder: (id) => id == null ? 'All Classes' : _className(id),
+                    itemLabelBuilder: (id) =>
+                        id == null ? 'All Classes' : _className(id),
                     onChanged: (value) async {
                       setState(() => _selectedClassId = value);
                       if (!mounted) return;
                       if (value != null) {
-                        await context.read<TimetableProvider>().fetchTimetableByClass(value);
+                        await context
+                            .read<TimetableProvider>()
+                            .fetchTimetableByClass(value);
                       } else {
-                        await context.read<TimetableProvider>().fetchAllTimetable();
+                        await context
+                            .read<TimetableProvider>()
+                            .fetchAllTimetable();
                       }
                     },
                   ),
@@ -155,10 +195,15 @@ class _TimetableScreenState extends State<TimetableScreen> {
             _buildTable(context, entries, isMobile),
         ],
       ),
-    );
-  }
+    ),
+  );
+}
 
-  Widget _buildTable(BuildContext context, List<TimetableModel> entries, bool isMobile) {
+  Widget _buildTable(
+    BuildContext context,
+    List<TimetableModel> entries,
+    bool isMobile,
+  ) {
     return OverflowFix.scrollableTable(
       context: context,
       child: Container(

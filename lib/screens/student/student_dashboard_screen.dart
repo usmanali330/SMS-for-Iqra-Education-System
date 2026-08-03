@@ -7,8 +7,6 @@ import '../../providers/timetable_provider.dart';
 import '../../providers/notice_provider.dart';
 import '../../providers/subject_provider.dart';
 import '../../themes/app_colors.dart';
-import '../../models/notice_model.dart';
-import '../../models/timetable_model.dart';
 import '../../widgets/reminder_widget.dart';
 
 class StudentDashboardScreen extends StatelessWidget {
@@ -23,7 +21,6 @@ class StudentDashboardScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final studentProvider = context.watch<StudentPortalProvider>();
-    final subjectProvider = context.watch<SubjectProvider>(); // Trigger rebuild on subject changes
     final student = studentProvider.currentStudent;
     final isMobile = ResponsiveSize.isMobile(context);
     final isTablet = ResponsiveSize.isTablet(context);
