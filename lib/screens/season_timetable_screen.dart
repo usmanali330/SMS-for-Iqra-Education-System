@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -126,8 +127,12 @@ class _SeasonTimetableScreenState extends State<SeasonTimetableScreen> {
         builder: (context, setDialogState) => AlertDialog(
           title: const Text('Edit Period Time'),
           content: Column(mainAxisSize: MainAxisSize.min, children: [
-            TextField(controller: start, autofocus: true, decoration: const InputDecoration(labelText: 'Start time (HH:mm)')),
-            TextField(controller: end, decoration: const InputDecoration(labelText: 'End time (HH:mm)'),
+            const Text('Enter the time using 24-hour format, for example 08:00.', style: TextStyle(color: Colors.black54)),
+            const SizedBox(height: 8),
+            TextField(controller: start, autofocus: true, keyboardType: TextInputType.datetime,
+              decoration: const InputDecoration(labelText: 'Start time', hintText: '08:00')),
+            TextField(controller: end, keyboardType: TextInputType.datetime,
+              decoration: const InputDecoration(labelText: 'End time', hintText: '08:45'),
               onSubmitted: (_) => _finishTimeDialog(dialogContext, setDialogState, start, end, (value) => error = value)),
             if (error != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(error!, style: const TextStyle(color: Colors.red))),
           ]),
@@ -335,7 +340,7 @@ class _SeasonTimetableScreenState extends State<SeasonTimetableScreen> {
           actions: [
             if (!_editing) TextButton.icon(
               onPressed: _loading ? null : () => setState(() => _editing = true),
-              icon: const Icon(Icons.edit), label: const Text('Edit'),
+              icon: const Icon(Icons.edit), label: const Text('Edit timetable'),
             ),
           ],
         ),
@@ -348,6 +353,19 @@ class _SeasonTimetableScreenState extends State<SeasonTimetableScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                        if (_editing) Container(
+                          width: double.infinity,
+                          margin: const EdgeInsets.only(bottom: 10),
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFEAF1FF),
+                            border: Border.all(color: const Color(0xFF0A54BF)),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: const Text(
+                            'To edit: tap a day cell and type the subject. Tap a time to change it. Use “Period options” to add, break, or delete a row. Then choose “Save changes”.',
+                          ),
+                        ),
                         if (_editing) _editToolbar(),
                         if (_hasOverlap) Container(
                           padding: const EdgeInsets.all(10),
@@ -368,7 +386,7 @@ class _SeasonTimetableScreenState extends State<SeasonTimetableScreen> {
   Widget _editToolbar() => Padding(
     padding: const EdgeInsets.only(bottom: 10),
     child: Wrap(spacing: 10, runSpacing: 8, children: [
-      FilledButton.icon(onPressed: _saving ? null : _save, icon: const Icon(Icons.save), label: Text(_saving ? 'Saving…' : 'Save')),
+      FilledButton.icon(onPressed: _saving ? null : _save, icon: const Icon(Icons.save), label: Text(_saving ? 'Saving…' : 'Save changes')),
       OutlinedButton(onPressed: _saving ? null : () => setState(() {
         _periods = _savedPeriods.map((period) => SeasonTimetablePeriod(
           id: period.id,
@@ -380,7 +398,12 @@ class _SeasonTimetableScreenState extends State<SeasonTimetableScreen> {
           cells: Map<int, String>.from(period.cells),
         )).toList();
         _editing = false;
-      }), child: const Text('Cancel')),
+      }), child: const Text('Cancel editing')),
+      OutlinedButton.icon(
+        onPressed: _saving || _periods.isEmpty ? null : () => _addPeriod(_periods.length - 1),
+        icon: const Icon(Icons.add),
+        label: const Text('Add period at end'),
+      ),
     ]),
   );
 
@@ -413,11 +436,30 @@ class _SeasonTimetableScreenState extends State<SeasonTimetableScreen> {
         padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Text('${_displayTime(period.startTime)} - ${_displayTime(period.endTime)}', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w600)),
-          if (_editing) Wrap(spacing: 0, children: [
-            IconButton(tooltip: 'Add period below', visualDensity: VisualDensity.compact, onPressed: () => _addPeriod(index), icon: const Icon(Icons.add, size: 18)),
-            IconButton(tooltip: period.isBreak ? 'Make regular period' : 'Make break', visualDensity: VisualDensity.compact, onPressed: () => _toggleBreak(period), icon: Icon(period.isBreak ? Icons.school : Icons.free_breakfast, size: 18)),
-            IconButton(tooltip: 'Delete period', visualDensity: VisualDensity.compact, onPressed: () => _deletePeriod(index), icon: const Icon(Icons.delete_outline, size: 18, color: Colors.red)),
-          ]),
+          if (_editing) ...[
+            const Text('Tap time to edit', style: TextStyle(fontSize: 11, color: Colors.black54)),
+            PopupMenuButton<String>(
+              tooltip: 'Period options',
+              onSelected: (value) {
+                if (value == 'add') _addPeriod(index);
+                if (value == 'break') _toggleBreak(period);
+                if (value == 'delete') _deletePeriod(index);
+              },
+              itemBuilder: (context) => [
+                const PopupMenuItem(value: 'add', child: Text('Add period below')),
+                PopupMenuItem(value: 'break', child: Text(period.isBreak ? 'Make a normal period' : 'Make this a break')),
+                const PopupMenuItem(value: 'delete', child: Text('Delete this period')),
+              ],
+              child: const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(Icons.more_horiz, size: 18),
+                  SizedBox(width: 4),
+                  Text('Period options', style: TextStyle(fontSize: 12)),
+                ]),
+              ),
+            ),
+          ],
         ]),
       ),
     );
@@ -432,7 +474,7 @@ class _SeasonTimetableScreenState extends State<SeasonTimetableScreen> {
               height: 62,
               alignment: Alignment.center,
               decoration: BoxDecoration(color: _orange, border: Border.all(color: Colors.black26, width: 0.5)),
-              child: Text(period.label, style: const TextStyle(fontWeight: FontWeight.bold)),
+                child: Text('Break: ${period.label}', style: const TextStyle(fontWeight: FontWeight.bold)),
             ),
           ),
         )
@@ -445,7 +487,16 @@ class _SeasonTimetableScreenState extends State<SeasonTimetableScreen> {
                 height: 62,
                 alignment: Alignment.center,
                 padding: const EdgeInsets.all(6),
-                child: Text(period.cells[day] ?? '', textAlign: TextAlign.center, softWrap: true),
+                child: Text(
+                  _editing && (period.cells[day] ?? '').isEmpty
+                      ? 'Tap to add subject'
+                      : period.cells[day] ?? '',
+                  textAlign: TextAlign.center,
+                  softWrap: true,
+                  style: _editing && (period.cells[day] ?? '').isEmpty
+                      ? const TextStyle(color: Colors.black45, fontSize: 12)
+                      : null,
+                ),
               ),
             ),
             width: 180,
