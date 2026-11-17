@@ -48,7 +48,7 @@ class AccountingProvider with ChangeNotifier {
         limit: 500,
       )).where((t) => (t.salary ?? 0) > 0).toList();
     } catch (e) {
-      _errorMessage = 'Failed to load salary dashboard: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
       _salaryStats ??= SalaryDashboardStats(
         totalPaid: 0,
         pendingTotal: 0,
@@ -69,7 +69,7 @@ class AccountingProvider with ChangeNotifier {
     try {
       _studentDues = await _service.getStudentDues(query: query);
     } catch (e) {
-      _errorMessage = 'Failed to load student dues: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -83,7 +83,7 @@ class AccountingProvider with ChangeNotifier {
     try {
       _overdueStudents = await _service.getCriticallyOverdueStudents();
     } catch (e) {
-      _errorMessage = 'Failed to load overdue students: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -137,7 +137,7 @@ class AccountingProvider with ChangeNotifier {
       }
       return result;
     } catch (e) {
-      _errorMessage = 'Payment failed: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
       return PaymentRecordResult(success: false, message: _errorMessage);
     } finally {
       _isLoading = false;
@@ -168,7 +168,7 @@ class AccountingProvider with ChangeNotifier {
       if (!result.success) _errorMessage = result.message;
       return result;
     } catch (e) {
-      _errorMessage = 'Payment failed: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
       return PaymentRecordResult(success: false, message: _errorMessage);
     } finally {
       _isLoading = false;
@@ -203,7 +203,7 @@ class AccountingProvider with ChangeNotifier {
       }
       return result;
     } catch (e) {
-      _errorMessage = 'Salary payout failed: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
       return PaymentRecordResult(success: false, message: _errorMessage);
     } finally {
       _isLoading = false;
@@ -228,7 +228,7 @@ class AccountingProvider with ChangeNotifier {
       );
       return true;
     } catch (e) {
-      _errorMessage = 'Failed to save warning letter: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
       notifyListeners();
       return false;
     }

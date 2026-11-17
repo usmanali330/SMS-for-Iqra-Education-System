@@ -125,7 +125,7 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Failed to pick image: $e'),
+          content: const Text('Could not select the image. Please try again.'),
           backgroundColor: Colors.red,
         ),
       );
@@ -163,7 +163,7 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Failed to pick image: $e'),
+          content: const Text('Could not select the image. Please try again.'),
           backgroundColor: Colors.red,
         ),
       );
@@ -227,7 +227,7 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text('Failed to save settings: $e')));
+      ).showSnackBar(const SnackBar(content: Text('Could not save settings. Please try again.')));
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
@@ -298,7 +298,7 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
           break;
       }
     } catch (e) {
-      message = "Error: $e";
+      message = 'Could not complete the operation. Please try again.';
     }
 
     if (mounted) {

@@ -121,7 +121,7 @@ class _CertificateScreenState extends State<CertificateScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Could not ${download ? 'download' : 'print'} certificate: $error',
+            'Could not ${download ? 'download' : 'print'} certificate. Please try again.',
           ),
         ),
       );

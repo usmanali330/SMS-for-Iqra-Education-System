@@ -113,7 +113,7 @@ class UserProvider extends ChangeNotifier {
       );
       return true;
     } catch (e) {
-      _error = 'Login failed: $e';
+      _error = 'Could not complete the request. Please try again.';
       return false;
     } finally {
       _isLoading = false;
@@ -142,7 +142,7 @@ class UserProvider extends ChangeNotifier {
       );
       return true;
     } catch (e) {
-      _error = 'Admin account setup failed: $e';
+      _error = 'Could not complete the request. Please try again.';
       return false;
     } finally {
       _isLoading = false;

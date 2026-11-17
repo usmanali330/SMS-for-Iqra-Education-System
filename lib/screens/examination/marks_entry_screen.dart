@@ -88,7 +88,7 @@ class _MarksEntryScreenState extends State<MarksEntryScreen> {
         subjectProvider.fetchAllSubjects(),
       ]);
     } catch (error) {
-      _loadError = 'Failed to load marks entry data: $error';
+      _loadError = 'Could not load the requested data. Please try again.';
     } finally {
       if (mounted) setState(() => _isPreparing = false);
     }
@@ -259,7 +259,7 @@ class _MarksEntryScreenState extends State<MarksEntryScreen> {
       await _loadParentsForStudents(_loadedStudents);
       _syncControllers();
     } catch (error) {
-      _loadError = 'Failed to load students/marks: $error';
+      _loadError = 'Could not load the requested data. Please try again.';
     } finally {
       if (mounted) setState(() => _isLoadingStudents = false);
     }
@@ -297,7 +297,7 @@ class _MarksEntryScreenState extends State<MarksEntryScreen> {
       await _loadParentsForStudents(_loadedStudents);
       _syncControllers();
     } catch (error) {
-      _loadError = 'Failed to load more students: $error';
+      _loadError = 'Could not load the requested data. Please try again.';
     } finally {
       if (mounted) setState(() => _isLoadingMoreStudents = false);
     }

@@ -52,7 +52,7 @@ class _SeasonTimetableScreenState extends State<SeasonTimetableScreen> {
       setState(() { _periods = periods; _savedPeriods = _copyPeriods(); _loading = false; });
     } catch (error) {
       if (!mounted) return;
-      setState(() { _loading = false; _loadError = 'Could not load timetable: $error'; });
+      setState(() { _loading = false; _loadError = 'Could not load the requested data. Please try again.'; });
     }
   }
 
@@ -257,7 +257,7 @@ class _SeasonTimetableScreenState extends State<SeasonTimetableScreen> {
     } catch (error) {
       if (!mounted) return;
       setState(() => _saving = false);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not save timetable: $error')));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not save timetable. Please try again.')));
     }
   }
 
@@ -281,7 +281,7 @@ class _SeasonTimetableScreenState extends State<SeasonTimetableScreen> {
         format: PdfPageFormat.a4.landscape,
       );
     } catch (error) {
-      _showError('Could not print timetable: $error');
+      _showError('The operation failed. Please try again.');
     }
   }
 
@@ -292,7 +292,7 @@ class _SeasonTimetableScreenState extends State<SeasonTimetableScreen> {
       if (result == null) return;
       PdfOutputService.showSavedSnackBar(context, result);
     } catch (error) {
-      _showError('Could not save PDF: $error');
+      _showError('The operation failed. Please try again.');
     }
   }
 
@@ -309,7 +309,7 @@ class _SeasonTimetableScreenState extends State<SeasonTimetableScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Saved image: $path')));
     } catch (error) {
-      _showError('Could not save PNG image: $error');
+      _showError('The operation failed. Please try again.');
     }
   }
 

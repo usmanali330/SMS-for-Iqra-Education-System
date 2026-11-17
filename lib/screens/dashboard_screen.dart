@@ -242,7 +242,7 @@ class DashboardScreen extends StatelessWidget {
     } catch (error) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Export failed: $error')),
+        const SnackBar(content: Text('Could not export the report. Please try again.')),
       );
     } finally {
       _isExporting = false;

@@ -132,7 +132,7 @@ class SchoolFeeProvider with ChangeNotifier {
       _pendingFeeCount = await _repository.getPendingFeeCount();
       notifyListeners();
     } catch (e) {
-      _errorMessage = 'Failed to load fee summary: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
       notifyListeners();
     }
   }
@@ -170,7 +170,7 @@ class SchoolFeeProvider with ChangeNotifier {
       _pagination.setTotal(await _repository.getFeeCount(status: 'Pending'));
       await _ensureStudentsForFees(page);
     } catch (e) {
-      _errorMessage = 'Failed to fetch pending fees: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -202,7 +202,7 @@ class SchoolFeeProvider with ChangeNotifier {
       );
       await _ensureStudentsForFees(page);
     } catch (e) {
-      _errorMessage = 'Failed to fetch fees: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -229,7 +229,7 @@ class SchoolFeeProvider with ChangeNotifier {
       _pagination.appendPage(page.length);
       await _ensureStudentsForFees(page);
     } catch (e) {
-      _errorMessage = 'Failed to load more fees: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
     } finally {
       _pagination.isLoadingMore = false;
       notifyListeners();
@@ -247,7 +247,7 @@ class SchoolFeeProvider with ChangeNotifier {
       _pagination.setTotal(_fees.length);
       await _ensureStudentsForFees(_fees);
     } catch (e) {
-      _errorMessage = 'Failed to fetch student fees: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -274,7 +274,7 @@ class SchoolFeeProvider with ChangeNotifier {
       );
       return true;
     } catch (e) {
-      _errorMessage = 'Failed to save fee: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
       return false;
     } finally {
       _isLoading = false;
@@ -302,7 +302,7 @@ class SchoolFeeProvider with ChangeNotifier {
       await fetchAllFees(refresh: true, query: _query, statusFilter: _statusFilter);
       return count;
     } catch (e) {
-      _errorMessage = 'Failed to generate vouchers: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
       return 0;
     } finally {
       _isLoading = false;
@@ -316,7 +316,7 @@ class SchoolFeeProvider with ChangeNotifier {
       await _ensureStudentsForFees(vouchers);
       return vouchers;
     } catch (e) {
-      _errorMessage = 'Failed to load vouchers: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
       notifyListeners();
       return [];
     }
@@ -361,7 +361,7 @@ class SchoolFeeProvider with ChangeNotifier {
       }
       return true;
     } catch (e) {
-      _errorMessage = 'Failed to record payment: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
       return false;
     } finally {
       _isLoading = false;
@@ -382,7 +382,7 @@ class SchoolFeeProvider with ChangeNotifier {
       );
       return true;
     } catch (e) {
-      _errorMessage = 'Failed to delete fee: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
       return false;
     } finally {
       _isLoading = false;

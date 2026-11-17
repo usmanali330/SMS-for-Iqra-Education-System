@@ -40,7 +40,7 @@ class AttendanceProvider with ChangeNotifier {
       _attendanceList = attendance;
     } catch (e) {
       if (token != _loadToken) return;
-      _errorMessage = 'Failed to load attendance: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
     } finally {
       if (token == _loadToken) {
         _isLoading = false;
@@ -131,7 +131,7 @@ class AttendanceProvider with ChangeNotifier {
       await loadClassAttendance(_currentDate!, _currentClassId!);
       return true;
     } catch (e) {
-      _errorMessage = 'Failed to save attendance: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
       return false;
     } finally {
       _isLoading = false;
@@ -146,7 +146,7 @@ class AttendanceProvider with ChangeNotifier {
     try {
       _attendanceList = await _repository.getStudentAttendance(studentId);
     } catch (e) {
-      _errorMessage = 'Failed to fetch student attendance: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
     } finally {
       _isLoading = false;
       notifyListeners();

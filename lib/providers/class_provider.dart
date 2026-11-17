@@ -36,7 +36,7 @@ class ClassProvider with ChangeNotifier {
       _pagination.setTotal(await _repository.getClassCount());
       notifyListeners();
     } catch (e) {
-      _errorMessage = 'Failed to load class summary: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
       notifyListeners();
     }
   }
@@ -69,7 +69,7 @@ class ClassProvider with ChangeNotifier {
       );
       _studentCounts = await _repository.getStudentCountsGrouped();
     } catch (e) {
-      _errorMessage = 'Failed to fetch classes: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -89,7 +89,7 @@ class ClassProvider with ChangeNotifier {
       _classes = [..._classes, ...page];
       _pagination.appendPage(page.length);
     } catch (e) {
-      _errorMessage = 'Failed to load more classes: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
     } finally {
       _pagination.isLoadingMore = false;
       notifyListeners();
@@ -100,7 +100,7 @@ class ClassProvider with ChangeNotifier {
     try {
       return await _repository.getClassById(id);
     } catch (e) {
-      _errorMessage = 'Failed to load class: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
       notifyListeners();
       return null;
     }
@@ -119,7 +119,7 @@ class ClassProvider with ChangeNotifier {
       await fetchClasses(refresh: true, query: _query);
       return true;
     } catch (e) {
-      _errorMessage = 'Failed to save class: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
       return false;
     } finally {
       _isLoading = false;
@@ -153,7 +153,7 @@ class ClassProvider with ChangeNotifier {
     try {
       _classes = await _repository.getAllClasses();
     } catch (e) {
-      _errorMessage = 'Failed to fetch all classes: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
     } finally {
       _isLoading = false;
       notifyListeners();

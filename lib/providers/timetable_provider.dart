@@ -20,7 +20,7 @@ class TimetableProvider with ChangeNotifier {
     try {
       _timetable = await _repository.getTimetableByClass(classId, season: season);
     } catch (e) {
-      _errorMessage = 'Failed to fetch timetable: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -34,7 +34,7 @@ class TimetableProvider with ChangeNotifier {
     try {
       _timetable = await _repository.getAllTimetable(season: season);
     } catch (e) {
-      _errorMessage = 'Failed to fetch timetable: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -58,7 +58,7 @@ class TimetableProvider with ChangeNotifier {
       await _repository.insertTimetable(timetable);
       return true;
     } catch (e) {
-      _errorMessage = "Failed to add timetable: $e";
+      _errorMessage = 'Could not complete the request. Please try again.';
       return false;
     } finally {
       _isLoading = false;
@@ -77,7 +77,7 @@ class TimetableProvider with ChangeNotifier {
       await _repository.updateTimetable(timetable);
       return true;
     } catch (e) {
-      _errorMessage = "Failed to update timetable: $e";
+      _errorMessage = 'Could not complete the request. Please try again.';
       return false;
     } finally {
       _isLoading = false;
@@ -92,7 +92,7 @@ class TimetableProvider with ChangeNotifier {
       await _repository.deleteTimetable(id);
       return true;
     } catch (e) {
-      _errorMessage = "Failed to delete timetable: $e";
+      _errorMessage = 'Could not complete the request. Please try again.';
       return false;
     } finally {
       _isLoading = false;
@@ -106,7 +106,7 @@ class TimetableProvider with ChangeNotifier {
       await fetchAllTimetable(season: 'Winter');
       return copied;
     } catch (e) {
-      _errorMessage = 'Failed to copy Summer timetable: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
       notifyListeners();
       return 0;
     }

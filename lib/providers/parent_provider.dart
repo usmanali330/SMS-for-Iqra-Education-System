@@ -20,7 +20,7 @@ class ParentProvider with ChangeNotifier {
     try {
       _parents = await _repository.getAllParents();
     } catch (e) {
-      _errorMessage = "Failed to fetch parents: \$e";
+      _errorMessage = 'Could not complete the request. Please try again.';
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -35,7 +35,7 @@ class ParentProvider with ChangeNotifier {
       await fetchParents();
       return true;
     } catch (e) {
-      _errorMessage = "Failed to add parent: \$e";
+      _errorMessage = 'Could not complete the request. Please try again.';
       return false;
     } finally {
       _isLoading = false;
@@ -51,7 +51,7 @@ class ParentProvider with ChangeNotifier {
       await fetchParents();
       return true;
     } catch (e) {
-      _errorMessage = "Failed to update parent: \$e";
+      _errorMessage = 'Could not complete the request. Please try again.';
       return false;
     } finally {
       _isLoading = false;

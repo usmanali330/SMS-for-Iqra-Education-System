@@ -68,6 +68,7 @@
 - Salary payout duplicate checking and insert now share a transaction. Salary remains teacher-linked because no Staff entity or identity mapping exists.
 - Dashboard totals displayed on the admin dashboard already read provider counts/revenue initialized from repository summary queries at startup. Broader dashboard refresh after each write varies by module and is not claimed as fully verified.
 - Global Flutter and zone error handlers write to `%APPDATA%\\CamrodgeSystemSchool\\logs\\app_errors.log` (system temp fallback) and show a short SnackBar when a messenger is mounted. Startup database failure before `runApp` can only be logged; the app cannot display an in-app message before a UI exists.
+- Provider and screen error state/snackbars in the reviewed admin workflows now show short retry guidance instead of interpolating exception text. Diagnostic `debugPrint` messages remain available to developers and are not shown in the UI.
 - The legacy class-management screen, placeholder screen file, and legacy timetable screen remain in place because deletion was prohibited or their active use was uncertain.
 
 ## Delete and edit rules

@@ -551,7 +551,7 @@ class _DmcGeneratorScreenState extends State<DmcGeneratorScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error generating bulk DMCs: $e')),
+          const SnackBar(content: Text('Could not generate the DMCs. Please try again.')),
         );
       }
     } finally {
@@ -628,7 +628,7 @@ class _DmcGeneratorScreenState extends State<DmcGeneratorScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text('DMC PDF failed: $error')));
+      ).showSnackBar(const SnackBar(content: Text('Could not create the DMC PDF. Please try again.')));
     } finally {
       if (mounted) setState(() => _isProcessingPdf = false);
     }

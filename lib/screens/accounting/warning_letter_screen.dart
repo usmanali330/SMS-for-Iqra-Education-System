@@ -270,7 +270,7 @@ class _WarningLetterScreenState extends State<WarningLetterScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Warning send failed: $error'),
+          content: const Text('Could not send the warning letter. Please try again.'),
           backgroundColor: AppTheme.errorRed,
         ),
       );

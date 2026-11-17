@@ -101,7 +101,7 @@ class _StudentFormScreenState extends State<StudentFormScreen> {
         _loadStudent(student);
       }
     } catch (error) {
-      _loadError = 'Failed to load student form data: $error';
+      _loadError = 'Could not load the requested data. Please try again.';
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }

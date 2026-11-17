@@ -20,7 +20,7 @@ class EventProvider with ChangeNotifier {
     try {
       _events = await _repository.getAllEvents();
     } catch (e) {
-      _errorMessage = "Failed to fetch events: \$e";
+      _errorMessage = 'Could not complete the request. Please try again.';
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -35,7 +35,7 @@ class EventProvider with ChangeNotifier {
       await fetchEvents();
       return true;
     } catch (e) {
-      _errorMessage = "Failed to add event: \$e";
+      _errorMessage = 'Could not complete the request. Please try again.';
       return false;
     } finally {
       _isLoading = false;
@@ -51,7 +51,7 @@ class EventProvider with ChangeNotifier {
       await fetchEvents();
       return true;
     } catch (e) {
-      _errorMessage = "Failed to update event: $e";
+      _errorMessage = 'Could not complete the request. Please try again.';
       return false;
     } finally {
       _isLoading = false;
@@ -67,7 +67,7 @@ class EventProvider with ChangeNotifier {
       await fetchEvents();
       return true;
     } catch (e) {
-      _errorMessage = "Failed to delete event: \$e";
+      _errorMessage = 'Could not complete the request. Please try again.';
       return false;
     } finally {
       _isLoading = false;

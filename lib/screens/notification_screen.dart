@@ -92,7 +92,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text('Failed to send: $e')));
+      ).showSnackBar(const SnackBar(content: Text('Could not send notification. Please try again.')));
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -142,7 +142,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
       if (!context.mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text('Failed to delete: $e')));
+      ).showSnackBar(const SnackBar(content: Text('Could not delete notification. Please try again.')));
     }
   }
 

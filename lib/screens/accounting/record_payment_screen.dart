@@ -88,7 +88,7 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
     } catch (error) {
       if (!mounted) return;
       setState(() {
-        _lookupMessage = 'Lookup failed: $error';
+        _lookupMessage = 'Could not complete the lookup. Please try again.';
         _lookupMessageIsError = true;
       });
     } finally {

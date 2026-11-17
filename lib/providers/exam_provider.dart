@@ -55,7 +55,7 @@ class ExamProvider with ChangeNotifier {
     try {
       _dateSheets = await _dateSheetRepository.getDateSheetByExam(examId);
     } catch (e) {
-      _errorMessage = 'Failed to fetch date sheets: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -68,7 +68,7 @@ class ExamProvider with ChangeNotifier {
       await fetchDateSheets(dateSheet.examId);
       return true;
     } catch (e) {
-      _errorMessage = 'Failed to add date sheet: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
       return false;
     }
   }
@@ -79,7 +79,7 @@ class ExamProvider with ChangeNotifier {
       await fetchDateSheets(dateSheet.examId);
       return true;
     } catch (e) {
-      _errorMessage = 'Failed to update date sheet: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
       return false;
     }
   }
@@ -90,7 +90,7 @@ class ExamProvider with ChangeNotifier {
       await fetchDateSheets(examId);
       return true;
     } catch (e) {
-      _errorMessage = 'Failed to delete date sheet: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
       return false;
     }
   }
@@ -102,7 +102,7 @@ class ExamProvider with ChangeNotifier {
     try {
       _grades = await _gradeRepository.getAllGrades();
     } catch (e) {
-      _errorMessage = 'Failed to fetch grades: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -115,7 +115,7 @@ class ExamProvider with ChangeNotifier {
       await fetchGrades();
       return true;
     } catch (e) {
-      _errorMessage = 'Failed to add grade: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
       return false;
     }
   }
@@ -126,7 +126,7 @@ class ExamProvider with ChangeNotifier {
       await fetchGrades();
       return true;
     } catch (e) {
-      _errorMessage = 'Failed to delete grade: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
       return false;
     }
   }
@@ -136,7 +136,7 @@ class ExamProvider with ChangeNotifier {
       _pagination.setTotal(await _examRepository.getExamCount());
       notifyListeners();
     } catch (e) {
-      _errorMessage = 'Failed to load exam summary: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
       notifyListeners();
     }
   }
@@ -162,7 +162,7 @@ class ExamProvider with ChangeNotifier {
         await _examRepository.getExamCount(query: _query.isEmpty ? null : _query),
       );
     } catch (e) {
-      _errorMessage = 'Failed to fetch exams: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -182,7 +182,7 @@ class ExamProvider with ChangeNotifier {
       _exams = [..._exams, ...page];
       _pagination.appendPage(page.length);
     } catch (e) {
-      _errorMessage = 'Failed to load more exams: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
     } finally {
       _pagination.isLoadingMore = false;
       notifyListeners();
@@ -195,7 +195,7 @@ class ExamProvider with ChangeNotifier {
     try {
       _marks = await _marksRepository.getMarksByExamAndStudent(examId, studentId);
     } catch (e) {
-      _errorMessage = 'Failed to fetch marks: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -209,7 +209,7 @@ class ExamProvider with ChangeNotifier {
     try {
       _marks = await _marksRepository.getMarksByExamAndSubject(examId, subjectId);
     } catch (e) {
-      _errorMessage = 'Failed to fetch marks: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -223,7 +223,7 @@ class ExamProvider with ChangeNotifier {
     try {
       _results = await _resultRepository.getResultsByExam(examId);
     } catch (e) {
-      _errorMessage = 'Failed to fetch results: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -239,7 +239,7 @@ class ExamProvider with ChangeNotifier {
       await _resultRepository.upsertResults(calculatedResults);
       await fetchResultsByExam(examId);
     } catch (e) {
-      _errorMessage = 'Failed to calculate results: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -274,7 +274,7 @@ class ExamProvider with ChangeNotifier {
       await fetchExams(refresh: true, query: _query);
       return true;
     } catch (e) {
-      _errorMessage = 'Failed to add exam: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
       return false;
     } finally {
       _isLoading = false;
@@ -325,7 +325,7 @@ class ExamProvider with ChangeNotifier {
       await _refreshAffectedResultSummaries(enrichedMarks);
       return true;
     } catch (e) {
-      _errorMessage = 'Failed to save marks: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
       return false;
     } finally {
       _isLoading = false;
@@ -621,7 +621,7 @@ class ExamProvider with ChangeNotifier {
     try {
       _eligibilities = await _eligibilityRepository.getEligibilityByExam(examId);
     } catch (e) {
-      _errorMessage = 'Failed to fetch eligibility: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -634,7 +634,7 @@ class ExamProvider with ChangeNotifier {
       await fetchEligibility(eligibility.examId);
       return true;
     } catch (e) {
-      _errorMessage = 'Failed to update eligibility: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
       return false;
     }
   }

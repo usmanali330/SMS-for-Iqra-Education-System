@@ -227,7 +227,7 @@ class _TransportRoutesScreenState extends State<TransportRoutesScreen>
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to add vehicle: $e')),
+          const SnackBar(content: Text('Could not add vehicle. Please try again.')),
         );
       }
     } finally {
@@ -273,7 +273,7 @@ class _TransportRoutesScreenState extends State<TransportRoutesScreen>
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to delete vehicle: $e')),
+          const SnackBar(content: Text('Could not delete vehicle. Please try again.')),
         );
       }
     }
@@ -844,7 +844,7 @@ class _TransportRoutesScreenState extends State<TransportRoutesScreen>
                         if (mounted) {
                           ScaffoldMessenger.of(this.context).showSnackBar(
                             SnackBar(
-                              content: Text('Failed to assign student: $e'),
+                              content: const Text('Could not assign student. Please try again.'),
                               backgroundColor: Colors.red,
                             ),
                           );

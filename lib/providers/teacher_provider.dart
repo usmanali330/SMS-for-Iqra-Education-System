@@ -35,7 +35,7 @@ class TeacherProvider with ChangeNotifier {
       _activeCount = await _repository.getActiveTeacherCount();
       notifyListeners();
     } catch (e) {
-      _errorMessage = 'Failed to load teacher summary: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
       notifyListeners();
     }
   }
@@ -76,7 +76,7 @@ class TeacherProvider with ChangeNotifier {
       );
       _activeCount = await _repository.getActiveTeacherCount();
     } catch (e) {
-      _errorMessage = 'Failed to fetch teachers: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -97,7 +97,7 @@ class TeacherProvider with ChangeNotifier {
       _teachers = [..._teachers, ...page];
       _pagination.appendPage(page.length);
     } catch (e) {
-      _errorMessage = 'Failed to load more teachers: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
     } finally {
       _pagination.isLoadingMore = false;
       notifyListeners();
@@ -108,7 +108,7 @@ class TeacherProvider with ChangeNotifier {
     try {
       return await _repository.getTeacherById(id);
     } catch (e) {
-      _errorMessage = 'Failed to load teacher: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
       notifyListeners();
       return null;
     }
@@ -127,7 +127,7 @@ class TeacherProvider with ChangeNotifier {
       await fetchTeachers(refresh: true, query: _query, statusFilter: _statusFilter);
       return true;
     } catch (e) {
-      _errorMessage = 'Failed to save teacher: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
       return false;
     } finally {
       _isLoading = false;
@@ -146,7 +146,7 @@ class TeacherProvider with ChangeNotifier {
       await fetchTeachers(refresh: true, query: _query, statusFilter: _statusFilter);
       return true;
     } catch (e) {
-      _errorMessage = 'Failed to delete teacher: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
       return false;
     } finally {
       _isLoading = false;
@@ -161,7 +161,7 @@ class TeacherProvider with ChangeNotifier {
     try {
       _teachers = await _repository.getAllTeachers(limit: 1000);
     } catch (e) {
-      _errorMessage = 'Failed to fetch all teachers: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
     } finally {
       _isLoading = false;
       notifyListeners();

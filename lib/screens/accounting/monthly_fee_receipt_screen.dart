@@ -107,7 +107,7 @@ class _MonthlyFeeReceiptScreenState extends State<MonthlyFeeReceiptScreen> {
     } catch (error) {
       if (!mounted) return;
       setState(() {
-        _lookupMessage = 'Student lookup failed: $error';
+        _lookupMessage = 'Could not complete the lookup. Please try again.';
         _lookupMessageIsError = true;
       });
     } finally {
@@ -195,7 +195,7 @@ class _MonthlyFeeReceiptScreenState extends State<MonthlyFeeReceiptScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text('PDF action failed: $error')));
+      ).showSnackBar(const SnackBar(content: Text('Could not create the PDF. Please try again.')));
     } finally {
       if (mounted) setState(() => _isProcessingPdf = false);
     }

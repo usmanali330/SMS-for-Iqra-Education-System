@@ -23,7 +23,7 @@ class NoticeProvider with ChangeNotifier {
       _pagination.setTotal(await _repository.getNoticeCount());
       notifyListeners();
     } catch (e) {
-      _errorMessage = 'Failed to load notice summary: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
       notifyListeners();
     }
   }
@@ -45,7 +45,7 @@ class NoticeProvider with ChangeNotifier {
       _pagination.appendPage(page.length);
       _pagination.setTotal(await _repository.getNoticeCount());
     } catch (e) {
-      _errorMessage = 'Failed to fetch notices: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -64,7 +64,7 @@ class NoticeProvider with ChangeNotifier {
       _notices = [..._notices, ...page];
       _pagination.appendPage(page.length);
     } catch (e) {
-      _errorMessage = 'Failed to load more notices: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
     } finally {
       _pagination.isLoadingMore = false;
       notifyListeners();
@@ -79,7 +79,7 @@ class NoticeProvider with ChangeNotifier {
       await fetchNotices(refresh: true);
       return true;
     } catch (e) {
-      _errorMessage = 'Failed to add notice: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
       return false;
     } finally {
       _isLoading = false;
@@ -95,7 +95,7 @@ class NoticeProvider with ChangeNotifier {
       await fetchNotices(refresh: true);
       return true;
     } catch (e) {
-      _errorMessage = 'Failed to delete notice: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
       return false;
     } finally {
       _isLoading = false;

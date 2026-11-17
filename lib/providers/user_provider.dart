@@ -28,7 +28,7 @@ class UserProvider with ChangeNotifier {
       }
       return true;
     } catch (e) {
-      _errorMessage = "Login error: \$e";
+      _errorMessage = 'Could not complete the request. Please try again.';
       return false;
     } finally {
       _isLoading = false;
@@ -62,7 +62,7 @@ class UserProvider with ChangeNotifier {
       await _repository.insertUser(user);
       return true;
     } catch (e) {
-      _errorMessage = "Registration failed: \$e";
+      _errorMessage = 'Could not complete the request. Please try again.';
       return false;
     } finally {
       _isLoading = false;

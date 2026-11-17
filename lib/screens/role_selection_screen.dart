@@ -245,7 +245,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
     } catch (error) {
       if (!mounted) return;
       setState(() {
-        _setupError = 'Could not check for an admin account: $error';
+        _setupError = 'Could not check admin setup. Please try again.';
         _isCheckingAdmin = false;
       });
     }

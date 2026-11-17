@@ -81,7 +81,7 @@ class StudentProvider with ChangeNotifier {
       _activeCount = await _repository.getActiveStudentCount();
       notifyListeners();
     } catch (e) {
-      _errorMessage = 'Failed to load student summary: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
       notifyListeners();
     }
   }
@@ -131,7 +131,7 @@ class StudentProvider with ChangeNotifier {
       );
       _activeCount = await _repository.getActiveStudentCount();
     } catch (e) {
-      _errorMessage = 'Failed to fetch students: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -148,7 +148,7 @@ class StudentProvider with ChangeNotifier {
       );
       notifyListeners();
     } catch (e) {
-      _errorMessage = 'Failed to load students: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
       notifyListeners();
     }
   }
@@ -168,7 +168,7 @@ class StudentProvider with ChangeNotifier {
       _students = [..._students, ...page];
       _pagination.appendPage(page.length);
     } catch (e) {
-      _errorMessage = 'Failed to load more students: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
     } finally {
       _pagination.isLoadingMore = false;
       notifyListeners();
@@ -179,7 +179,7 @@ class StudentProvider with ChangeNotifier {
     try {
       return await _repository.getStudentById(id);
     } catch (e) {
-      _errorMessage = 'Failed to load student: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
       notifyListeners();
       return null;
     }
@@ -242,7 +242,7 @@ class StudentProvider with ChangeNotifier {
       );
       return true;
     } catch (e) {
-      _errorMessage = 'Failed to save student: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
       return false;
     } finally {
       _isLoading = false;
@@ -285,7 +285,7 @@ class StudentProvider with ChangeNotifier {
       );
       return true;
     } catch (e) {
-      _errorMessage = 'Failed to delete student: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
       return false;
     } finally {
       _isLoading = false;
@@ -316,7 +316,7 @@ class StudentProvider with ChangeNotifier {
       _pagination.appendPage(_students.length);
       _pagination.setTotal(_students.length);
     } catch (e) {
-      _errorMessage = 'Failed to fetch students by class: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
     } finally {
       _isLoading = false;
       notifyListeners();

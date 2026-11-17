@@ -23,7 +23,7 @@ class SubjectProvider with ChangeNotifier {
       _pagination.setTotal(await _repository.getSubjectCount());
       notifyListeners();
     } catch (e) {
-      _errorMessage = 'Failed to load subject summary: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
       notifyListeners();
     }
   }
@@ -45,7 +45,7 @@ class SubjectProvider with ChangeNotifier {
       _pagination.appendPage(page.length);
       _pagination.setTotal(await _repository.getSubjectCount());
     } catch (e) {
-      _errorMessage = 'Failed to fetch subjects: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -64,7 +64,7 @@ class SubjectProvider with ChangeNotifier {
       _subjects = [..._subjects, ...page];
       _pagination.appendPage(page.length);
     } catch (e) {
-      _errorMessage = 'Failed to load more subjects: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
     } finally {
       _pagination.isLoadingMore = false;
       notifyListeners();
@@ -81,7 +81,7 @@ class SubjectProvider with ChangeNotifier {
       _pagination.appendPage(_subjects.length);
       _pagination.setTotal(_subjects.length);
     } catch (e) {
-      _errorMessage = 'Failed to fetch subjects: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -96,7 +96,7 @@ class SubjectProvider with ChangeNotifier {
       await fetchAllSubjects(refresh: true);
       return true;
     } catch (e) {
-      _errorMessage = 'Failed to add subject: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
       return false;
     } finally {
       _isLoading = false;
@@ -112,7 +112,7 @@ class SubjectProvider with ChangeNotifier {
       await fetchAllSubjects(refresh: true);
       return true;
     } catch (e) {
-      _errorMessage = 'Failed to update subject: $e';
+      _errorMessage = 'Could not complete the request. Please try again.';
       return false;
     } finally {
       _isLoading = false;

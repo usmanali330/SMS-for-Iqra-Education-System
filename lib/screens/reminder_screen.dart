@@ -39,7 +39,7 @@ class _ReminderScreenState extends State<ReminderScreen> {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text('Failed to load reminders: $e')));
+        ).showSnackBar(const SnackBar(content: Text('Could not load reminders. Please try again.')));
       }
     }
   }
@@ -135,7 +135,7 @@ class _ReminderScreenState extends State<ReminderScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text('Failed to save reminder: $e')));
+      ).showSnackBar(const SnackBar(content: Text('Could not save reminder. Please try again.')));
     } finally {
       if (mounted) {
         setState(() => _isLoading = false);
