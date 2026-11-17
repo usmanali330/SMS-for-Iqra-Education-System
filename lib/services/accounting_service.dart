@@ -377,39 +377,62 @@ class AccountingService {
         message: 'Invalid teacher record',
       );
     }
-
-    final exists = await _salaryPayoutRepository.hasPayoutForMonth(
-      teacher.id!,
-      month,
-    );
-    if (exists) {
+    if (amount <= 0) {
       return PaymentRecordResult(
         success: false,
-        message: 'Salary already recorded for $month',
+        message: 'Amount must be greater than zero.',
       );
     }
 
     try {
-      await _salaryPayoutRepository.insertPayout(
-        SalaryPayoutModel(
-          teacherId: teacher.id!,
-          amount: amount,
-          month: month,
-          paymentDate:
-              paymentDate ?? DateTime.now().toIso8601String().split('T').first,
-          status: 'Paid',
-          paymentMethod: paymentMethod,
-          reference: reference,
-          remarks: remarks,
-          createdAt: DateTime.now().toIso8601String(),
-        ),
-      );
+      final db = await _dbHelper.database;
+      if (db == null) {
+        return PaymentRecordResult(
+          success: false,
+          message: 'Database is not available.',
+        );
+      }
+      final inserted = await db.transaction((txn) async {
+        final existing = await txn.query(
+          DatabaseConstants.tableSalaryPayouts,
+          columns: [DatabaseConstants.colId],
+          where: '${DatabaseConstants.colSalaryPayoutTeacherId} = ? AND ${DatabaseConstants.colSalaryPayoutMonth} = ?',
+          whereArgs: [teacher.id, month],
+          limit: 1,
+        );
+        if (existing.isNotEmpty) return false;
+        final rowId = await _salaryPayoutRepository.insertPayout(
+          SalaryPayoutModel(
+            teacherId: teacher.id!,
+            amount: amount,
+            month: month,
+            paymentDate:
+                paymentDate ?? DateTime.now().toIso8601String().split('T').first,
+            status: 'Paid',
+            paymentMethod: paymentMethod,
+            reference: reference,
+            remarks: remarks,
+            createdAt: DateTime.now().toIso8601String(),
+          ),
+          executor: txn,
+        );
+        return rowId > 0;
+      });
+      if (!inserted) {
+        return PaymentRecordResult(
+          success: false,
+          message: 'Salary already recorded for $month',
+        );
+      }
       return PaymentRecordResult(
         success: true,
         message: 'Salary payout recorded',
       );
-    } catch (e) {
-      return PaymentRecordResult(success: false, message: e.toString());
+    } catch (_) {
+      return PaymentRecordResult(
+        success: false,
+        message: 'Could not record salary payout. Please try again.',
+      );
     }
   }
 

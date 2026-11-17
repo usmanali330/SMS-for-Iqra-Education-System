@@ -98,6 +98,16 @@ class NotificationRepository {
     });
   }
 
+  Future<int> markAsUnread(String notificationId, String userId) async {
+    final db = await _dbHelper.database;
+    if (db == null) return 0;
+    return db.delete(
+      DatabaseConstants.tableNotificationReads,
+      where: '${DatabaseConstants.colReadNotificationId} = ? AND ${DatabaseConstants.colReadUserId} = ?',
+      whereArgs: [notificationId, userId],
+    );
+  }
+
   Future<List<String>> getReadNotificationIds(String userId) async {
     final db = await _dbHelper.database;
     if (db == null) return [];

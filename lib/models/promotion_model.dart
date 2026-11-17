@@ -5,6 +5,8 @@ class PromotionModel {
   final int studentId;
   final String oldClass;
   final String newClass;
+  final int? oldClassId;
+  final int? newClassId;
   final String promotedDate;
   final String promotedBy;
 
@@ -13,6 +15,8 @@ class PromotionModel {
     required this.studentId,
     required this.oldClass,
     required this.newClass,
+    this.oldClassId,
+    this.newClassId,
     required this.promotedDate,
     required this.promotedBy,
   });
@@ -22,6 +26,8 @@ class PromotionModel {
     int? studentId,
     String? oldClass,
     String? newClass,
+    int? oldClassId,
+    int? newClassId,
     String? promotedDate,
     String? promotedBy,
   }) {
@@ -30,6 +36,8 @@ class PromotionModel {
       studentId: studentId ?? this.studentId,
       oldClass: oldClass ?? this.oldClass,
       newClass: newClass ?? this.newClass,
+      oldClassId: oldClassId ?? this.oldClassId,
+      newClassId: newClassId ?? this.newClassId,
       promotedDate: promotedDate ?? this.promotedDate,
       promotedBy: promotedBy ?? this.promotedBy,
     );
@@ -41,6 +49,8 @@ class PromotionModel {
       'student_id': studentId,
       'old_class': oldClass,
       'new_class': newClass,
+      'old_class_id': oldClassId,
+      'new_class_id': newClassId,
       'promoted_date': promotedDate,
       'promoted_by': promotedBy,
     };
@@ -52,6 +62,8 @@ class PromotionModel {
       studentId: map['student_id'] ?? 0,
       oldClass: map['old_class'] ?? '',
       newClass: map['new_class'] ?? '',
+      oldClassId: map['old_class_id'] as int?,
+      newClassId: map['new_class_id'] as int?,
       promotedDate: map['promoted_date'] ?? '',
       promotedBy: map['promoted_by'] ?? '',
     );

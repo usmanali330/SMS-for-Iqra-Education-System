@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:go_router/go_router.dart';
 import '../../providers/exam_provider.dart';
 import '../../providers/class_provider.dart';
 import '../../models/result_model.dart';
@@ -377,7 +378,7 @@ class _ExaminationDashboardScreenState extends State<ExaminationDashboardScreen>
             title: Text(e.examName, style: const TextStyle(fontWeight: FontWeight.bold)),
             subtitle: Text('${e.examType} • ${e.startDate}'),
             trailing: const Icon(Icons.chevron_right),
-            onTap: () {},
+            onTap: () => context.go('/examination/examinations'),
           )),
           const SizedBox(height: AppSpacing.md),
         ],

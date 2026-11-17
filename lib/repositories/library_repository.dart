@@ -90,67 +90,51 @@ class LibraryRepository {
   Future<int> issueBook(BookIssue issue) async {
     final db = await _dbHelper.database;
     if (db == null) return 0;
-
-    // Begin transaction
-    final batch = db.batch();
-
-    // Insert issue record
-    final issueData = issue.toJson();
-    issueData.remove('id');
-    batch.insert(DatabaseConstants.tableBookIssues, issueData);
-
-    // Update available quantity
-    batch.rawUpdate(
-      'UPDATE ${DatabaseConstants.tableLibraryBooks} SET available_quantity = available_quantity - 1 WHERE id = ? AND available_quantity > 0',
-      [issue.bookId],
-    );
-
-    final results = await batch.commit();
-    return results.first as int;
+    return db.transaction((txn) async {
+      final updated = await txn.rawUpdate(
+        'UPDATE ${DatabaseConstants.tableLibraryBooks} SET available_quantity = available_quantity - 1 WHERE id = ? AND available_quantity > 0',
+        [issue.bookId],
+      );
+      if (updated == 0) return 0;
+      final issueData = issue.toJson()..remove('id');
+      return txn.insert(DatabaseConstants.tableBookIssues, issueData);
+    });
   }
 
   Future<int> returnBook(String issueId) async {
     final db = await _dbHelper.database;
     if (db == null) return 0;
 
-    // Get issue details
-    final issues = await db.query(
-      DatabaseConstants.tableBookIssues,
-      where: 'id = ?',
-      whereArgs: [issueId],
-    );
-
-    if (issues.isEmpty) return 0;
-
-    final issue = issues.first;
-    final bookId = issue['book_id'];
-    final returnDate = DateTime.now();
-    final dueDate = DateTime.parse(issue['due_date'] as String);
-    
-    // Calculate fine if overdue (1 per day)
-    double fine = 0.0;
-    if (returnDate.isAfter(dueDate)) {
+    return db.transaction((txn) async {
+      final issues = await txn.query(
+        DatabaseConstants.tableBookIssues,
+        where: 'id = ? AND status = ?',
+        whereArgs: [issueId, 'issued'],
+        limit: 1,
+      );
+      if (issues.isEmpty) return 0;
+      final issue = issues.first;
+      final returnDate = DateTime.now();
+      final dueDate = DateTime.tryParse(issue['due_date'] as String? ?? '') ?? returnDate;
       final daysLate = returnDate.difference(dueDate).inDays;
-      fine = daysLate * 1.0;
-    }
-
-    // Begin transaction
-    final batch = db.batch();
-
-    // Update issue record
-    batch.rawUpdate(
-      'UPDATE ${DatabaseConstants.tableBookIssues} SET status = ?, return_date = ?, fine = ? WHERE id = ?',
-      ['returned', returnDate.toIso8601String(), fine, issueId],
-    );
-
-    // Update available quantity
-    batch.rawUpdate(
-      'UPDATE ${DatabaseConstants.tableLibraryBooks} SET available_quantity = available_quantity + 1 WHERE id = ?',
-      [bookId],
-    );
-
-    final results = await batch.commit();
-    return results.first as int;
+      final fine = daysLate > 0 ? daysLate.toDouble() : 0.0;
+      final updated = await txn.update(
+        DatabaseConstants.tableBookIssues,
+        {
+          'status': 'returned',
+          'return_date': returnDate.toIso8601String(),
+          'fine': fine,
+        },
+        where: 'id = ? AND status = ?',
+        whereArgs: [issueId, 'issued'],
+      );
+      if (updated == 0) return 0;
+      await txn.rawUpdate(
+        'UPDATE ${DatabaseConstants.tableLibraryBooks} SET available_quantity = available_quantity + 1 WHERE id = ?',
+        [issue['book_id']],
+      );
+      return updated;
+    });
   }
 
   Future<List<BookIssue>> getActiveIssues({

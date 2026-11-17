@@ -1,6 +1,6 @@
 class DatabaseConstants {
   static const String dbName = 'school_erp.db';
-  static const int dbVersion = 14;
+  static const int dbVersion = 15;
 
   // Table Names
   static const String tableUsers = 'users';
@@ -270,6 +270,8 @@ class DatabaseConstants {
   static const String colPromotionStudentId = 'student_id';
   static const String colPromotionOldClass = 'old_class';
   static const String colPromotionNewClass = 'new_class';
+  static const String colPromotionOldClassId = 'old_class_id';
+  static const String colPromotionNewClassId = 'new_class_id';
   static const String colPromotionDate = 'promoted_date';
   static const String colPromotionBy = 'promoted_by';
 

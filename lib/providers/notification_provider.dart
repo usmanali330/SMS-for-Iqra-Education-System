@@ -189,6 +189,17 @@ class NotificationProvider extends ChangeNotifier {
     }
   }
 
+  Future<void> markAsUnread(String notificationId, String userId) async {
+    try {
+      await _repository.markAsUnread(notificationId, userId);
+      _readIds.remove(notificationId);
+      notifyListeners();
+    } catch (_) {
+      _error = 'Could not update notification status.';
+      notifyListeners();
+    }
+  }
+
   /// Mark all notifications as read
   Future<void> markAllAsRead(String userId) async {
     try {

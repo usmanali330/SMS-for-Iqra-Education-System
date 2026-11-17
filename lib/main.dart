@@ -1,4 +1,5 @@
-import 'dart:io' show Platform;
+import 'dart:async';
+import 'dart:io' show Directory, File, FileMode, Platform;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -22,46 +23,84 @@ import 'services/app_bootstrap_service.dart';
 
 import 'routes/app_router.dart';
 
+final GlobalKey<ScaffoldMessengerState> _scaffoldMessengerKey =
+    GlobalKey<ScaffoldMessengerState>();
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  FlutterError.onError = (details) {
+    FlutterError.presentError(details);
+    _logApplicationError(details.exception, details.stack ?? StackTrace.current);
+    _showApplicationError();
+  };
 
-  if (!kIsWeb && (Platform.isWindows || Platform.isLinux)) {
-    // Initialize FFI
-    sqfliteFfiInit();
-    databaseFactory = databaseFactoryFfi;
-  }
+  await runZonedGuarded<Future<void>>(() async {
+    if (!kIsWeb && (Platform.isWindows || Platform.isLinux)) {
+      // Initialize FFI
+      sqfliteFfiInit();
+      databaseFactory = databaseFactoryFfi;
+    }
 
-  final dbHelper = DatabaseHelper();
-  // Force a database initialization
-  await dbHelper.database;
+    final dbHelper = DatabaseHelper();
+    // Force a database initialization
+    await dbHelper.database;
 
-  runApp(
-    MultiProvider(
-      providers: [
-        ChangeNotifierProvider(create: (_) => ThemeProvider()),
-        ChangeNotifierProvider(create: (_) => UserProvider()),
-        ChangeNotifierProvider(create: (_) => ExaminationProvider()),
-        ChangeNotifierProvider(create: (_) => ReminderProvider()),
-        ChangeNotifierProvider(create: (_) => TransportProvider()),
-        ChangeNotifierProvider(create: (_) => LibraryProvider()),
-        ChangeNotifierProvider(create: (_) => SchoolSettingsProvider()),
-        ChangeNotifierProvider(create: (_) => AdminProvider()),
-        ChangeNotifierProvider(create: (_) => StudentProvider()),
-        ChangeNotifierProvider(create: (_) => TeacherProvider()),
-        ChangeNotifierProvider(create: (_) => ClassProvider()),
-        ChangeNotifierProvider(create: (_) => AttendanceProvider()),
-        ChangeNotifierProvider(create: (_) => SchoolFeeProvider()),
-        ChangeNotifierProvider(create: (_) => AccountingProvider()),
-        ChangeNotifierProvider(create: (_) => ExamProvider()),
-        ChangeNotifierProvider(create: (_) => SubjectProvider()),
-        ChangeNotifierProvider(create: (_) => NoticeProvider()),
-        ChangeNotifierProvider(create: (_) => NotificationProvider()),
-        ChangeNotifierProvider(create: (_) => TimetableProvider()),
-        ChangeNotifierProvider(create: (_) => PromotionProvider()),
-        ChangeNotifierProvider(create: (_) => HostelProvider()),
-      ],
-      child: const AppRoot(),
-    ),
+    runApp(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider(create: (_) => ThemeProvider()),
+          ChangeNotifierProvider(create: (_) => UserProvider()),
+          ChangeNotifierProvider(create: (_) => ExaminationProvider()),
+          ChangeNotifierProvider(create: (_) => ReminderProvider()),
+          ChangeNotifierProvider(create: (_) => TransportProvider()),
+          ChangeNotifierProvider(create: (_) => LibraryProvider()),
+          ChangeNotifierProvider(create: (_) => SchoolSettingsProvider()),
+          ChangeNotifierProvider(create: (_) => AdminProvider()),
+          ChangeNotifierProvider(create: (_) => StudentProvider()),
+          ChangeNotifierProvider(create: (_) => TeacherProvider()),
+          ChangeNotifierProvider(create: (_) => ClassProvider()),
+          ChangeNotifierProvider(create: (_) => AttendanceProvider()),
+          ChangeNotifierProvider(create: (_) => SchoolFeeProvider()),
+          ChangeNotifierProvider(create: (_) => AccountingProvider()),
+          ChangeNotifierProvider(create: (_) => ExamProvider()),
+          ChangeNotifierProvider(create: (_) => SubjectProvider()),
+          ChangeNotifierProvider(create: (_) => NoticeProvider()),
+          ChangeNotifierProvider(create: (_) => NotificationProvider()),
+          ChangeNotifierProvider(create: (_) => TimetableProvider()),
+          ChangeNotifierProvider(create: (_) => PromotionProvider()),
+          ChangeNotifierProvider(create: (_) => HostelProvider()),
+        ],
+        child: const AppRoot(),
+      ),
+    );
+  }, (error, stack) {
+    _logApplicationError(error, stack);
+    _showApplicationError();
+  });
+}
+
+Future<void> _logApplicationError(Object error, StackTrace stack) async {
+  try {
+    final appData = Platform.environment['APPDATA'];
+    final root = appData == null || appData.isEmpty
+        ? Directory.systemTemp.path
+        : appData;
+    final directory = Directory(
+      '$root${Platform.pathSeparator}CamrodgeSystemSchool${Platform.pathSeparator}logs',
+    );
+    await directory.create(recursive: true);
+    final file = File('${directory.path}${Platform.pathSeparator}app_errors.log');
+    await file.writeAsString(
+      '${DateTime.now().toIso8601String()}\n$error\n$stack\n\n',
+      mode: FileMode.append,
+      flush: true,
+    );
+  } catch (_) {}
+}
+
+void _showApplicationError() {
+  _scaffoldMessengerKey.currentState?.showSnackBar(
+    const SnackBar(content: Text('Something went wrong. Please try again.')),
   );
 }
 
@@ -100,6 +139,7 @@ class MyApp extends StatelessWidget {
         : 'Enterprise School Management';
 
     return MaterialApp.router(
+      scaffoldMessengerKey: _scaffoldMessengerKey,
       debugShowCheckedModeBanner: false,
       title: appTitle,
       theme: AppTheme.lightTheme,

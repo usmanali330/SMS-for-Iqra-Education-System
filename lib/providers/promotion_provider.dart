@@ -20,7 +20,21 @@ class PromotionProvider with ChangeNotifier {
     try {
       _promotions = await _repository.getPromotionsByStudent(studentId);
     } catch (e) {
-      _errorMessage = "Failed to fetch promotions: \$e";
+      _errorMessage = 'Could not load promotion history.';
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> fetchAllPromotions() async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+    try {
+      _promotions = await _repository.getAllPromotions();
+    } catch (_) {
+      _errorMessage = 'Could not load promotion history.';
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -31,10 +45,10 @@ class PromotionProvider with ChangeNotifier {
     _isLoading = true;
     notifyListeners();
     try {
-      await _repository.insertPromotion(promotion);
+      await _repository.applyPromotion(promotion);
       return true;
-    } catch (e) {
-      _errorMessage = "Promotion failed: \$e";
+    } catch (_) {
+      _errorMessage = 'Could not promote this student. Check the destination class and try again.';
       return false;
     } finally {
       _isLoading = false;

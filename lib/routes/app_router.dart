@@ -61,7 +61,6 @@ import '../screens/examination/test_marks_entry_screen.dart';
 import '../screens/examination/associate_subject_screen.dart';
 import '../screens/examination/promotion_history_screen.dart';
 import '../screens/examination/examination_dashboard_screen.dart';
-import '../screens/placeholder_screen.dart';
 
 class AppRouter {
   static final _rootNavigatorKey = GlobalKey<NavigatorState>();
@@ -571,7 +570,7 @@ class AppRouter {
                 path: 'exclude_subject',
                 pageBuilder: (context, state) => _buildPageWithTransition(
                   state: state,
-                  child: const PlaceholderScreen(title: 'Exclude Subject'),
+                  child: const ExclusionInclusionScreen(isExclusion: true),
                 ),
               ),
               GoRoute(

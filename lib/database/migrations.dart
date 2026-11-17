@@ -57,6 +57,40 @@ class Migrations {
       case 14:
         await _migrateToVersion14(db);
         break;
+      case 15:
+        await _addColumnIfMissing(
+          db,
+          DatabaseConstants.tablePromotions,
+          DatabaseConstants.colPromotionOldClassId,
+          'INTEGER',
+        );
+        await _addColumnIfMissing(
+          db,
+          DatabaseConstants.tablePromotions,
+          DatabaseConstants.colPromotionNewClassId,
+          'INTEGER',
+        );
+        await db.execute(
+          'UPDATE ${DatabaseConstants.tablePromotions} SET '
+          '${DatabaseConstants.colPromotionOldClassId} = CAST(${DatabaseConstants.colPromotionOldClass} AS INTEGER) '
+          'WHERE ${DatabaseConstants.colPromotionOldClassId} IS NULL '
+          "AND TRIM(${DatabaseConstants.colPromotionOldClass}) <> '' "
+          "AND TRIM(${DatabaseConstants.colPromotionOldClass}) NOT GLOB '*[^0-9]*'",
+        );
+        await db.execute(
+          'UPDATE ${DatabaseConstants.tablePromotions} SET '
+          '${DatabaseConstants.colPromotionNewClassId} = CAST(${DatabaseConstants.colPromotionNewClass} AS INTEGER) '
+          'WHERE ${DatabaseConstants.colPromotionNewClassId} IS NULL '
+          "AND TRIM(${DatabaseConstants.colPromotionNewClass}) <> '' "
+          "AND TRIM(${DatabaseConstants.colPromotionNewClass}) NOT GLOB '*[^0-9]*'",
+        );
+        await db.execute(
+          'CREATE INDEX IF NOT EXISTS idx_promotions_student ON ${DatabaseConstants.tablePromotions}(${DatabaseConstants.colPromotionStudentId})',
+        );
+        await db.execute(
+          'CREATE INDEX IF NOT EXISTS idx_promotions_classes ON ${DatabaseConstants.tablePromotions}(${DatabaseConstants.colPromotionOldClassId}, ${DatabaseConstants.colPromotionNewClassId})',
+        );
+        break;
     }
   }
 

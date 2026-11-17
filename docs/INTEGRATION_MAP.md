@@ -9,9 +9,9 @@
 - Audit references to legacy portal fields: parent email and student old phone appear in schema/constants (retained), and student old phone appears in the data migration (required to preserve old values). No portal login username/password fields were found in app models/forms.
 - No explicit seed/test data is found in the application database creation path. The app is configured with existing packages only; this work adds none.
 - `AdminProvider.fetchSummary` in `lib/providers/providers.dart` contains a TODO and does not query SQLite, so dashboard summary data is not live through that provider.
-- No-op controls found: `lib/screens/examination/class_management_screen.dart` (lines 35, 73, 81), `lib/screens/examination/monthly_test_screen.dart` (line 111), `lib/screens/examination/promotion_history_screen.dart` (line 62), and `lib/screens/examination/examination_dashboard_screen.dart` (line 380). These need action-level review before connecting to existing workflows.
-- `lib/widgets/notification_center.dart` (line 393) reports “Mark as unread feature coming soon”; the action is not implemented.
-- `lib/routes/app_router.dart` exposes `/examination/exclude-subject` as a `PlaceholderScreen`; no real screen is wired to that route.
+- No-op controls found: `lib/screens/examination/class_management_screen.dart` (lines 35, 73, 81) is not routed; the active class management screen is `lib/screens/classes/class_management_screen.dart`, so the unused legacy screen was not changed. The monthly test edit action, promotion history, and examination dashboard exam cards were connected to existing workflows in Phase 3.
+- `lib/widgets/notification_center.dart` “Mark as unread” now clears the current admin's read marker through `NotificationProvider` and `NotificationRepository`.
+- `lib/routes/app_router.dart` now wires `/examination/exclude_subject` to the existing exclusion screen. The standalone `lib/screens/placeholder_screen.dart` remains unused and was not deleted.
 - `lib/screens/timetable_screen.dart` is no longer routed from the Time Table menu after the Summer/Winter editor was added. It remains in the repository as legacy code. `lib/screens/admin/add_timetable_screen.dart` remains reachable from the Administrator route and writes the legacy timetable table.
 - Static search found no TODO/FIXME other than the dashboard summary TODO, no application `print()` calls, and no additional `coming soon` labels besides the notification action and the Accounting fallback. Flutter analysis could not complete in this environment (see final report).
 
@@ -52,12 +52,23 @@
 
 ## Phase 2 integrity changes and limits
 
-- Database version is now 14. The pre-upgrade backup is created beside the database before `openDatabase` runs; backup failure aborts the open rather than allowing an unbacked schema upgrade.
+- Database version was 14 after Phase 2 and is now 15 after Phase 3. The pre-upgrade backup is created beside the database before `openDatabase` runs; backup failure aborts the open rather than allowing an unbacked schema upgrade.
 - Version 14 adds guarded unique indexes for non-empty admission numbers, non-empty roll numbers within a class, attendance student/date, and subject code within a class. The version 14 migration reports duplicate keys and skips the affected index without deleting rows. It runs `PRAGMA foreign_key_check` and logs orphan table/row/parent details without failing startup.
 - Existing version 11 voucher uniqueness is now guarded the same way for old databases that may already contain duplicates. Version 9 marks/result uniqueness checks remain duplicate-safe.
 - Class deletion is blocked when student, subject, exam, attendance, or legacy timetable rows reference the class. Subject deletion is blocked when exams/date sheets/marks/timetables reference it. Exam deletion removes date sheets, marks, results, and eligibility inside one transaction after confirmation.
 - Student and teacher rows with fee/payment/marks/attendance/library or subject/salary/timetable history are marked inactive instead of hard-deleted. Default daily student/teacher queries exclude status `0`; direct ID/history lookups remain available.
 - Not yet represented in code: `class_subjects`, normalized `teacher_subject_class`, exam paper IDs, Staff identity/configuration, Route entity/route fees, library members, notice/reminder foreign-key targets, and timetable linked records. The current legacy subject/class/teacher fields and date-sheet model are retained as-is to avoid an unsafe data rewrite in this integration pass. These are explicit relationship gaps, not completed links.
+
+## Phase 3 integration changes and limits
+
+- Version 15 adds nullable `old_class_id` and `new_class_id` to promotions and indexes promotion student/class IDs. Numeric historical class values are copied into the new ID columns; non-numeric legacy class labels are preserved in the original text columns.
+- Bulk promotion now updates current student class and roll number and inserts the history row in one transaction. New class roll allocation checks occupied values. Promotion history reads stored records and resolves class names by IDs where available.
+- Monthly test editing now updates the existing exam row and preserves its class ID. The exam dashboard's recent exam cards navigate to examination management. The exclusion route uses the existing exclusion screen. Notification read status can be toggled back to unread.
+- Library issue and return now perform stock and issue changes in a transaction. Issue creation requires a successful stock decrement; returns require the issue still be active, preventing double stock increments.
+- Salary payout duplicate checking and insert now share a transaction. Salary remains teacher-linked because no Staff entity or identity mapping exists.
+- Dashboard totals displayed on the admin dashboard already read provider counts/revenue initialized from repository summary queries at startup. Broader dashboard refresh after each write varies by module and is not claimed as fully verified.
+- Global Flutter and zone error handlers write to `%APPDATA%\\CamrodgeSystemSchool\\logs\\app_errors.log` (system temp fallback) and show a short SnackBar when a messenger is mounted. Startup database failure before `runApp` can only be logged; the app cannot display an in-app message before a UI exists.
+- The legacy class-management screen, placeholder screen file, and legacy timetable screen remain in place because deletion was prohibited or their active use was uncertain.
 
 ## Delete and edit rules
 

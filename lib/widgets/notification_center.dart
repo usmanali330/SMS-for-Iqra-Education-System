@@ -384,14 +384,13 @@ class _NotificationCenterState extends State<NotificationCenter> {
   }
 
   void _toggleReadStatus(BuildContext context, String notificationId, bool isRead) {
+    final userProvider = context.read<UserProvider>();
+    final userId = userProvider.currentUser?.id;
+    if (userId == null) return;
     if (!isRead) {
       _markAsRead(context, notificationId);
     } else {
-      // To mark as unread, we'd need to remove from read list
-      // This requires adding a method to the repository
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Mark as unread feature coming soon')),
-      );
+      context.read<NotificationProvider>().markAsUnread(notificationId, userId);
     }
   }
 

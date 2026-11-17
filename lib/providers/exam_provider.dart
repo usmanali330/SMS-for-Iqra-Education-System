@@ -293,6 +293,24 @@ class ExamProvider with ChangeNotifier {
     }
   }
 
+  Future<bool> updateExam(ExamModel exam) async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+    try {
+      if (exam.id == null) return false;
+      await _examRepository.updateExam(exam);
+      await fetchExams(refresh: true, query: _query);
+      return true;
+    } catch (_) {
+      _errorMessage = 'Could not update exam. Please try again.';
+      return false;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
   Future<bool> saveMarks(List<MarksModel> marksList) async {
     _isLoading = true;
     _errorMessage = null;

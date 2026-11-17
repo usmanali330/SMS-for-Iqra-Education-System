@@ -256,7 +256,9 @@ class _PromotionScreenState extends State<PromotionScreen> {
             children: [
               PrimaryButton(
                 label: 'Bulk Promote (${_selectedStudentIds.length} Students)',
-                onPressed: () => _showConfirmation(toClass),
+                onPressed: _fromClassId == _toClassId
+                    ? null
+                    : () => _showConfirmation(toClass),
                 width: isMobile ? double.infinity : null,
               ),
             ],
@@ -297,34 +299,43 @@ class _PromotionScreenState extends State<PromotionScreen> {
 
     int successCount = 0;
     for (int studentId in _selectedStudentIds) {
-      final student = studentProvider.students.firstWhere((s) => s.id == studentId);
       final promotion = PromotionModel(
         studentId: studentId,
-        oldClass: '$_fromClassId',
-        newClass: '$_toClassId',
+        oldClass: _className(_fromClassId),
+        newClass: _className(_toClassId),
+        oldClassId: _fromClassId,
+        newClassId: _toClassId,
         promotedDate: DateTime.now().toString(),
-        promotedBy: 'Admin', // Placeholder
+        promotedBy: 'Admin',
       );
 
       final success = await promotionProvider.promoteStudent(promotion);
       if (success) {
-        // Update student's class
-        await studentProvider.saveStudent(
-          student: student.copyWith(classId: _toClassId),
-          isEdit: true,
-        );
         successCount++;
       }
     }
 
     if (mounted) {
+      await studentProvider.fetchStudents(refresh: true);
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Successfully promoted $successCount students')),
       );
       setState(() {
         _selectedStudentIds.clear();
       });
-      studentProvider.fetchStudentsByClass(_fromClassId!);
+      await studentProvider.fetchStudentsByClass(_fromClassId!);
     }
+  }
+
+  String _className(int? id) {
+    if (id == null) return '-';
+    final classes = context.read<ClassProvider>().classes;
+    final matches = classes.where((item) => item.id == id);
+    if (matches.isEmpty) return 'Class $id';
+    final item = matches.first;
+    return item.section?.isNotEmpty == true
+        ? '${item.className} - ${item.section}'
+        : item.className;
   }
 }

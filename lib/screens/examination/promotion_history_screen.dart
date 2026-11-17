@@ -1,4 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../models/class_model.dart';
+import '../../models/promotion_model.dart';
+import '../../providers/class_provider.dart';
+import '../../providers/promotion_provider.dart';
+import '../../providers/student_provider.dart';
 import '../../utils/utils.dart';
 import '../../widgets/widgets.dart';
 
@@ -10,8 +16,43 @@ class PromotionHistoryScreen extends StatefulWidget {
 }
 
 class _PromotionHistoryScreenState extends State<PromotionHistoryScreen> {
+  final _searchController = TextEditingController();
+  String _search = '';
+  int? _selectedClassId;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<PromotionProvider>().fetchAllPromotions();
+      context.read<StudentProvider>().fetchStudents(refresh: true);
+      context.read<ClassProvider>().fetchClasses(refresh: true);
+    });
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  List<PromotionModel> _filteredPromotions(
+    List<PromotionModel> promotions,
+    StudentProvider students,
+  ) => promotions.where((promotion) {
+    if (_selectedClassId != null && promotion.newClassId != _selectedClassId) return false;
+    if (_search.isEmpty) return true;
+    final student = students.students.where((item) => item.id == promotion.studentId);
+    if (student.isEmpty) return false;
+    final record = student.first;
+    final name = '${record.firstName} ${record.lastName ?? ''}'.toLowerCase();
+    return name.contains(_search) || (record.rollNo ?? '').toLowerCase().contains(_search);
+  }).toList();
+
   @override
   Widget build(BuildContext context) {
+    final promotions = context.watch<PromotionProvider>();
+    final students = context.watch<StudentProvider>();
     return Scaffold(
       appBar: const CustomAppBar(title: 'Promotion History'),
       body: SingleChildScrollView(
@@ -25,16 +66,21 @@ class _PromotionHistoryScreenState extends State<PromotionHistoryScreen> {
               showBackButton: false,
             ),
             const SizedBox(height: AppSpacing.xl),
-            _buildFilters(),
+            _buildFilters(context.read<ClassProvider>().classes),
             const SizedBox(height: AppSpacing.lg),
-            _buildHistoryTable(),
+            if (promotions.isLoading)
+              const Center(child: CircularProgressIndicator())
+            else if (_filteredPromotions(promotions.promotions, students).isEmpty)
+              const EmptyState(icon: Icons.history, title: 'No promotion history', message: 'Promotion records will appear here after students are promoted.')
+            else
+              _buildHistoryTable(_filteredPromotions(promotions.promotions, students), students, context.read<ClassProvider>()),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildFilters() {
+  Widget _buildFilters(List<ClassModel> classes) {
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.lg),
@@ -42,24 +88,26 @@ class _PromotionHistoryScreenState extends State<PromotionHistoryScreen> {
           children: [
             AdaptiveFormGrid(
               children: [
-                const CustomTextField(
+                CustomTextField(
+                  controller: _searchController,
                   label: 'Student Name/Roll No',
                   hint: 'Search...',
                   prefixIcon: Icons.search,
+                  onChanged: (value) => setState(() => _search = value.trim().toLowerCase()),
                 ),
-                CustomDropdown<String>(
+                CustomDropdown<int?>(
                   label: 'Current Class',
-                  value: null,
-                  items: const [],
-                  itemLabelBuilder: (v) => v,
-                  onChanged: (v) {},
+                  value: _selectedClassId,
+                  items: [null, ...classes.where((item) => item.id != null).map((item) => item.id!)],
+                  itemLabelBuilder: (id) => id == null ? 'All classes' : _className(id, classes),
+                  onChanged: (value) => setState(() => _selectedClassId = value),
                 ),
               ],
             ),
             const SizedBox(height: AppSpacing.md),
             PrimaryButton(
               label: 'Search History',
-              onPressed: () {},
+              onPressed: () => setState(() => _search = _searchController.text.trim().toLowerCase()),
               icon: Icons.search,
               width: double.infinity,
             ),
@@ -69,7 +117,19 @@ class _PromotionHistoryScreenState extends State<PromotionHistoryScreen> {
     );
   }
 
-  Widget _buildHistoryTable() {
+  String _className(int? id, List<ClassModel> classes) {
+    if (id == null) return '-';
+    final matches = classes.where((item) => item.id == id);
+    if (matches.isEmpty) return 'Class $id';
+    final item = matches.first;
+    return item.section?.isNotEmpty == true ? '${item.className} - ${item.section}' : item.className;
+  }
+
+  Widget _buildHistoryTable(
+    List<PromotionModel> history,
+    StudentProvider students,
+    ClassProvider classes,
+  ) {
     return Container(
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
@@ -91,7 +151,18 @@ class _PromotionHistoryScreenState extends State<PromotionHistoryScreen> {
               DataColumn(label: Text('Promotion Date')),
               DataColumn(label: Text('Status')),
             ],
-            rows: const [],
+            rows: history.map((promotion) {
+              final records = students.students.where((student) => student.id == promotion.studentId);
+              final student = records.isEmpty ? null : records.first;
+              return DataRow(cells: [
+                DataCell(Text(student?.rollNo ?? '-')),
+                DataCell(Text(student == null ? 'Student #${promotion.studentId}' : '${student.firstName} ${student.lastName ?? ''}'.trim())),
+                DataCell(Text(promotion.oldClassId == null ? promotion.oldClass : _className(promotion.oldClassId, classes.classes))),
+                DataCell(Text(promotion.newClassId == null ? promotion.newClass : _className(promotion.newClassId, classes.classes))),
+                DataCell(Text(promotion.promotedDate.split('T').first)),
+                DataCell(const Text('Promoted')),
+              ]);
+            }).toList(),
           ),
         ),
       ),

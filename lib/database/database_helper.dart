@@ -445,6 +445,8 @@ class DatabaseHelper {
         ${DatabaseConstants.colPromotionStudentId} INTEGER,
         ${DatabaseConstants.colPromotionOldClass} TEXT,
         ${DatabaseConstants.colPromotionNewClass} TEXT,
+        ${DatabaseConstants.colPromotionOldClassId} INTEGER,
+        ${DatabaseConstants.colPromotionNewClassId} INTEGER,
         ${DatabaseConstants.colPromotionDate} TEXT,
         ${DatabaseConstants.colPromotionBy} TEXT,
         FOREIGN KEY (${DatabaseConstants.colPromotionStudentId}) REFERENCES ${DatabaseConstants.tableStudents} (${DatabaseConstants.colId}) ON DELETE CASCADE
