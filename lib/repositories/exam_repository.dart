@@ -95,10 +95,17 @@ class ExamRepository {
   Future<int> deleteExam(int id) async {
     final db = await _dbHelper.database;
     if (db == null) return 0;
-    return await db.delete(
-      DatabaseConstants.tableExams,
-      where: '${DatabaseConstants.colId} = ?',
-      whereArgs: [id],
-    );
+    return db.transaction((txn) async {
+      await txn.delete(DatabaseConstants.tableDateSheets,
+          where: '${DatabaseConstants.colDateSheetExamId} = ?', whereArgs: [id]);
+      await txn.delete(DatabaseConstants.tableMarks,
+          where: '${DatabaseConstants.colMarksExamId} = ?', whereArgs: [id]);
+      await txn.delete(DatabaseConstants.tableResults,
+          where: '${DatabaseConstants.colResultExamId} = ?', whereArgs: [id]);
+      await txn.delete(DatabaseConstants.tableExamEligibility,
+          where: '${DatabaseConstants.colEligibilityExamId} = ?', whereArgs: [id]);
+      return txn.delete(DatabaseConstants.tableExams,
+          where: '${DatabaseConstants.colId} = ?', whereArgs: [id]);
+    });
   }
 }

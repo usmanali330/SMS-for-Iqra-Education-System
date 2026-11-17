@@ -50,6 +50,15 @@
 - Reminder and notification targets should link to voucher, exam, or class where applicable. Class notices must be filtered to that class.
 - Dashboard counts and totals should use live repository queries and refresh after writes.
 
+## Phase 2 integrity changes and limits
+
+- Database version is now 14. The pre-upgrade backup is created beside the database before `openDatabase` runs; backup failure aborts the open rather than allowing an unbacked schema upgrade.
+- Version 14 adds guarded unique indexes for non-empty admission numbers, non-empty roll numbers within a class, attendance student/date, and subject code within a class. The version 14 migration reports duplicate keys and skips the affected index without deleting rows. It runs `PRAGMA foreign_key_check` and logs orphan table/row/parent details without failing startup.
+- Existing version 11 voucher uniqueness is now guarded the same way for old databases that may already contain duplicates. Version 9 marks/result uniqueness checks remain duplicate-safe.
+- Class deletion is blocked when student, subject, exam, attendance, or legacy timetable rows reference the class. Subject deletion is blocked when exams/date sheets/marks/timetables reference it. Exam deletion removes date sheets, marks, results, and eligibility inside one transaction after confirmation.
+- Student and teacher rows with fee/payment/marks/attendance/library or subject/salary/timetable history are marked inactive instead of hard-deleted. Default daily student/teacher queries exclude status `0`; direct ID/history lookups remain available.
+- Not yet represented in code: `class_subjects`, normalized `teacher_subject_class`, exam paper IDs, Staff identity/configuration, Route entity/route fees, library members, notice/reminder foreign-key targets, and timetable linked records. The current legacy subject/class/teacher fields and date-sheet model are retained as-is to avoid an unsafe data rewrite in this integration pass. These are explicit relationship gaps, not completed links.
+
 ## Delete and edit rules
 
 - Block deletion of classes, subjects, exams, timetables, and teachers while dependent records exist; give a message naming the dependent records.

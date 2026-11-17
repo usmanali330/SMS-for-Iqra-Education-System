@@ -60,10 +60,30 @@ class SubjectRepository {
   Future<int> deleteSubject(int id) async {
     final db = await _dbHelper.database;
     if (db == null) return 0;
-    return await db.delete(
-      DatabaseConstants.tableSubjects,
-      where: '${DatabaseConstants.colId} = ?',
-      whereArgs: [id],
-    );
+    return db.transaction((txn) async {
+      final links = <String, String>{
+      'exams': DatabaseConstants.tableExams,
+      'exam papers': DatabaseConstants.tableDateSheets,
+      'marks': DatabaseConstants.tableMarks,
+      'time table entries': DatabaseConstants.tableTimetable,
+    };
+    final blocking = <String>[];
+    for (final entry in links.entries) {
+      final rows = await txn.rawQuery(
+        'SELECT COUNT(*) AS count FROM ${entry.value} WHERE '
+        '${entry.value == DatabaseConstants.tableDateSheets ? DatabaseConstants.colDateSheetSubjectId : DatabaseConstants.colExamSubjectId} = ?',
+        [id],
+      );
+      if ((rows.first['count'] as int? ?? 0) > 0) blocking.add(entry.key);
+    }
+      if (blocking.isNotEmpty) {
+        throw StateError('Cannot delete subject: linked ${blocking.join(', ')} exist.');
+      }
+      return txn.delete(
+        DatabaseConstants.tableSubjects,
+        where: '${DatabaseConstants.colId} = ?',
+        whereArgs: [id],
+      );
+    });
   }
 }

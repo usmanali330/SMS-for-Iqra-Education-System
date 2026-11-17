@@ -125,10 +125,36 @@ class ClassRepository {
   Future<int> deleteClass(int id) async {
     final db = await _dbHelper.database;
     if (db == null) return 0;
-    return await db.delete(
-      DatabaseConstants.tableClasses,
-      where: '${DatabaseConstants.colId} = ?',
-      whereArgs: [id],
-    );
+    return db.transaction((txn) async {
+      final dependencies = <String, String>{
+      'students': DatabaseConstants.tableStudents,
+      'subjects': DatabaseConstants.tableSubjects,
+      'exams': DatabaseConstants.tableExams,
+      'attendance records': DatabaseConstants.tableAttendance,
+      'time table entries': DatabaseConstants.tableTimetable,
+    };
+    final blocking = <String>[];
+    for (final entry in dependencies.entries) {
+      final column = entry.value == DatabaseConstants.tableStudents
+          ? DatabaseConstants.colStudentClassId
+          : entry.value == DatabaseConstants.tableSubjects
+              ? DatabaseConstants.colSubjectClassId
+              : entry.value == DatabaseConstants.tableExams
+                  ? DatabaseConstants.colExamClassId
+                  : entry.value == DatabaseConstants.tableAttendance
+                      ? DatabaseConstants.colAttendanceClassId
+                      : DatabaseConstants.colTimetableClassId;
+      final rows = await txn.rawQuery(
+        'SELECT COUNT(*) AS count FROM ${entry.value} WHERE $column = ?',
+        [id],
+      );
+      if ((rows.first['count'] as int? ?? 0) > 0) blocking.add(entry.key);
+    }
+      if (blocking.isNotEmpty) {
+        throw StateError('Cannot delete class: linked ${blocking.join(', ')} exist.');
+      }
+      return txn.delete(DatabaseConstants.tableClasses,
+          where: '${DatabaseConstants.colId} = ?', whereArgs: [id]);
+    });
   }
 }

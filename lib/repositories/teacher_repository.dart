@@ -96,11 +96,39 @@ class TeacherRepository {
   Future<int> deleteTeacher(int id) async {
     final db = await _dbHelper.database;
     if (db == null) return 0;
-    return await db.delete(
-      DatabaseConstants.tableTeachers,
-      where: '${DatabaseConstants.colId} = ?',
-      whereArgs: [id],
-    );
+    return db.transaction((txn) async {
+      final links = <String, String>{
+        'subject assignments': DatabaseConstants.tableSubjects,
+        'salary records': DatabaseConstants.tableSalaryPayouts,
+        'time table entries': DatabaseConstants.tableTimetable,
+      };
+      var hasHistory = false;
+      for (final entry in links.entries) {
+        final column = entry.value == DatabaseConstants.tableSubjects
+            ? DatabaseConstants.colSubjectTeacherId
+            : entry.value == DatabaseConstants.tableSalaryPayouts
+                ? DatabaseConstants.colSalaryPayoutTeacherId
+                : DatabaseConstants.colTimetableTeacherId;
+        final rows = await txn.rawQuery(
+          'SELECT COUNT(*) AS count FROM ${entry.value} WHERE $column = ?',
+          [id],
+        );
+        if ((rows.first['count'] as int? ?? 0) > 0) hasHistory = true;
+      }
+      if (hasHistory) {
+        return (await txn.update(
+          DatabaseConstants.tableTeachers,
+          {DatabaseConstants.colStatus: 0},
+          where: '${DatabaseConstants.colId} = ?',
+          whereArgs: [id],
+        )) * -1;
+      }
+      return txn.delete(
+        DatabaseConstants.tableTeachers,
+        where: '${DatabaseConstants.colId} = ?',
+        whereArgs: [id],
+      );
+    });
   }
 
   void _applyFilters(
@@ -112,6 +140,8 @@ class TeacherRepository {
     if (status != null) {
       parts.add('${DatabaseConstants.colStatus} = ?');
       args.add(status);
+    } else {
+      parts.add('(${DatabaseConstants.colStatus} IS NULL OR ${DatabaseConstants.colStatus} <> 0)');
     }
     final trimmed = query?.trim();
     if (trimmed != null && trimmed.isNotEmpty) {

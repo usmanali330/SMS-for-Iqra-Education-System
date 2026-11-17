@@ -198,10 +198,23 @@ class _ExamManagementScreenState extends State<ExamManagementScreen> {
                           icon: const Icon(Icons.delete_outline, size: 18, color: AppTheme.danger),
                           tooltip: 'Delete',
                           onPressed: () async {
-                            final ok = await context.read<ExamProvider>().deleteExam(exam.id!);
+                            final confirm = await showDialog<bool>(
+                              context: context,
+                              builder: (dialogContext) => AlertDialog(
+                                title: const Text('Delete Exam'),
+                                content: Text('Delete ${exam.examName} and its date sheet, marks, and result records?'),
+                                actions: [
+                                  TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+                                  TextButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Delete')),
+                                ],
+                              ),
+                            );
+                            if (confirm != true || !mounted) return;
+                            final provider = context.read<ExamProvider>();
+                            final ok = await provider.deleteExam(exam.id!);
                             if (!mounted) return;
                             ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text(ok ? 'Exam deleted' : 'Delete failed')),
+                              SnackBar(content: Text(ok ? 'Exam deleted' : provider.errorMessage ?? 'Could not delete exam')),
                             );
                           },
                           padding: EdgeInsets.zero,

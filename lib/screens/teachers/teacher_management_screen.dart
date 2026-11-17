@@ -63,7 +63,7 @@ class _TeacherManagementScreenState extends State<TeacherManagementScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Delete Teacher'),
-        content: Text('Delete ${teacher.name}?'),
+        content: Text('Remove ${teacher.name} from active staff? Teachers with assignments or salary records will be kept as inactive.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
           TextButton(
@@ -78,7 +78,9 @@ class _TeacherManagementScreenState extends State<TeacherManagementScreen> {
     final success = await provider.deleteTeacher(teacher.id!);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(success ? 'Teacher deleted' : provider.errorMessage ?? 'Failed')),
+      SnackBar(content: Text(success
+          ? provider.lastDeleteArchived ? 'Teacher marked inactive; history was kept' : 'Teacher deleted'
+          : provider.errorMessage ?? 'Failed')),
     );
   }
 

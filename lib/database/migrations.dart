@@ -54,6 +54,80 @@ class Migrations {
       case 13:
         await _createSeasonTimetableTables(db);
         break;
+      case 14:
+        await _migrateToVersion14(db);
+        break;
+    }
+  }
+
+  static Future<void> _migrateToVersion14(Database db) async {
+    await _createUniqueIndexWhenClean(
+      db,
+      'uq_student_admission_no',
+      DatabaseConstants.tableStudents,
+      [DatabaseConstants.colStudentAdmissionNo],
+      "${DatabaseConstants.colStudentAdmissionNo} IS NOT NULL AND TRIM(${DatabaseConstants.colStudentAdmissionNo}) <> ''",
+    );
+    await _createUniqueIndexWhenClean(
+      db,
+      'uq_student_roll_class',
+      DatabaseConstants.tableStudents,
+      [DatabaseConstants.colStudentClassId, DatabaseConstants.colStudentRollNo],
+      "${DatabaseConstants.colStudentClassId} IS NOT NULL AND ${DatabaseConstants.colStudentRollNo} IS NOT NULL AND TRIM(${DatabaseConstants.colStudentRollNo}) <> ''",
+    );
+    await _createUniqueIndexWhenClean(
+      db,
+      'uq_attendance_student_date',
+      DatabaseConstants.tableAttendance,
+      [DatabaseConstants.colAttendanceStudentId, DatabaseConstants.colAttendanceDate],
+      "${DatabaseConstants.colAttendanceStudentId} IS NOT NULL AND ${DatabaseConstants.colAttendanceDate} IS NOT NULL",
+    );
+    await _createUniqueIndexWhenClean(
+      db,
+      'uq_subject_class_code',
+      DatabaseConstants.tableSubjects,
+      [DatabaseConstants.colSubjectClassId, DatabaseConstants.colSubjectCode],
+      "${DatabaseConstants.colSubjectClassId} IS NOT NULL AND ${DatabaseConstants.colSubjectCode} IS NOT NULL AND TRIM(${DatabaseConstants.colSubjectCode}) <> ''",
+    );
+    await _reportOrphanRows(db);
+  }
+
+  static Future<void> _createUniqueIndexWhenClean(
+    Database db,
+    String indexName,
+    String table,
+    List<String> columns,
+    String where,
+  ) async {
+    final groupBy = columns.join(', ');
+    final duplicates = await db.rawQuery(
+      'SELECT $groupBy, COUNT(*) AS duplicate_count FROM $table '
+      'WHERE $where GROUP BY $groupBy HAVING COUNT(*) > 1 LIMIT 20',
+    );
+    if (duplicates.isNotEmpty) {
+      debugPrint('Migration v14: skipped $indexName; duplicate rows: $duplicates');
+      return;
+    }
+    await db.execute(
+      'CREATE UNIQUE INDEX IF NOT EXISTS $indexName ON $table($groupBy) WHERE $where',
+    );
+  }
+
+  static Future<void> _reportOrphanRows(Database db) async {
+    try {
+      final orphans = await db.rawQuery('PRAGMA foreign_key_check');
+      if (orphans.isEmpty) {
+        debugPrint('Migration v14: foreign key orphan check passed');
+      } else {
+        for (final row in orphans) {
+          debugPrint(
+            'Migration v14: orphan row: table=${row['table']} '
+            'rowid=${row['rowid']} parent=${row['parent']} fk=${row['fkid']}',
+          );
+        }
+      }
+    } catch (error) {
+      debugPrint('Migration v14: orphan check could not complete: $error');
     }
   }
 
@@ -137,12 +211,12 @@ class Migrations {
       DatabaseConstants.colFeeVoucherMonth,
       'TEXT',
     );
-    await db.execute(
-      'CREATE UNIQUE INDEX IF NOT EXISTS uq_fee_student_voucher_month '
-      'ON ${DatabaseConstants.tableFees}('
-      '${DatabaseConstants.colFeeStudentId}, '
-      '${DatabaseConstants.colFeeVoucherMonth}) '
-      'WHERE ${DatabaseConstants.colFeeVoucherMonth} IS NOT NULL',
+    await _createUniqueIndexWhenClean(
+      db,
+      'uq_fee_student_voucher_month',
+      DatabaseConstants.tableFees,
+      [DatabaseConstants.colFeeStudentId, DatabaseConstants.colFeeVoucherMonth],
+      '${DatabaseConstants.colFeeVoucherMonth} IS NOT NULL',
     );
   }
 

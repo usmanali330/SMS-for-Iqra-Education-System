@@ -10,6 +10,7 @@ class TeacherProvider with ChangeNotifier {
   List<TeacherModel> _teachers = [];
   bool _isLoading = false;
   String? _errorMessage;
+  bool _lastDeleteArchived = false;
   int _activeCount = 0;
 
   String _query = '';
@@ -20,6 +21,7 @@ class TeacherProvider with ChangeNotifier {
   bool get isLoadingMore => _pagination.isLoadingMore;
   bool get hasMore => _pagination.hasMore;
   String? get errorMessage => _errorMessage;
+  bool get lastDeleteArchived => _lastDeleteArchived;
   int get totalTeachers => _pagination.totalCount;
   int get loadedTeachers => _pagination.loadedCount;
   int get activeTeachers => _activeCount;
@@ -136,9 +138,11 @@ class TeacherProvider with ChangeNotifier {
   Future<bool> deleteTeacher(int id) async {
     _isLoading = true;
     _errorMessage = null;
+    _lastDeleteArchived = false;
     notifyListeners();
     try {
-      await _repository.deleteTeacher(id);
+      final result = await _repository.deleteTeacher(id);
+      _lastDeleteArchived = result < 0;
       await fetchTeachers(refresh: true, query: _query, statusFilter: _statusFilter);
       return true;
     } catch (e) {

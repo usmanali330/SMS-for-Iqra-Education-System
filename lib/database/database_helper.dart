@@ -654,19 +654,16 @@ class DatabaseHelper {
       final now = DateTime.now();
       String two(int value) => value.toString().padLeft(2, '0');
       final stamp =
-          '${now.year}${two(now.month)}${two(now.day)}_${two(now.hour)}${two(now.minute)}';
-      final backupDir = Directory(await getBackupDirectory());
-      if (!await backupDir.exists()) {
-        await backupDir.create(recursive: true);
-      }
+          '${now.year}${two(now.month)}${two(now.day)}_${two(now.hour)}${two(now.minute)}${two(now.second)}_${now.millisecond.toString().padLeft(3, '0')}';
       final backupPath = join(
-        backupDir.path,
+        dbFile.parent.path,
         'pre_migration_v${DatabaseConstants.dbVersion}_$stamp.db',
       );
       await dbFile.copy(backupPath);
       debugPrint('Pre-migration database backup created: $backupPath');
     } catch (e) {
       debugPrint('Pre-migration database backup failed: $e');
+      rethrow;
     }
   }
 

@@ -288,7 +288,7 @@ class ExamProvider with ChangeNotifier {
       await fetchExams(refresh: true, query: _query);
       return true;
     } catch (e) {
-      _errorMessage = 'Failed to delete exam: $e';
+      _errorMessage = 'Could not delete exam. Please try again.';
       return false;
     }
   }

@@ -128,7 +128,9 @@ class SubjectProvider with ChangeNotifier {
       await fetchAllSubjects(refresh: true);
       return true;
     } catch (e) {
-      _errorMessage = 'Failed to delete subject: $e';
+      _errorMessage = e is StateError
+          ? e.message.toString()
+          : 'Could not delete subject. Please try again.';
       return false;
     } finally {
       _isLoading = false;

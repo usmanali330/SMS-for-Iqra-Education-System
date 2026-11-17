@@ -95,7 +95,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
       builder: (context) => AlertDialog(
         title: const Text('Delete Student'),
         content: Text(
-          'Delete ${provider.fullName(student)}? This cannot be undone.',
+          'Remove ${provider.fullName(student)} from active students? Records with school history will be kept as inactive.',
         ),
         actions: [
           TextButton(
@@ -122,7 +122,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
       SnackBar(
         content: Text(
           success
-              ? 'Student deleted'
+              ? provider.lastDeleteArchived ? 'Student marked inactive; history was kept' : 'Student deleted'
               : provider.errorMessage ?? 'Delete failed',
         ),
       ),

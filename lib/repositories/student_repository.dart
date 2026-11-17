@@ -154,6 +154,39 @@ class StudentRepository {
     if (db == null) return 0;
 
     return await db.transaction((txn) async {
+      final historyTables = <String, String>{
+        'fees': DatabaseConstants.tableFees,
+        'marks': DatabaseConstants.tableMarks,
+        'attendance': DatabaseConstants.tableAttendance,
+        'payments': DatabaseConstants.tablePayments,
+        'library issues': DatabaseConstants.tableBookIssues,
+      };
+      var hasHistory = false;
+      for (final entry in historyTables.entries) {
+        final studentColumn = entry.value == DatabaseConstants.tableAttendance
+            ? DatabaseConstants.colAttendanceStudentId
+            : entry.value == DatabaseConstants.tableMarks
+                ? DatabaseConstants.colMarksStudentId
+                : entry.value == DatabaseConstants.tableFees
+                    ? DatabaseConstants.colFeeStudentId
+                    : entry.value == DatabaseConstants.tablePayments
+                        ? DatabaseConstants.colPaymentStudentId
+                        : DatabaseConstants.colIssueStudentId;
+        final rows = await txn.rawQuery(
+          'SELECT COUNT(*) AS count FROM ${entry.value} WHERE $studentColumn = ?',
+          [id],
+        );
+        if ((rows.first['count'] as int? ?? 0) > 0) hasHistory = true;
+      }
+      if (hasHistory) {
+        return txn.update(
+          DatabaseConstants.tableStudents,
+          {DatabaseConstants.colStatus: 0},
+          where: '${DatabaseConstants.colId} = ?',
+          whereArgs: [id],
+        ) * -1;
+      }
+
       // 1. Delete from transport assignments
       await txn.delete(
         DatabaseConstants.tableStudentTransport,
@@ -230,6 +263,8 @@ class StudentRepository {
     if (status != null) {
       parts.add('${DatabaseConstants.colStatus} = ?');
       args.add(status);
+    } else {
+      parts.add('(${DatabaseConstants.colStatus} IS NULL OR ${DatabaseConstants.colStatus} <> 0)');
     }
     final trimmed = query?.trim();
     if (trimmed != null && trimmed.isNotEmpty) {

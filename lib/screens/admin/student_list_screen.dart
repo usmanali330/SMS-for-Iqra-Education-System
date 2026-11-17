@@ -84,7 +84,7 @@ class _StudentListScreenState extends State<StudentListScreen> {
       SnackBar(
         content: Text(
           success
-              ? 'Student deleted successfully'
+              ? provider.lastDeleteArchived ? 'Student marked inactive; history was kept' : 'Student deleted successfully'
               : provider.errorMessage ?? 'Failed to delete student',
         ),
       ),

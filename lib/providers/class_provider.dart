@@ -136,7 +136,9 @@ class ClassProvider with ChangeNotifier {
       await fetchClasses(refresh: true, query: _query);
       return true;
     } catch (e) {
-      _errorMessage = 'Failed to delete class: $e';
+      _errorMessage = e is StateError
+          ? e.message.toString()
+          : 'Could not delete class. Please try again.';
       return false;
     } finally {
       _isLoading = false;

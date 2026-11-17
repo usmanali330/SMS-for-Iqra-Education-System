@@ -19,6 +19,7 @@ class StudentProvider with ChangeNotifier {
   Map<int, ClassModel> _classesById = {};
   bool _isLoading = false;
   String? _errorMessage;
+  bool _lastDeleteArchived = false;
   int _activeCount = 0;
 
   String _query = '';
@@ -38,6 +39,7 @@ class StudentProvider with ChangeNotifier {
   bool get isLoadingMore => _pagination.isLoadingMore;
   bool get hasMore => _pagination.hasMore;
   String? get errorMessage => _errorMessage;
+  bool get lastDeleteArchived => _lastDeleteArchived;
   int get totalStudents => _pagination.totalCount;
   int get loadedStudents => _pagination.loadedCount;
   int get activeStudents => _activeCount;
@@ -270,9 +272,11 @@ class StudentProvider with ChangeNotifier {
   Future<bool> deleteStudent(int id) async {
     _isLoading = true;
     _errorMessage = null;
+    _lastDeleteArchived = false;
     notifyListeners();
     try {
-      await _repository.deleteStudent(id);
+      final result = await _repository.deleteStudent(id);
+      _lastDeleteArchived = result < 0;
       await fetchStudents(
         refresh: true,
         query: _query,
