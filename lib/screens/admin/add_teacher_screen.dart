@@ -29,8 +29,6 @@ class _AddTeacherScreenState extends State<AddTeacherScreen> {
   final _addressController = TextEditingController();
   final _cityController = TextEditingController();
   final _notesController = TextEditingController();
-  final _passwordController = TextEditingController();
-  final _confirmPasswordController = TextEditingController();
 
   String? _selectedGender;
   DateTime? _selectedDob;
@@ -53,8 +51,6 @@ class _AddTeacherScreenState extends State<AddTeacherScreen> {
     _addressController.dispose();
     _cityController.dispose();
     _notesController.dispose();
-    _passwordController.dispose();
-    _confirmPasswordController.dispose();
     super.dispose();
   }
 
@@ -241,7 +237,7 @@ class _AddTeacherScreenState extends State<AddTeacherScreen> {
                   ),
 
                   const SizedBox(height: AppSpacing.xl),
-                  _buildSectionHeader('Account & System'),
+                  _buildSectionHeader('System'),
                   const SizedBox(height: AppSpacing.md),
                   AdaptiveFormGrid(
                     children: [
@@ -258,27 +254,6 @@ class _AddTeacherScreenState extends State<AddTeacherScreen> {
                         items: const ['Active', 'Inactive', 'On Leave'],
                         itemLabelBuilder: (v) => v,
                         onChanged: (v) => setState(() => _status = v!),
-                      ),
-                    ],
-                  ),
-                  AdaptiveFormGrid(
-                    children: [
-                      CustomTextField(
-                        label: 'Password',
-                        controller: _passwordController,
-                        obscureText: true,
-                        prefixIcon: Icons.lock_outline,
-                        required: true,
-                      ),
-                      CustomTextField(
-                        label: 'Confirm Password',
-                        controller: _confirmPasswordController,
-                        obscureText: true,
-                        prefixIcon: Icons.lock_reset_outlined,
-                        required: true,
-                        validator: (v) => v != _passwordController.text
-                            ? 'Passwords do not match'
-                            : null,
                       ),
                     ],
                   ),

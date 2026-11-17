@@ -92,28 +92,7 @@ class MarksRepository {
     int studentId,
   ) async {
     final db = await _dbHelper.database;
-    if (db == null) {
-      return [
-        MarksModel(
-          id: 1,
-          examId: examId,
-          studentId: studentId,
-          subjectId: 1,
-          obtainedMarks: 85,
-          totalMarks: 100,
-          remarks: 'Excellent',
-        ),
-        MarksModel(
-          id: 2,
-          examId: examId,
-          studentId: studentId,
-          subjectId: 2,
-          obtainedMarks: 78,
-          totalMarks: 100,
-          remarks: 'Good',
-        ),
-      ];
-    }
+    if (db == null) return [];
     final List<Map<String, dynamic>> maps = await db.query(
       DatabaseConstants.tableMarks,
       where:
@@ -128,28 +107,7 @@ class MarksRepository {
     int subjectId,
   ) async {
     final db = await _dbHelper.database;
-    if (db == null) {
-      return [
-        MarksModel(
-          id: 1,
-          examId: examId,
-          studentId: 1,
-          subjectId: subjectId,
-          obtainedMarks: 85,
-          totalMarks: 100,
-          remarks: 'Excellent',
-        ),
-        MarksModel(
-          id: 2,
-          examId: examId,
-          studentId: 2,
-          subjectId: subjectId,
-          obtainedMarks: 72,
-          totalMarks: 100,
-          remarks: 'Good',
-        ),
-      ];
-    }
+    if (db == null) return [];
     final List<Map<String, dynamic>> maps = await db.query(
       DatabaseConstants.tableMarks,
       where:

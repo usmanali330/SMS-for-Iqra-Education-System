@@ -30,7 +30,6 @@ class _AddStudentScreenState extends State<AddStudentScreen> {
   final _fatherNameController = TextEditingController();
   final _motherNameController = TextEditingController();
   final _studentIdController = TextEditingController();
-  final _phoneController = TextEditingController();
   final _parentContactController = TextEditingController();
   final _emailController = TextEditingController();
   final _addressController = TextEditingController();
@@ -39,7 +38,6 @@ class _AddStudentScreenState extends State<AddStudentScreen> {
   final _nationalityController = TextEditingController();
   final _feeDetailsController = TextEditingController();
   final _transportDetailsController = TextEditingController();
-  final _passwordController = TextEditingController();
   final _notesController = TextEditingController();
 
   String? _selectedGender;
@@ -98,7 +96,6 @@ class _AddStudentScreenState extends State<AddStudentScreen> {
     _nationalityController.dispose();
     _feeDetailsController.dispose();
     _transportDetailsController.dispose();
-    _passwordController.dispose();
     _notesController.dispose();
     super.dispose();
   }
@@ -232,12 +229,6 @@ class _AddStudentScreenState extends State<AddStudentScreen> {
                       AdaptiveFormGrid(
                         children: [
                           CustomTextField(
-                            label: 'Phone Number',
-                            controller: _phoneController,
-                            keyboardType: TextInputType.phone,
-                            prefixIcon: Icons.phone_outlined,
-                          ),
-                          CustomTextField(
                             label: 'Parent Contact',
                             controller: _parentContactController,
                             keyboardType: TextInputType.phone,
@@ -334,15 +325,6 @@ class _AddStudentScreenState extends State<AddStudentScreen> {
                         },
                       ),
                       const SizedBox(height: AppSpacing.xl),
-                      _buildSectionHeader('Security'),
-                      const SizedBox(height: AppSpacing.md),
-                      CustomTextField(
-                        label: 'Account Password',
-                        controller: _passwordController,
-                        obscureText: true,
-                        prefixIcon: Icons.lock_outline,
-                        required: true,
-                      ),
                       const SizedBox(height: AppSpacing.md),
                       CustomTextField(
                         label: 'Notes / Remarks',

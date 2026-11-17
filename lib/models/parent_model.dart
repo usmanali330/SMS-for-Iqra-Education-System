@@ -6,7 +6,6 @@ class ParentModel {
   final String? fatherName;
   final String? motherName;
   final String? phone;
-  final String? email;
   final String? occupation;
   final String? address;
   final String? emergencyContact;
@@ -18,7 +17,6 @@ class ParentModel {
     this.fatherName,
     this.motherName,
     this.phone,
-    this.email,
     this.occupation,
     this.address,
     this.emergencyContact,
@@ -31,7 +29,6 @@ class ParentModel {
     String? fatherName,
     String? motherName,
     String? phone,
-    String? email,
     String? occupation,
     String? address,
     String? emergencyContact,
@@ -43,7 +40,6 @@ class ParentModel {
       fatherName: fatherName ?? this.fatherName,
       motherName: motherName ?? this.motherName,
       phone: phone ?? this.phone,
-      email: email ?? this.email,
       occupation: occupation ?? this.occupation,
       address: address ?? this.address,
       emergencyContact: emergencyContact ?? this.emergencyContact,
@@ -58,7 +54,6 @@ class ParentModel {
       'father_name': fatherName,
       'mother_name': motherName,
       'phone': phone,
-      'email': email,
       'occupation': occupation,
       'address': address,
       'emergency_contact': emergencyContact,
@@ -73,7 +68,6 @@ class ParentModel {
       fatherName: map['father_name'],
       motherName: map['mother_name'],
       phone: map['phone'],
-      email: map['email'],
       occupation: map['occupation'],
       address: map['address'],
       emergencyContact: map['emergency_contact'],

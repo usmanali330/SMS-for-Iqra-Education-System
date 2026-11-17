@@ -14,13 +14,33 @@ class StudentRepository {
     return await db.insert(DatabaseConstants.tableStudents, data);
   }
 
+  Future<bool> admissionNoExists(
+    String admissionNo, {
+    int? excludingStudentId,
+  }) async {
+    final db = await _dbHelper.database;
+    if (db == null) return false;
+    final rows = await db.query(
+      DatabaseConstants.tableStudents,
+      columns: [DatabaseConstants.colId],
+      where: excludingStudentId == null
+          ? '${DatabaseConstants.colStudentAdmissionNo} = ?'
+          : '${DatabaseConstants.colStudentAdmissionNo} = ? AND ${DatabaseConstants.colId} <> ?',
+      whereArgs: excludingStudentId == null
+          ? [admissionNo.trim()]
+          : [admissionNo.trim(), excludingStudentId],
+      limit: 1,
+    );
+    return rows.isNotEmpty;
+  }
+
   Future<int> getStudentCount({
     int? classId,
     int? status,
     String? query,
   }) async {
     final db = await _dbHelper.database;
-    if (db == null) return 250; // Mock count for Web matches seed
+    if (db == null) return 0;
     final parts = <String>[];
     final args = <Object?>[];
     _applyFilters(parts, args, classId: classId, status: status, query: query);
@@ -44,27 +64,7 @@ class StudentRepository {
     String? query,
   }) async {
     final db = await _dbHelper.database;
-    if (db == null) {
-      // Web Fallback: Mock Data
-      return List.generate(
-        10,
-        (i) => StudentModel(
-          id: i + 1,
-          studentId: 'STD-${1000 + i}',
-          admissionNo: 'ADM-${8000 + i}',
-          rollNo: '${i + 1}',
-          firstName: 'Student',
-          lastName: '${i + 1}',
-          fatherName: 'Father Name ${i + 1}',
-          gender: i % 2 == 0 ? 'Male' : 'Female',
-          dateOfBirth: '2010-01-01',
-          classId: classId ?? 1,
-          parentId: 1,
-          admissionDate: '2023-01-01',
-          status: 1,
-        ),
-      );
-    }
+    if (db == null) return [];
     final parts = <String>[];
     final args = <Object?>[];
     _applyFilters(parts, args, classId: classId, status: status, query: query);
@@ -239,7 +239,7 @@ class StudentRepository {
         '${DatabaseConstants.colStudentAdmissionNo} LIKE ? OR '
         '${DatabaseConstants.colStudentRollNo} LIKE ? OR '
         '${DatabaseConstants.colStudentFatherName} LIKE ? OR '
-        '${DatabaseConstants.colStudentPhone} LIKE ?)',
+        '${DatabaseConstants.colStudentMobileNo} LIKE ?)',
       );
       final q = '%$trimmed%';
       args.addAll([q, q, q, q, q, q]);

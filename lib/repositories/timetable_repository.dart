@@ -11,38 +11,101 @@ class TimetableRepository {
     return await db.insert(DatabaseConstants.tableTimetable, timetable.toMap());
   }
 
-  Future<List<TimetableModel>> getTimetableByClass(int classId) async {
+  Future<List<TimetableModel>> getTimetableByClass(int classId, {String? season}) async {
     final db = await _dbHelper.database;
-    if (db == null) {
-      return [
-        TimetableModel(id: 1, classId: classId, subjectId: 1, teacherId: 1, day: 'Monday', startTime: '08:00', endTime: '09:00', roomNo: 'A1'),
-        TimetableModel(id: 2, classId: classId, subjectId: 2, teacherId: 2, day: 'Monday', startTime: '09:00', endTime: '10:00', roomNo: 'A1'),
-        TimetableModel(id: 3, classId: classId, subjectId: 3, teacherId: 3, day: 'Tuesday', startTime: '08:00', endTime: '09:00', roomNo: 'B2'),
-      ];
-    }
+    if (db == null) return [];
     final List<Map<String, dynamic>> maps = await db.query(
       DatabaseConstants.tableTimetable,
-      where: '${DatabaseConstants.colTimetableClassId} = ?',
-      whereArgs: [classId],
+      where: season == null
+          ? '${DatabaseConstants.colTimetableClassId} = ?'
+          : '${DatabaseConstants.colTimetableClassId} = ? AND ${DatabaseConstants.colTimetableSeason} = ?',
+      whereArgs: season == null ? [classId] : [classId, season],
       orderBy: '${DatabaseConstants.colTimetableDay} ASC, ${DatabaseConstants.colTimetableStartTime} ASC',
     );
     return List.generate(maps.length, (i) => TimetableModel.fromMap(maps[i]));
   }
 
-  Future<List<TimetableModel>> getAllTimetable() async {
+  Future<List<TimetableModel>> getAllTimetable({String? season}) async {
     final db = await _dbHelper.database;
-    if (db == null) {
-      return [
-        TimetableModel(id: 1, classId: 1, subjectId: 1, teacherId: 1, day: 'Monday', startTime: '08:00', endTime: '09:00', roomNo: 'A1'),
-        TimetableModel(id: 2, classId: 1, subjectId: 2, teacherId: 2, day: 'Monday', startTime: '09:00', endTime: '10:00', roomNo: 'A1'),
-        TimetableModel(id: 3, classId: 2, subjectId: 3, teacherId: 3, day: 'Tuesday', startTime: '08:00', endTime: '09:00', roomNo: 'B2'),
-      ];
-    }
+    if (db == null) return [];
     final List<Map<String, dynamic>> maps = await db.query(
       DatabaseConstants.tableTimetable,
+      where: season == null ? null : '${DatabaseConstants.colTimetableSeason} = ?',
+      whereArgs: season == null ? null : [season],
       orderBy: '${DatabaseConstants.colTimetableClassId} ASC, ${DatabaseConstants.colTimetableDay} ASC, ${DatabaseConstants.colTimetableStartTime} ASC',
     );
     return List.generate(maps.length, (i) => TimetableModel.fromMap(maps[i]));
+  }
+
+  Future<bool> hasTeacherConflict(TimetableModel candidate) async {
+    if (candidate.teacherId == null) return false;
+    final db = await _dbHelper.database;
+    if (db == null) return false;
+    final rows = await db.query(
+      DatabaseConstants.tableTimetable,
+      where: '${DatabaseConstants.colTimetableTeacherId} = ? AND '
+          '${DatabaseConstants.colTimetableDay} = ? AND '
+          '${DatabaseConstants.colTimetableSeason} = ? AND '
+          '${DatabaseConstants.colId} != ?',
+      whereArgs: [candidate.teacherId, candidate.day, candidate.season, candidate.id ?? -1],
+    );
+    int minutes(String value) {
+      final match = RegExp(r'^(\d{1,2}):(\d{2})\s*(AM|PM)$', caseSensitive: false).firstMatch(value.trim());
+      if (match == null) return -1;
+      var hour = int.parse(match.group(1)!);
+      final minute = int.parse(match.group(2)!);
+      if (match.group(3)!.toUpperCase() == 'PM' && hour != 12) hour += 12;
+      if (match.group(3)!.toUpperCase() == 'AM' && hour == 12) hour = 0;
+      return hour * 60 + minute;
+    }
+    final start = minutes(candidate.startTime);
+    final end = minutes(candidate.endTime);
+    if (start < 0 || end < 0) return false;
+    return rows.any((row) {
+      final otherStart = minutes(row[DatabaseConstants.colTimetableStartTime] as String? ?? '');
+      final otherEnd = minutes(row[DatabaseConstants.colTimetableEndTime] as String? ?? '');
+      return otherStart >= 0 && otherEnd >= 0 && start < otherEnd && otherStart < end;
+    });
+  }
+
+  Future<int> copySummerToWinter() async {
+    final db = await _dbHelper.database;
+    if (db == null) return 0;
+    return db.transaction((txn) async {
+      final rows = await txn.query(
+        DatabaseConstants.tableTimetable,
+        where: '${DatabaseConstants.colTimetableSeason} = ?',
+        whereArgs: ['Summer'],
+      );
+      var copied = 0;
+      for (final row in rows) {
+        final exists = await txn.query(
+          DatabaseConstants.tableTimetable,
+          where: '${DatabaseConstants.colTimetableSeason} = ? AND '
+              '${DatabaseConstants.colTimetableClassId} = ? AND '
+              '${DatabaseConstants.colTimetableDay} = ? AND '
+              '${DatabaseConstants.colTimetableStartTime} = ? AND '
+              '${DatabaseConstants.colTimetableEndTime} = ? AND '
+              '${DatabaseConstants.colTimetableSubjectId} = ?',
+          whereArgs: [
+            'Winter',
+            row[DatabaseConstants.colTimetableClassId],
+            row[DatabaseConstants.colTimetableDay],
+            row[DatabaseConstants.colTimetableStartTime],
+            row[DatabaseConstants.colTimetableEndTime],
+            row[DatabaseConstants.colTimetableSubjectId],
+          ],
+          limit: 1,
+        );
+        if (exists.isNotEmpty) continue;
+        final data = Map<String, dynamic>.from(row)
+          ..remove(DatabaseConstants.colId)
+          ..[DatabaseConstants.colTimetableSeason] = 'Winter';
+        await txn.insert(DatabaseConstants.tableTimetable, data);
+        copied++;
+      }
+      return copied;
+    });
   }
 
   Future<int> updateTimetable(TimetableModel timetable) async {

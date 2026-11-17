@@ -22,8 +22,6 @@ class DashboardScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final userProvider = context.watch<UserProvider>();
     final user = userProvider.currentUser;
-    final isAdmin = user?.role == 'Admin';
-
     final schoolSettings = context.watch<SchoolSettingsProvider>().settings;
     final String schoolName = schoolSettings?.schoolName ?? 'EDUCORE';
     final padding = ResponsiveSize.isMobile(context)
@@ -38,39 +36,14 @@ class DashboardScreen extends StatelessWidget {
         children: [
           ModuleHeader(
             title: schoolName,
-            subtitle: isAdmin
-                ? 'Welcome back, here\'s what\'s happening today.'
-                : 'Teacher Portal • Welcome back, ${user?.name ?? 'Teacher'}.',
+            subtitle: 'Welcome back, here\'s what\'s happening today.',
           ),
           const SizedBox(height: AppSpacing.xl),
-          isAdmin
-              ? _buildAdminStatsGrid(context)
-              : _buildTeacherStatsGrid(context),
+          _buildAdminStatsGrid(context),
           const SizedBox(height: AppSpacing.xl),
-          isAdmin
-              ? _buildAdminMainContent(context, user)
-              : _buildTeacherMainContent(context, user),
+          _buildAdminMainContent(context, user),
         ],
       ),
-    );
-  }
-
-  Widget _buildSectionHeader(
-    BuildContext context,
-    String title,
-    VoidCallback onViewAll,
-  ) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(
-          title,
-          style: Theme.of(
-            context,
-          ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
-        ),
-        TextButton(onPressed: onViewAll, child: const Text('View All')),
-      ],
     );
   }
 
@@ -116,48 +89,6 @@ class DashboardScreen extends StatelessWidget {
           prefix: 'PKR ',
           suffix: 'M',
           onTap: () => context.push('/accounting'),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildTeacherStatsGrid(BuildContext context) {
-    final classes = context.watch<ClassProvider>().totalClasses;
-    final students = context.watch<StudentProvider>().totalStudents;
-    return AdaptiveFormGrid(
-      crossAxisCount: ResponsiveSize.getGridCrossAxisCount(context),
-      children: [
-        _buildStatCard(
-          context,
-          classes.toDouble(),
-          'Classes',
-          Icons.book_rounded,
-          AppTheme.primaryBlue,
-          onTap: () => context.go('/classes'),
-        ),
-        _buildStatCard(
-          context,
-          students.toDouble(),
-          'Total Students',
-          Icons.people_alt_rounded,
-          AppTheme.secondaryIndigo,
-          onTap: () => context.go('/students'),
-        ),
-        _buildStatCard(
-          context,
-          context.watch<SchoolFeeProvider>().pendingFeeCount.toDouble(),
-          'Pending Fees',
-          Icons.payments_rounded,
-          AppTheme.warning,
-          onTap: () => context.go('/fees'),
-        ),
-        _buildStatCard(
-          context,
-          context.watch<NoticeProvider>().notices.length.toDouble(),
-          'Notices',
-          Icons.announcement_rounded,
-          AppTheme.success,
-          onTap: () => context.go('/notification'),
         ),
       ],
     );
@@ -234,225 +165,6 @@ class DashboardScreen extends StatelessWidget {
         const SizedBox(width: AppSpacing.xl),
         Expanded(child: Column(children: secondaryWidgets)),
       ],
-    );
-  }
-
-  Widget _buildTeacherMainContent(BuildContext context, User? user) {
-    final isMobile = ResponsiveSize.isMobile(context);
-    final isTablet = ResponsiveSize.isTablet(context);
-
-    final mainWidgets = [
-      _buildTodaySchedule(context),
-      const SizedBox(height: AppSpacing.xl),
-      _buildClassPerformance(context),
-    ];
-    final secondaryWidgets = [
-      _buildNoticesCard(context),
-      const SizedBox(height: AppSpacing.xl),
-      ReminderWidget(userRole: user?.role, userId: user?.id),
-    ];
-
-    if (isMobile) {
-      return Column(
-        children: [
-          ...mainWidgets,
-          const SizedBox(height: AppSpacing.lg),
-          ...secondaryWidgets,
-        ],
-      );
-    }
-
-    if (isTablet) {
-      return Column(
-        children: [
-          ...mainWidgets,
-          const SizedBox(height: AppSpacing.lg),
-          ...secondaryWidgets,
-        ],
-      );
-    }
-
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(flex: 2, child: Column(children: mainWidgets)),
-        const SizedBox(width: AppSpacing.xl),
-        Expanded(child: Column(children: secondaryWidgets)),
-      ],
-    );
-  }
-
-  Widget _buildTodaySchedule(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.xl),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildSectionHeader(context, 'Today\'s Schedule', () {}),
-            const SizedBox(height: AppSpacing.lg),
-            _buildScheduleItem(
-              context,
-              '08:30 AM',
-              'Mathematics',
-              'Grade 10-A',
-              AppTheme.primaryBlue,
-            ),
-            _buildScheduleItem(
-              context,
-              '09:30 AM',
-              'Physics',
-              'Grade 9-B',
-              AppTheme.secondaryIndigo,
-            ),
-            _buildScheduleItem(
-              context,
-              '11:00 AM',
-              'Break',
-              'School Hall',
-              AppTheme.warning,
-              isBreak: true,
-            ),
-            _buildScheduleItem(
-              context,
-              '11:30 AM',
-              'Mathematics',
-              'Grade 10-B',
-              AppTheme.primaryBlue,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildScheduleItem(
-    BuildContext context,
-    String time,
-    String subject,
-    String room,
-    Color color, {
-    bool isBreak = false,
-  }) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: AppSpacing.md),
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.05),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color.withValues(alpha: 0.1)),
-      ),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 80,
-            child: Text(
-              time,
-              style: const TextStyle(
-                fontWeight: FontWeight.bold,
-                color: AppTheme.textDark,
-              ),
-            ),
-          ),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  subject,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w800,
-                    color: isBreak ? color : AppTheme.textDark,
-                  ),
-                ),
-                Text(
-                  room,
-                  style: TextStyle(fontSize: 12, color: AppTheme.textSecondary),
-                ),
-              ],
-            ),
-          ),
-          if (!isBreak)
-            Icon(
-              Icons.arrow_forward_ios_rounded,
-              size: 14,
-              color: AppTheme.mediumGray,
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildClassPerformance(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.xl),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Class Performance (Average Marks)',
-              style: Theme.of(
-                context,
-              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: AppSpacing.xl),
-            _buildPerformanceBar(context, 'Grade 10-A', 0.85, AppTheme.success),
-            _buildPerformanceBar(
-              context,
-              'Grade 9-B',
-              0.72,
-              AppTheme.primaryBlue,
-            ),
-            _buildPerformanceBar(context, 'Grade 10-B', 0.65, AppTheme.warning),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildPerformanceBar(
-    BuildContext context,
-    String label,
-    double value,
-    Color color,
-  ) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Text(
-                  label,
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Text(
-                '${(value * 100).toInt()}%',
-                style: TextStyle(color: color, fontWeight: FontWeight.bold),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(
-              value: value,
-              minHeight: 8,
-              backgroundColor: color.withValues(alpha: 0.1),
-              valueColor: AlwaysStoppedAnimation<Color>(color),
-            ),
-          ),
-        ],
-      ),
     );
   }
 

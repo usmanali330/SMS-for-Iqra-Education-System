@@ -11,9 +11,26 @@ class StudentModel {
   final String? motherName;
   final String? gender;
   final String? dateOfBirth;
+  final String? dateOfBirthWords;
   final String? bloodGroup;
-  final String? phone;
   final String? email;
+  final String? mobileNo;
+  final String? formB;
+  final String? studentCast;
+  final String? religion;
+  final String? nationality;
+  final String? whatsappNo;
+  final String? guardianName;
+  final String? fatherAliveStatus;
+  final String? fatherOccupation;
+  final String? fatherNic;
+  final int? dependentsCount;
+  final String? mohalla;
+  final String? village;
+  final String? postOffice;
+  final String? tehsil;
+  final String? district;
+  final String? zipCode;
   final String? address;
   final int? classId;
   final int? sectionId;
@@ -34,9 +51,26 @@ class StudentModel {
     this.motherName,
     this.gender,
     this.dateOfBirth,
+    this.dateOfBirthWords,
     this.bloodGroup,
-    this.phone,
     this.email,
+    this.mobileNo,
+    this.formB,
+    this.studentCast,
+    this.religion,
+    this.nationality,
+    this.whatsappNo,
+    this.guardianName,
+    this.fatherAliveStatus,
+    this.fatherOccupation,
+    this.fatherNic,
+    this.dependentsCount,
+    this.mohalla,
+    this.village,
+    this.postOffice,
+    this.tehsil,
+    this.district,
+    this.zipCode,
     this.address,
     this.classId,
     this.sectionId,
@@ -58,9 +92,26 @@ class StudentModel {
     String? motherName,
     String? gender,
     String? dateOfBirth,
+    String? dateOfBirthWords,
     String? bloodGroup,
-    String? phone,
     String? email,
+    String? mobileNo,
+    String? formB,
+    String? studentCast,
+    String? religion,
+    String? nationality,
+    String? whatsappNo,
+    String? guardianName,
+    String? fatherAliveStatus,
+    String? fatherOccupation,
+    String? fatherNic,
+    int? dependentsCount,
+    String? mohalla,
+    String? village,
+    String? postOffice,
+    String? tehsil,
+    String? district,
+    String? zipCode,
     String? address,
     int? classId,
     int? sectionId,
@@ -81,9 +132,26 @@ class StudentModel {
       motherName: motherName ?? this.motherName,
       gender: gender ?? this.gender,
       dateOfBirth: dateOfBirth ?? this.dateOfBirth,
+      dateOfBirthWords: dateOfBirthWords ?? this.dateOfBirthWords,
       bloodGroup: bloodGroup ?? this.bloodGroup,
-      phone: phone ?? this.phone,
       email: email ?? this.email,
+      mobileNo: mobileNo ?? this.mobileNo,
+      formB: formB ?? this.formB,
+      studentCast: studentCast ?? this.studentCast,
+      religion: religion ?? this.religion,
+      nationality: nationality ?? this.nationality,
+      whatsappNo: whatsappNo ?? this.whatsappNo,
+      guardianName: guardianName ?? this.guardianName,
+      fatherAliveStatus: fatherAliveStatus ?? this.fatherAliveStatus,
+      fatherOccupation: fatherOccupation ?? this.fatherOccupation,
+      fatherNic: fatherNic ?? this.fatherNic,
+      dependentsCount: dependentsCount ?? this.dependentsCount,
+      mohalla: mohalla ?? this.mohalla,
+      village: village ?? this.village,
+      postOffice: postOffice ?? this.postOffice,
+      tehsil: tehsil ?? this.tehsil,
+      district: district ?? this.district,
+      zipCode: zipCode ?? this.zipCode,
       address: address ?? this.address,
       classId: classId ?? this.classId,
       sectionId: sectionId ?? this.sectionId,
@@ -107,9 +175,26 @@ class StudentModel {
       'mother_name': motherName,
       'gender': gender,
       'date_of_birth': dateOfBirth,
+      'date_of_birth_words': dateOfBirthWords,
       'blood_group': bloodGroup,
-      'student_phone': phone,
       'student_email': email,
+      'mobile_no': mobileNo,
+      'student_form_b': formB,
+      'student_cast': studentCast,
+      'religion': religion,
+      'nationality': nationality,
+      'whatsapp_no': whatsappNo,
+      'guardian_name': guardianName,
+      'father_alive_status': fatherAliveStatus,
+      'father_occupation': fatherOccupation,
+      'father_nic': fatherNic,
+      'dependents_count': dependentsCount,
+      'mohalla': mohalla,
+      'village': village,
+      'post_office': postOffice,
+      'tehsil': tehsil,
+      'district': district,
+      'zip_code': zipCode,
       'address': address,
       'class_id': classId,
       'section_id': sectionId,
@@ -133,9 +218,26 @@ class StudentModel {
       motherName: map['mother_name'],
       gender: map['gender'],
       dateOfBirth: map['date_of_birth'],
+      dateOfBirthWords: map['date_of_birth_words'],
       bloodGroup: map['blood_group'],
-      phone: map['student_phone'] ?? map['phone'],
       email: map['student_email'] ?? map['email'],
+      mobileNo: map['mobile_no'] ?? map['student_phone'],
+      formB: map['student_form_b'],
+      studentCast: map['student_cast'],
+      religion: map['religion'],
+      nationality: map['nationality'],
+      whatsappNo: map['whatsapp_no'],
+      guardianName: map['guardian_name'],
+      fatherAliveStatus: map['father_alive_status'],
+      fatherOccupation: map['father_occupation'],
+      fatherNic: map['father_nic'],
+      dependentsCount: map['dependents_count'],
+      mohalla: map['mohalla'],
+      village: map['village'],
+      postOffice: map['post_office'],
+      tehsil: map['tehsil'],
+      district: map['district'],
+      zipCode: map['zip_code'],
       address: map['address'],
       classId: map['class_id'],
       sectionId: map['section_id'],

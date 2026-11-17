@@ -186,7 +186,8 @@ class StudentProvider with ChangeNotifier {
   Future<bool> saveStudent({
     required StudentModel student,
     String? parentPhone,
-    String? parentEmail,
+    String? guardianName,
+    String? fatherOccupation,
     bool isEdit = false,
   }) async {
     _isLoading = true;
@@ -198,10 +199,12 @@ class StudentProvider with ChangeNotifier {
 
       if (!isEdit) {
         final parentId = await _createParentIfNeeded(
-          fatherName: student.fatherName,
+          fatherName: guardianName?.trim().isNotEmpty == true
+              ? guardianName
+              : student.fatherName,
           motherName: student.motherName,
           phone: parentPhone,
-          email: parentEmail,
+          occupation: fatherOccupation,
           address: student.address,
         );
         payload = student.copyWith(parentId: parentId);
@@ -215,10 +218,12 @@ class StudentProvider with ChangeNotifier {
           if (parent != null) {
             await _parentRepository.updateParent(
               parent.copyWith(
-                fatherName: student.fatherName ?? parent.fatherName,
+                fatherName: guardianName?.trim().isNotEmpty == true
+                    ? guardianName
+                    : student.fatherName ?? parent.fatherName,
                 motherName: student.motherName ?? parent.motherName,
                 phone: parentPhone ?? parent.phone,
-                email: parentEmail ?? parent.email,
+                occupation: fatherOccupation ?? parent.occupation,
                 address: student.address ?? parent.address,
               ),
             );
@@ -247,7 +252,7 @@ class StudentProvider with ChangeNotifier {
     String? fatherName,
     String? motherName,
     String? phone,
-    String? email,
+    String? occupation,
     String? address,
   }) async {
     final parent = ParentModel(
@@ -255,7 +260,7 @@ class StudentProvider with ChangeNotifier {
       fatherName: fatherName ?? 'Guardian',
       motherName: motherName,
       phone: phone,
-      email: email,
+      occupation: occupation,
       address: address,
       status: 1,
     );

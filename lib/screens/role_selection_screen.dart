@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
-import 'dart:ui';
-import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
-import 'dart:math' as math;
-import '../themes/app_colors.dart';
-import '../utils/utils.dart';
+import 'package:provider/provider.dart';
 import '../providers/providers.dart';
+import 'welcome_screen.dart';
 import '../services/app_bootstrap_service.dart';
+
+const _royalBlue = Color(0xFF12388E);
+const _corporateBlue = Color(0xFF0A54BF);
+const _orange = Color(0xFFFF6C02);
+const _address = 'Adina, Mardan Swabi Road, Near Razzar Shadi Hall, Adina Pul';
 
 class RoleSelectionScreen extends StatefulWidget {
   const RoleSelectionScreen({super.key});
@@ -15,64 +17,32 @@ class RoleSelectionScreen extends StatefulWidget {
   State<RoleSelectionScreen> createState() => _RoleSelectionScreenState();
 }
 
-class _RoleSelectionScreenState extends State<RoleSelectionScreen>
-    with TickerProviderStateMixin {
-  late AnimationController _fadeController;
-  late AnimationController _slideController;
-  late AnimationController _pulseController;
-  late Animation<double> _fadeAnimation;
-  late Animation<Offset> _slideAnimation;
-  late Animation<double> _pulseAnimation;
+class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
+  final _formKey = GlobalKey<FormState>();
+  final _usernameController = TextEditingController();
+  final _passwordController = TextEditingController();
+  bool _obscurePassword = true;
+  bool _rememberMe = false;
+  bool _isCheckingAdmin = true;
+  bool _isFirstRun = false;
+  String? _setupError;
 
   @override
   void initState() {
     super.initState();
-
-    // Fade animation
-    _fadeController = AnimationController(
-      duration: const Duration(milliseconds: 1000),
-      vsync: this,
-    );
-    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(parent: _fadeController, curve: Curves.easeInOut),
-    );
-
-    // Slide animation
-    _slideController = AnimationController(
-      duration: const Duration(milliseconds: 800),
-      vsync: this,
-    );
-    _slideAnimation =
-        Tween<Offset>(begin: const Offset(0, 0.3), end: Offset.zero).animate(
-          CurvedAnimation(parent: _slideController, curve: Curves.easeOutCubic),
-        );
-
-    // Pulse animation for icon
-    _pulseController = AnimationController(
-      duration: const Duration(milliseconds: 2000),
-      vsync: this,
-    )..repeat(reverse: true);
-    _pulseAnimation = Tween<double>(begin: 1.0, end: 1.05).animate(
-      CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
-    );
-
-    // Start animations
-    _fadeController.forward();
-    _slideController.forward();
+    _checkAdminAccount();
   }
 
   @override
   void dispose() {
-    _fadeController.dispose();
-    _slideController.dispose();
-    _pulseController.dispose();
+    _usernameController.dispose();
+    _passwordController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final isMobile = ResponsiveSize.isMobile(context);
-    final isTablet = ResponsiveSize.isTablet(context);
+    final userProvider = context.watch<UserProvider>();
 
     return Scaffold(
       body: Container(
@@ -80,424 +50,239 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [
-              Color(0xFF1E3A8A),
-              Color(0xFF2563EB),
-              Color(0xFF1E40AF),
-              Color(0xFF1E3A8A),
-            ],
-            stops: [0.0, 0.3, 0.7, 1.0],
+            colors: [_royalBlue, _corporateBlue],
           ),
         ),
-        child: Stack(
-          children: [
-            // Animated background particles
-            _AnimatedBackground(),
-
-            // Main content
-            SafeArea(
-              child: FadeTransition(
-                opacity: _fadeAnimation,
-                child: SlideTransition(
-                  position: _slideAnimation,
-                  child: Center(
-                    child: SingleChildScrollView(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: isMobile ? 20 : (isTablet ? 32 : 40),
-                        vertical: isMobile ? 24 : 32,
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          // Header Section
-                          _buildHeader(context, isMobile),
-                          SizedBox(height: isMobile ? 32 : 48),
-
-                          // Portal Cards
-                          _buildPortalGrid(context, isMobile, isTablet),
-                          SizedBox(height: isMobile ? 32 : 48),
-
-                          // Footer
-                          _buildFooter(isMobile),
-                        ],
+        child: SafeArea(
+          child: LayoutBuilder(
+            builder: (context, constraints) => SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: (constraints.maxHeight - 48).clamp(
+                    0.0,
+                    double.infinity,
+                  ),
+                ),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 480),
+                    child: Card(
+                      color: Colors.white,
+                      elevation: 8,
+                      child: Padding(
+                        padding: const EdgeInsets.all(32),
+                        child: Form(
+                          key: _formKey,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const SchoolLogo(size: 96),
+                              const SizedBox(height: 20),
+                              const Text(
+                                'Camrodge School System',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: _royalBlue,
+                                  fontSize: 25,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                _isFirstRun ? 'Create Admin Account' : 'Admin Login',
+                                style: TextStyle(
+                                  color: _corporateBlue,
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                _isFirstRun
+                                    ? 'Set up the first administrator account'
+                                    : 'Sign in to manage your school',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(color: Colors.black54),
+                              ),
+                              const SizedBox(height: 28),
+                              if (_setupError != null) ...[
+                                Text(
+                                  _setupError!,
+                                  style: const TextStyle(color: Colors.red),
+                                  textAlign: TextAlign.center,
+                                ),
+                                const SizedBox(height: 16),
+                              ],
+                              TextFormField(
+                                controller: _usernameController,
+                                textInputAction: TextInputAction.next,
+                                decoration: const InputDecoration(
+                                  labelText: 'Username',
+                                  prefixIcon: Icon(Icons.person_outline),
+                                  border: OutlineInputBorder(),
+                                ),
+                                validator: (value) =>
+                                    value == null || value.trim().isEmpty
+                                    ? 'Enter your username'
+                                    : null,
+                              ),
+                              const SizedBox(height: 16),
+                              TextFormField(
+                                controller: _passwordController,
+                                obscureText: _obscurePassword,
+                                textInputAction: TextInputAction.done,
+                                onFieldSubmitted: (_) => _submitLogin(),
+                                decoration: InputDecoration(
+                                  labelText: 'Password',
+                                  prefixIcon: const Icon(Icons.lock_outline),
+                                  border: const OutlineInputBorder(),
+                                  suffixIcon: IconButton(
+                                    onPressed: () => setState(
+                                      () =>
+                                          _obscurePassword = !_obscurePassword,
+                                    ),
+                                    icon: Icon(
+                                      _obscurePassword
+                                          ? Icons.visibility
+                                          : Icons.visibility_off,
+                                    ),
+                                    tooltip: _obscurePassword
+                                        ? 'Show password'
+                                        : 'Hide password',
+                                  ),
+                                ),
+                                validator: (value) =>
+                                    value == null || value.isEmpty
+                                    ? 'Enter your password'
+                                    : null,
+                              ),
+                              const SizedBox(height: 8),
+                              Align(
+                                alignment: Alignment.centerLeft,
+                                child: CheckboxListTile(
+                                  contentPadding: EdgeInsets.zero,
+                                  controlAffinity:
+                                      ListTileControlAffinity.leading,
+                                  title: const Text('Remember me'),
+                                  value: _rememberMe,
+                                  onChanged: (value) => setState(
+                                    () => _rememberMe = value ?? false,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              SizedBox(
+                                width: double.infinity,
+                                height: 50,
+                                child: ElevatedButton(
+                                  onPressed: _isCheckingAdmin ||
+                                          _setupError != null ||
+                                          userProvider.isLoading
+                                      ? null
+                                      : _isFirstRun
+                                      ? _submitInitialAdmin
+                                      : _submitLogin,
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: _orange,
+                                    foregroundColor: Colors.white,
+                                  ),
+                                  child: userProvider.isLoading
+                                      ? const SizedBox(
+                                          width: 22,
+                                          height: 22,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                            color: Colors.white,
+                                          ),
+                                        )
+                                      : Text(
+                                          _isFirstRun
+                                              ? 'Create Admin Account'
+                                              : 'Login',
+                                          style: const TextStyle(fontSize: 16),
+                                        ),
+                                ),
+                              ),
+                              if (_isCheckingAdmin) ...[
+                                const SizedBox(height: 12),
+                                const CircularProgressIndicator(),
+                              ],
+                              const SizedBox(height: 24),
+                              const Text(
+                                _address,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: Colors.black54,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
             ),
-          ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildHeader(BuildContext context, bool isMobile) {
-    final settingsProvider = context.watch<SchoolSettingsProvider>();
-    final schoolName = settingsProvider.schoolName.toUpperCase();
-    final logoBytes = settingsProvider.schoolLogoBytes;
-
-    return Column(
-      children: [
-        // Animated Logo
-        AnimatedBuilder(
-          animation: _pulseAnimation,
-          builder: (context, child) {
-            return Transform.scale(
-              scale: _pulseAnimation.value,
-              child: Container(
-                padding: EdgeInsets.all(isMobile ? 16 : 20),
-                decoration: BoxDecoration(
-                  color: AppColors.white.withValues(alpha: 0.15),
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: AppColors.white.withValues(alpha: 0.3),
-                    width: 2,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.primary.withValues(alpha: 0.3),
-                      blurRadius: 30,
-                      spreadRadius: 5,
-                    ),
-                    BoxShadow(
-                      color: AppColors.white.withValues(alpha: 0.1),
-                      blurRadius: 20,
-                      spreadRadius: 2,
-                    ),
-                  ],
-                ),
-                child: logoBytes != null
-                    ? Image.memory(
-                        logoBytes,
-                        width: isMobile ? 56 : 70,
-                        height: isMobile ? 56 : 70,
-                        fit: BoxFit.contain,
-                      )
-                    : Icon(
-                        Icons.school_rounded,
-                        size: isMobile ? 56 : 70,
-                        color: AppColors.white,
-                      ),
-              ),
-            );
-          },
-        ),
-        SizedBox(height: isMobile ? 20 : 24),
-
-        // Welcome Text
-        Text(
-          'Welcome to',
-          style: TextStyle(
-            fontSize: isMobile ? 16 : 18,
-            color: AppColors.white.withValues(alpha: 0.8),
-            fontWeight: FontWeight.w400,
-            letterSpacing: 2,
-          ),
-        ),
-        SizedBox(height: isMobile ? 4 : 8),
-
-        // Brand Name with gradient effect
-        ShaderMask(
-          shaderCallback: (bounds) => const LinearGradient(
-            colors: [AppColors.white, Color(0xFFBFDBFE)],
-          ).createShader(bounds),
-          child: Text(
-            schoolName,
-            style: TextStyle(
-              fontSize: isMobile
-                  ? 32
-                  : (ResponsiveSize.isTablet(context) ? 38 : 44),
-              fontWeight: FontWeight.bold,
-              color: AppColors.white,
-              letterSpacing: 2,
-              height: 1.2,
-            ),
-          ),
-        ),
-        SizedBox(height: isMobile ? 8 : 12),
-
-        // Subtitle
-        Consumer<SchoolSettingsProvider>(
-          builder: (context, settings, _) {
-            return Text(
-              settings.schoolMotto.isNotEmpty
-                  ? settings.schoolMotto
-                  : 'Management and Information System',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: isMobile ? 14 : 16,
-                color: AppColors.white.withValues(alpha: 0.75),
-                letterSpacing: 0.5,
-                fontWeight: FontWeight.w400,
-              ),
-            );
-          },
-        ),
-        SizedBox(height: isMobile ? 16 : 24),
-
-        // Divider with decorative elements
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              width: isMobile ? 40 : 60,
-              height: 1,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    AppColors.white.withValues(alpha: 0.0),
-                    AppColors.white.withValues(alpha: 0.5),
-                  ],
-                ),
-              ),
-            ),
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: isMobile ? 12 : 16),
-              child: Icon(
-                Icons.hexagon,
-                size: isMobile ? 16 : 20,
-                color: AppColors.white.withValues(alpha: 0.6),
-              ),
-            ),
-            Container(
-              width: isMobile ? 40 : 60,
-              height: 1,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    AppColors.white.withValues(alpha: 0.5),
-                    AppColors.white.withValues(alpha: 0.0),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-        SizedBox(height: isMobile ? 12 : 16),
-
-        // Instruction Text
-        Container(
-          padding: EdgeInsets.symmetric(
-            horizontal: isMobile ? 20 : 24,
-            vertical: isMobile ? 10 : 12,
-          ),
-          decoration: BoxDecoration(
-            color: AppColors.white.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(AppRadius.full),
-            border: Border.all(
-              color: AppColors.white.withValues(alpha: 0.2),
-              width: 1,
-            ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.touch_app_rounded,
-                size: isMobile ? 18 : 20,
-                color: AppColors.white.withValues(alpha: 0.9),
-              ),
-              SizedBox(width: isMobile ? 8 : 12),
-              Text(
-                'Select your portal to continue',
-                style: TextStyle(
-                  fontSize: isMobile ? 14 : 15,
-                  color: AppColors.white.withValues(alpha: 0.95),
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
+  Future<void> _checkAdminAccount() async {
+    try {
+      final isFirstRun = await context
+          .read<UserProvider>()
+          .requiresInitialAdminSetup();
+      if (!mounted) return;
+      setState(() {
+        _isFirstRun = isFirstRun;
+        _isCheckingAdmin = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _setupError = 'Could not check for an admin account: $error';
+        _isCheckingAdmin = false;
+      });
+    }
   }
 
-  Widget _buildPortalGrid(BuildContext context, bool isMobile, bool isTablet) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        return Wrap(
-          spacing: isMobile ? 16 : 24,
-          runSpacing: isMobile ? 16 : 24,
-          alignment: WrapAlignment.center,
-          runAlignment: WrapAlignment.center,
-          children: [
-            _buildAnimatedPortalCard(
-              context,
-              title: 'Admin Portal',
-              subtitle: 'Complete Control',
-              features: ['Students & Staff', 'Fees & Reports', 'Settings'],
-              icon: Icons.admin_panel_settings_rounded,
-              gradient: AppColors.adminGradient,
-              delay: 0,
-              onTap: () => _selectRole(context, 'Admin'),
-            ),
-            _buildAnimatedPortalCard(
-              context,
-              title: 'Teacher Portal',
-              subtitle: 'Class Management',
-              features: ['Attendance', 'Grades & Timetable', 'Notices'],
-              icon: Icons.person_rounded,
-              gradient: AppColors.teacherGradient,
-              delay: 100,
-              onTap: () => _selectRole(context, 'Teacher'),
-            ),
-            _buildAnimatedPortalCard(
-              context,
-              title: 'Student Portal',
-              subtitle: 'Academic Access',
-              features: ['Grades & Attendance', 'Timetable', 'Profile'],
-              icon: Icons.school_rounded,
-              gradient: AppColors.studentGradient,
-              delay: 200,
-              onTap: () => _selectRole(context, 'Student'),
-            ),
-            _buildAnimatedPortalCard(
-              context,
-              title: 'Parent Portal',
-              subtitle: 'Track Progress',
-              features: ['Child Updates', 'Fee Status', 'Reports'],
-              icon: Icons.family_restroom_rounded,
-              gradient: AppColors.parentGradient,
-              delay: 300,
-              onTap: () => _selectRole(context, 'Parent'),
-            ),
-          ],
-        );
-      },
+  Future<void> _submitInitialAdmin() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    final userProvider = context.read<UserProvider>();
+    final success = await userProvider.createInitialAdmin(
+      _usernameController.text,
+      _passwordController.text,
     );
+    if (!mounted) return;
+    if (!success) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(userProvider.error ?? 'Admin setup failed')),
+      );
+      return;
+    }
+
+    final user = userProvider.currentUser!;
+    await AppBootstrapService.loadForUser(context, user);
+    if (!mounted) return;
+    context.go('/');
   }
 
-  Widget _buildAnimatedPortalCard(
-    BuildContext context, {
-    required String title,
-    required String subtitle,
-    required List<String> features,
-    required IconData icon,
-    required Gradient gradient,
-    required int delay,
-    required VoidCallback onTap,
-  }) {
-    return TweenAnimationBuilder<double>(
-      tween: Tween<double>(begin: 0.0, end: 1.0),
-      duration: Duration(milliseconds: 600 + delay),
-      curve: Curves.easeOutCubic,
-      builder: (context, value, child) {
-        return Transform.translate(
-          offset: Offset(0, 30 * (1 - value)),
-          child: Opacity(opacity: value, child: child),
-        );
-      },
-      child: _EnhancedPortalCard(
-        title: title,
-        subtitle: subtitle,
-        features: features,
-        icon: icon,
-        gradient: gradient,
-        onTap: onTap,
-      ),
-    );
-  }
-
-  Widget _buildFooter(bool isMobile) {
-    return Column(
-      children: [
-        // Security Badge
-        Container(
-          padding: EdgeInsets.symmetric(
-            horizontal: isMobile ? 16 : 20,
-            vertical: isMobile ? 8 : 10,
-          ),
-          decoration: BoxDecoration(
-            color: AppColors.white.withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(AppRadius.full),
-            border: Border.all(
-              color: AppColors.white.withValues(alpha: 0.15),
-              width: 1,
-            ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.shield_rounded,
-                size: isMobile ? 14 : 16,
-                color: AppColors.success.withValues(alpha: 0.9),
-              ),
-              SizedBox(width: isMobile ? 6 : 8),
-              Text(
-                'Secure & Encrypted',
-                style: TextStyle(
-                  fontSize: isMobile ? 11 : 12,
-                  color: AppColors.white.withValues(alpha: 0.8),
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ],
-          ),
-        ),
-        SizedBox(height: isMobile ? 16 : 24),
-
-        // Copyright
-        Text(
-          '© ${DateTime.now().year} ${context.watch<SchoolSettingsProvider>().schoolName.toUpperCase()}. All rights reserved.',
-          style: TextStyle(
-            fontSize: isMobile ? 11 : 12,
-            color: AppColors.white.withValues(alpha: 0.5),
-            letterSpacing: 0.5,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Future<void> _selectRole(BuildContext context, String role) async {
-    final usernameController = TextEditingController();
-    final passwordController = TextEditingController();
-
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('$role Login'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: usernameController,
-              decoration: const InputDecoration(labelText: 'Email or username'),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: passwordController,
-              obscureText: true,
-              decoration: const InputDecoration(labelText: 'Password'),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Login'),
-          ),
-        ],
-      ),
-    );
-
-    if (confirmed != true || !context.mounted) return;
+  Future<void> _submitLogin() async {
+    if (!_formKey.currentState!.validate()) return;
 
     final userProvider = context.read<UserProvider>();
     final success = await userProvider.loginFromDatabase(
-      usernameController.text.trim(),
-      passwordController.text,
-      portalRole: role,
+      _usernameController.text.trim(),
+      _passwordController.text,
     );
 
-    if (!context.mounted) return;
+    if (!mounted) return;
     if (!success) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(userProvider.error ?? 'Login failed')),
@@ -506,430 +291,9 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
     }
 
     final user = userProvider.currentUser!;
-
-    // Hydrate the selected portal from the authenticated SQLite relationships.
     await AppBootstrapService.loadForUser(context, user);
 
-    if (!context.mounted) return;
-
-    switch (role) {
-      case 'Student':
-        context.go('/student-dashboard');
-      case 'Parent':
-        context.go('/parent-dashboard');
-      case 'Teacher':
-        context.go('/teacher-dashboard');
-      default:
-        context.go('/');
-    }
-  }
-}
-
-class _EnhancedPortalCard extends StatefulWidget {
-  final String title;
-  final String subtitle;
-  final List<String> features;
-  final IconData icon;
-  final Gradient gradient;
-  final VoidCallback onTap;
-
-  const _EnhancedPortalCard({
-    required this.title,
-    required this.subtitle,
-    required this.features,
-    required this.icon,
-    required this.gradient,
-    required this.onTap,
-  });
-
-  @override
-  State<_EnhancedPortalCard> createState() => _EnhancedPortalCardState();
-}
-
-class _EnhancedPortalCardState extends State<_EnhancedPortalCard>
-    with SingleTickerProviderStateMixin {
-  bool _isHovered = false;
-  late AnimationController _controller;
-  late Animation<double> _scaleAnimation;
-  late Animation<double> _shadowAnimation;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      duration: const Duration(milliseconds: 300),
-      vsync: this,
-    );
-    _scaleAnimation = Tween<double>(
-      begin: 1.0,
-      end: 1.03,
-    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic));
-    _shadowAnimation = Tween<double>(
-      begin: 0.15,
-      end: 0.35,
-    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic));
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final isMobile = ResponsiveSize.isMobile(context);
-
-    return MouseRegion(
-      onEnter: (_) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (!mounted) return;
-          setState(() => _isHovered = true);
-          _controller.forward();
-        });
-      },
-      onExit: (_) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (!mounted) return;
-          setState(() => _isHovered = false);
-          _controller.reverse();
-        });
-      },
-      child: GestureDetector(
-        onTap: widget.onTap,
-        child: AnimatedBuilder(
-          animation: _scaleAnimation,
-          builder: (context, child) {
-            return Transform.scale(
-              scale: _scaleAnimation.value,
-              child: Container(
-                width: isMobile ? double.infinity : 280.0,
-                constraints: BoxConstraints(
-                  maxWidth: isMobile ? double.infinity : 280,
-                ),
-                decoration: BoxDecoration(
-                  gradient: widget.gradient,
-                  borderRadius: BorderRadius.circular(24),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(
-                        alpha: _shadowAnimation.value,
-                      ),
-                      blurRadius: _isHovered ? 40 : 25,
-                      offset: Offset(0, _isHovered ? 20 : 10),
-                      spreadRadius: _isHovered ? 3 : 0,
-                    ),
-                  ],
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(24),
-                  child: BackdropFilter(
-                    filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        gradient: widget.gradient,
-                        border: Border.all(
-                          color: AppColors.white.withValues(
-                            alpha: _isHovered ? 0.4 : 0.2,
-                          ),
-                          width: 1.5,
-                        ),
-                      ),
-                      child: Padding(
-                        padding: EdgeInsets.all(isMobile ? 20 : 24),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            // Header with Icon
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                // Icon Container
-                                AnimatedContainer(
-                                  duration: const Duration(milliseconds: 300),
-                                  padding: EdgeInsets.all(_isHovered ? 14 : 12),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.white.withValues(
-                                      alpha: _isHovered ? 0.3 : 0.2,
-                                    ),
-                                    borderRadius: BorderRadius.circular(16),
-                                    border: Border.all(
-                                      color: AppColors.white.withValues(
-                                        alpha: _isHovered ? 0.5 : 0.3,
-                                      ),
-                                      width: 1.5,
-                                    ),
-                                  ),
-                                  child: Icon(
-                                    widget.icon,
-                                    size: isMobile ? 32 : 36,
-                                    color: AppColors.white,
-                                  ),
-                                ),
-                                const SizedBox(width: 16),
-
-                                // Title & Subtitle
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        widget.title,
-                                        style: TextStyle(
-                                          fontSize: isMobile ? 18 : 20,
-                                          fontWeight: FontWeight.bold,
-                                          color: AppColors.white,
-                                          letterSpacing: 0.3,
-                                          height: 1.2,
-                                        ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                      SizedBox(height: isMobile ? 4 : 6),
-                                      Text(
-                                        widget.subtitle,
-                                        style: TextStyle(
-                                          fontSize: isMobile ? 12 : 13,
-                                          color: AppColors.white.withValues(
-                                            alpha: 0.85,
-                                          ),
-                                          fontWeight: FontWeight.w500,
-                                          letterSpacing: 0.2,
-                                        ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-
-                            SizedBox(height: isMobile ? 16 : 20),
-
-                            // Divider
-                            Container(
-                              height: 1,
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  colors: [
-                                    AppColors.white.withValues(alpha: 0.0),
-                                    AppColors.white.withValues(alpha: 0.3),
-                                    AppColors.white.withValues(alpha: 0.0),
-                                  ],
-                                ),
-                              ),
-                            ),
-
-                            SizedBox(height: isMobile ? 16 : 20),
-
-                            // Feature Chips
-                            Wrap(
-                              spacing: 6,
-                              runSpacing: 6,
-                              children: widget.features.map((feature) {
-                                return Container(
-                                  padding: EdgeInsets.symmetric(
-                                    horizontal: isMobile ? 8 : 10,
-                                    vertical: isMobile ? 5 : 6,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.white.withValues(
-                                      alpha: _isHovered ? 0.25 : 0.15,
-                                    ),
-                                    borderRadius: BorderRadius.circular(
-                                      AppRadius.full,
-                                    ),
-                                    border: Border.all(
-                                      color: AppColors.white.withValues(
-                                        alpha: _isHovered ? 0.4 : 0.25,
-                                      ),
-                                      width: 1,
-                                    ),
-                                  ),
-                                  child: Text(
-                                    feature,
-                                    style: TextStyle(
-                                      fontSize: isMobile ? 10 : 11,
-                                      color: AppColors.white.withValues(
-                                        alpha: 0.9,
-                                      ),
-                                      fontWeight: FontWeight.w500,
-                                    ),
-                                  ),
-                                );
-                              }).toList(),
-                            ),
-
-                            SizedBox(height: isMobile ? 16 : 20),
-
-                            // CTA Button
-                            AnimatedContainer(
-                              duration: const Duration(milliseconds: 300),
-                              width: double.infinity,
-                              padding: EdgeInsets.symmetric(
-                                vertical: isMobile ? 12 : 14,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppColors.white.withValues(
-                                  alpha: _isHovered ? 0.3 : 0.2,
-                                ),
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                  color: AppColors.white.withValues(
-                                    alpha: _isHovered ? 0.5 : 0.3,
-                                  ),
-                                  width: 1.5,
-                                ),
-                              ),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Text(
-                                    'Get Started',
-                                    style: TextStyle(
-                                      fontSize: isMobile ? 13 : 14,
-                                      fontWeight: FontWeight.bold,
-                                      color: AppColors.white,
-                                      letterSpacing: 0.5,
-                                    ),
-                                  ),
-                                  SizedBox(width: 8),
-                                  AnimatedContainer(
-                                    duration: const Duration(milliseconds: 300),
-                                    padding: EdgeInsets.all(_isHovered ? 7 : 6),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.white.withValues(
-                                        alpha: 0.3,
-                                      ),
-                                      shape: BoxShape.circle,
-                                    ),
-                                    child: Icon(
-                                      Icons.arrow_forward_rounded,
-                                      size: isMobile ? 14 : 16,
-                                      color: AppColors.white,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            );
-          },
-        ),
-      ),
-    );
-  }
-}
-
-// Animated Background with Floating Particles
-class _AnimatedBackground extends StatefulWidget {
-  @override
-  State<_AnimatedBackground> createState() => _AnimatedBackgroundState();
-}
-
-class _AnimatedBackgroundState extends State<_AnimatedBackground>
-    with TickerProviderStateMixin {
-  late AnimationController _particleController;
-  final List<_Particle> _particles = [];
-
-  @override
-  void initState() {
-    super.initState();
-    _particleController = AnimationController(
-      duration: const Duration(seconds: 20),
-      vsync: this,
-    )..repeat();
-
-    // Initialize particles
-    final random = math.Random();
-    for (int i = 0; i < 20; i++) {
-      _particles.add(
-        _Particle(
-          position: Offset(random.nextDouble(), random.nextDouble()),
-          size: random.nextDouble() * 4 + 2,
-          speed: random.nextDouble() * 0.3 + 0.1,
-          opacity: random.nextDouble() * 0.3 + 0.1,
-        ),
-      );
-    }
-  }
-
-  @override
-  void dispose() {
-    _particleController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _particleController,
-      builder: (context, child) {
-        return CustomPaint(
-          painter: _ParticlePainter(
-            particles: _particles,
-            animation: _particleController,
-          ),
-          size: Size.infinite,
-        );
-      },
-    );
-  }
-}
-
-class _Particle {
-  Offset position;
-  final double size;
-  final double speed;
-  final double opacity;
-
-  _Particle({
-    required this.position,
-    required this.size,
-    required this.speed,
-    required this.opacity,
-  });
-}
-
-class _ParticlePainter extends CustomPainter {
-  final List<_Particle> particles;
-  final Animation<double> animation;
-
-  _ParticlePainter({required this.particles, required this.animation});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = Colors.white
-      ..style = PaintingStyle.fill;
-
-    for (var particle in particles) {
-      // Update position
-      particle.position = Offset(
-        particle.position.dx,
-        (particle.position.dy - particle.speed * animation.value) % 1.0,
-      );
-
-      final position = Offset(
-        particle.position.dx * size.width,
-        particle.position.dy * size.height,
-      );
-
-      paint.color = Colors.white.withValues(alpha: particle.opacity);
-      canvas.drawCircle(position, particle.size, paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _ParticlePainter oldDelegate) {
-    return true;
+    if (!mounted) return;
+    context.go('/');
   }
 }

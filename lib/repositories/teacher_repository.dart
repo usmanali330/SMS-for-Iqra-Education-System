@@ -16,7 +16,7 @@ class TeacherRepository {
 
   Future<int> getTeacherCount({int? status, String? query}) async {
     final db = await _dbHelper.database;
-    if (db == null) return 20; // Mock count for Web
+    if (db == null) return 0;
     final parts = <String>[];
     final args = <Object?>[];
     _applyFilters(parts, args, status: status, query: query);
@@ -37,26 +37,7 @@ class TeacherRepository {
     String? query,
   }) async {
     final db = await _dbHelper.database;
-    if (db == null) {
-      // Web Fallback: Mock Data
-      return List.generate(
-        20,
-        (i) => TeacherModel(
-          id: i + 1,
-          teacherId: 'TCH-${1000 + i}',
-          employeeId: 'EMP-${2000 + i}',
-          name: 'Teacher Name ${i + 1}',
-          email: 'teacher${i + 1}@school.com',
-          phone: '0321100000${i}',
-          qualification: 'M.Sc Mathematics',
-          designation: 'Senior Teacher',
-          joiningDate: '2020-01-15',
-          salary: 45000.0,
-          address: 'Street ${i + 1}, Education City',
-          status: 1,
-        ),
-      );
-    }
+    if (db == null) return [];
     final parts = <String>[];
     final args = <Object?>[];
     _applyFilters(parts, args, status: status, query: query);

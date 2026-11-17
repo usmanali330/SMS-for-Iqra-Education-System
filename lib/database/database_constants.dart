@@ -1,6 +1,6 @@
 class DatabaseConstants {
   static const String dbName = 'school_erp.db';
-  static const int dbVersion = 9;
+  static const int dbVersion = 13;
 
   // Table Names
   static const String tableUsers = 'users';
@@ -17,6 +17,8 @@ class DatabaseConstants {
   static const String tableGrades = 'grades';
   static const String tableExamEligibility = 'exam_eligibility';
   static const String tableTimetable = 'timetable';
+  static const String tableSeasonTimetablePeriods = 'season_timetable_periods';
+  static const String tableSeasonTimetableCells = 'season_timetable_cells';
   static const String tableFees = 'fees';
   static const String tablePayments = 'payments';
   static const String tableSalaryPayouts = 'salary_payouts';
@@ -68,6 +70,24 @@ class DatabaseConstants {
   static const String colStudentPhone = 'student_phone';
   static const String colStudentEmail = 'student_email';
   static const String colStudentAddress = 'address';
+  static const String colStudentMobileNo = 'mobile_no';
+  static const String colStudentDobWords = 'date_of_birth_words';
+  static const String colStudentFormB = 'student_form_b';
+  static const String colStudentCast = 'student_cast';
+  static const String colStudentReligion = 'religion';
+  static const String colStudentNationality = 'nationality';
+  static const String colStudentWhatsappNo = 'whatsapp_no';
+  static const String colStudentGuardianName = 'guardian_name';
+  static const String colStudentFatherAliveStatus = 'father_alive_status';
+  static const String colStudentFatherOccupation = 'father_occupation';
+  static const String colStudentFatherNic = 'father_nic';
+  static const String colStudentDependentsCount = 'dependents_count';
+  static const String colStudentMohalla = 'mohalla';
+  static const String colStudentVillage = 'village';
+  static const String colStudentPostOffice = 'post_office';
+  static const String colStudentTehsil = 'tehsil';
+  static const String colStudentDistrict = 'district';
+  static const String colStudentZipCode = 'zip_code';
 
   // Parents Columns
   static const String colParentParentId = 'parent_id';
@@ -176,6 +196,7 @@ class DatabaseConstants {
   static const String colTimetableStartTime = 'start_time';
   static const String colTimetableEndTime = 'end_time';
   static const String colTimetableRoomNo = 'room_no';
+  static const String colTimetableSeason = 'season';
 
   // Fees Columns
   static const String colFeeStudentId = 'student_id';
@@ -184,6 +205,7 @@ class DatabaseConstants {
   static const String colFeeDueDate = 'due_date';
   static const String colFeePaymentDate = 'payment_date';
   static const String colFeePaymentStatus = 'payment_status';
+  static const String colFeeVoucherMonth = 'voucher_month';
 
   // Payments Columns
   static const String colPaymentFeeId = 'fee_id';

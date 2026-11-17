@@ -5,6 +5,56 @@ import '../models/user_model.dart';
 class UserRepository {
   final DatabaseHelper _dbHelper = DatabaseHelper();
 
+  Future<bool> hasAdminAccount() async {
+    final db = await _dbHelper.database;
+    if (db == null) {
+      throw StateError('The database is unavailable');
+    }
+    final admins = await db.query(
+      DatabaseConstants.tableUsers,
+      columns: [DatabaseConstants.colId],
+      where: 'LOWER(${DatabaseConstants.colUserRole}) IN (?, ?)',
+      whereArgs: ['admin', 'super_admin'],
+      limit: 1,
+    );
+    return admins.isNotEmpty;
+  }
+
+  Future<int> createInitialAdmin({
+    required String username,
+    required String password,
+  }) async {
+    final db = await _dbHelper.database;
+    if (db == null) {
+      throw StateError('The database is unavailable');
+    }
+    final normalizedUsername = username.trim().toLowerCase();
+    if (normalizedUsername.isEmpty || password.isEmpty) {
+      throw ArgumentError('Username and password are required');
+    }
+
+    return db.transaction((txn) async {
+      final admins = await txn.query(
+        DatabaseConstants.tableUsers,
+        columns: [DatabaseConstants.colId],
+        where: 'LOWER(${DatabaseConstants.colUserRole}) IN (?, ?)',
+        whereArgs: ['admin', 'super_admin'],
+        limit: 1,
+      );
+      if (admins.isNotEmpty) {
+        throw StateError('An admin account already exists');
+      }
+
+      return txn.insert(DatabaseConstants.tableUsers, {
+        DatabaseConstants.colUserRole: 'admin',
+        DatabaseConstants.colUserUsername: normalizedUsername,
+        DatabaseConstants.colUserPassword: password,
+        DatabaseConstants.colStatus: 1,
+        DatabaseConstants.colCreatedAt: DateTime.now().toIso8601String(),
+      });
+    });
+  }
+
   Future<int> insertUser(UserModel user) async {
     final db = await _dbHelper.database;
     if (db == null) return 0;

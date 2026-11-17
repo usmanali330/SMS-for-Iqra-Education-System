@@ -35,18 +35,6 @@ class ParentRepository {
     return null;
   }
 
-  Future<ParentModel?> getParentByEmail(String email) async {
-    final db = await _dbHelper.database;
-    if (db == null || email.trim().isEmpty) return null;
-    final rows = await db.query(
-      DatabaseConstants.tableParents,
-      where: 'LOWER(${DatabaseConstants.colParentEmail}) = LOWER(?)',
-      whereArgs: [email.trim()],
-      limit: 1,
-    );
-    return rows.isEmpty ? null : ParentModel.fromMap(rows.first);
-  }
-
   Future<int> updateParent(ParentModel parent) async {
     final db = await _dbHelper.database;
     if (db == null) return 0;

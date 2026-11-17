@@ -22,6 +22,7 @@ class _AddTimetableScreenState extends State<AddTimetableScreen> {
   int? _selectedSubjectId;
   int? _selectedTeacherId;
   String? _selectedDay;
+  String _selectedSeason = 'Summer';
   final _startTimeController = TextEditingController();
   final _endTimeController = TextEditingController();
   final _roomNoController = TextEditingController();
@@ -38,6 +39,7 @@ class _AddTimetableScreenState extends State<AddTimetableScreen> {
       _selectedSubjectId = widget.timetable!.subjectId;
       _selectedTeacherId = widget.timetable!.teacherId;
       _selectedDay = widget.timetable!.day;
+      _selectedSeason = widget.timetable!.season;
       _startTimeController.text = widget.timetable!.startTime;
       _endTimeController.text = widget.timetable!.endTime;
       _roomNoController.text = widget.timetable!.roomNo ?? '';
@@ -75,6 +77,7 @@ class _AddTimetableScreenState extends State<AddTimetableScreen> {
         startTime: _startTimeController.text,
         endTime: _endTimeController.text,
         roomNo: _roomNoController.text,
+        season: _selectedSeason,
       );
 
       final provider = context.read<TimetableProvider>();
@@ -149,6 +152,14 @@ class _AddTimetableScreenState extends State<AddTimetableScreen> {
                         itemLabelBuilder: (id) => teachers.firstWhere((t) => t.id == id).name,
                         onChanged: (val) => setState(() => _selectedTeacherId = val),
                         validator: (val) => val == null ? 'Please select a teacher' : null,
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      CustomDropdown<String>(
+                        label: 'Season',
+                        value: _selectedSeason,
+                        items: const ['Summer', 'Winter'],
+                        itemLabelBuilder: (season) => season,
+                        onChanged: (val) => setState(() => _selectedSeason = val ?? 'Summer'),
                       ),
                       const SizedBox(height: AppSpacing.md),
                       CustomDropdown<String>(

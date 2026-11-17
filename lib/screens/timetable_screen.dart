@@ -19,6 +19,7 @@ class TimetableScreen extends StatefulWidget {
 
 class _TimetableScreenState extends State<TimetableScreen> {
   int? _selectedClassId;
+  String _selectedSeason = 'Summer';
 
   @override
   void initState() {
@@ -40,9 +41,9 @@ class _TimetableScreenState extends State<TimetableScreen> {
 
     final timetableProvider = context.read<TimetableProvider>();
     if (_selectedClassId != null) {
-      await timetableProvider.fetchTimetableByClass(_selectedClassId!);
+      await timetableProvider.fetchTimetableByClass(_selectedClassId!, season: _selectedSeason);
     } else {
-      await timetableProvider.fetchAllTimetable();
+      await timetableProvider.fetchAllTimetable(season: _selectedSeason);
     }
   }
 
@@ -109,24 +110,10 @@ class _TimetableScreenState extends State<TimetableScreen> {
   @override
   Widget build(BuildContext context) {
     final isMobile = ResponsiveSize.isMobile(context);
-    final user = context.watch<UserProvider>().currentUser;
-    final isAdmin = user?.role == 'Admin';
     final classes = context.watch<ClassProvider>().classes;
     final timetableProvider = context.watch<TimetableProvider>();
 
-    var entries = timetableProvider.timetable;
-    if (user?.role == 'Teacher' && user?.name != null) {
-      final teacherMatches = context.watch<TeacherProvider>().teachers.where(
-        (t) => t.name == user!.name || t.teacherId == user.username,
-      );
-      final teacher = teacherMatches.isEmpty ? null : teacherMatches.first;
-      if (teacher?.id != null) {
-        final filtered = entries
-            .where((e) => e.teacherId == teacher!.id)
-            .toList();
-        if (filtered.isNotEmpty) entries = filtered;
-      }
-    }
+    final entries = timetableProvider.timetable;
 
     return Scaffold(
       appBar: const CustomAppBar(title: 'Timetable'),
@@ -145,10 +132,10 @@ class _TimetableScreenState extends State<TimetableScreen> {
             child: Padding(
               padding: const EdgeInsets.all(AppSpacing.lg),
               child: AdaptiveFormGrid(
-                crossAxisCount: isAdmin ? 2 : 1,
+                crossAxisCount: 2,
                 children: [
                   CustomDropdown<int?>(
-                    label: isAdmin ? 'Class' : 'Filter by Class',
+                    label: 'Class',
                     value: _selectedClassId,
                     items: classes
                         .where((c) => c.id != null)
@@ -162,11 +149,26 @@ class _TimetableScreenState extends State<TimetableScreen> {
                       if (value != null) {
                         await context
                             .read<TimetableProvider>()
-                            .fetchTimetableByClass(value);
+                            .fetchTimetableByClass(value, season: _selectedSeason);
                       } else {
                         await context
                             .read<TimetableProvider>()
-                            .fetchAllTimetable();
+                            .fetchAllTimetable(season: _selectedSeason);
+                      }
+                    },
+                  ),
+                  CustomDropdown<String>(
+                    label: 'Season',
+                    value: _selectedSeason,
+                    items: const ['Summer', 'Winter'],
+                    itemLabelBuilder: (season) => season,
+                    onChanged: (value) async {
+                      setState(() => _selectedSeason = value ?? 'Summer');
+                      final provider = context.read<TimetableProvider>();
+                      if (_selectedClassId == null) {
+                        await provider.fetchAllTimetable(season: _selectedSeason);
+                      } else {
+                        await provider.fetchTimetableByClass(_selectedClassId!, season: _selectedSeason);
                       }
                     },
                   ),
@@ -175,6 +177,17 @@ class _TimetableScreenState extends State<TimetableScreen> {
                     onPressed: _printTimetable,
                     width: isMobile ? double.infinity : 200,
                     icon: Icons.print,
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: () async {
+                      final count = await context.read<TimetableProvider>().copySummerToWinter();
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('$count Summer timetable entries copied to Winter')),
+                      );
+                    },
+                    icon: const Icon(Icons.copy),
+                    label: const Text('Copy Summer to Winter'),
                   ),
                 ],
               ),
@@ -187,9 +200,7 @@ class _TimetableScreenState extends State<TimetableScreen> {
             EmptyState(
               icon: Icons.schedule,
               title: 'No Timetable',
-              message: isAdmin
-                  ? 'No schedule found for the selected class'
-                  : 'No schedule assigned for the selected class',
+              message: 'No schedule found for the selected class',
             )
           else
             _buildTable(context, entries, isMobile),

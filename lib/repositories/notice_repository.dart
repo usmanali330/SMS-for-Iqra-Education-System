@@ -14,7 +14,7 @@ class NoticeRepository {
 
   Future<int> getNoticeCount() async {
     final db = await _dbHelper.database;
-    if (db == null) return 3; // Mock count for Web
+    if (db == null) return 0;
     final result = await db.rawQuery(
       'SELECT COUNT(*) as count FROM ${DatabaseConstants.tableNotices}',
     );
@@ -23,35 +23,7 @@ class NoticeRepository {
 
   Future<List<NoticeModel>> getNoticesPage({int limit = 25, int offset = 0}) async {
     final db = await _dbHelper.database;
-    if (db == null) {
-      // Web Fallback: Mock Data
-      return [
-        NoticeModel(
-          id: 1,
-          title: 'School Reopening',
-          description: 'The school will reopen on Monday after the winter break.',
-          category: 'Academic',
-          createdBy: 'Admin',
-          createdDate: DateTime.now().subtract(const Duration(days: 2)).toIso8601String(),
-        ),
-        NoticeModel(
-          id: 2,
-          title: 'Annual Sports Day',
-          description: 'The annual sports day will be held on the 15th of next month.',
-          category: 'Events',
-          createdBy: 'Admin',
-          createdDate: DateTime.now().subtract(const Duration(days: 5)).toIso8601String(),
-        ),
-        NoticeModel(
-          id: 3,
-          title: 'Fee Reminder',
-          description: 'Please clear your outstanding dues by the end of this week.',
-          category: 'Finance',
-          createdBy: 'Accountant',
-          createdDate: DateTime.now().subtract(const Duration(days: 1)).toIso8601String(),
-        ),
-      ];
-    }
+    if (db == null) return [];
     final List<Map<String, dynamic>> maps = await db.query(
       DatabaseConstants.tableNotices,
       orderBy: '${DatabaseConstants.colId} DESC',

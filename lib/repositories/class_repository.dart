@@ -15,7 +15,7 @@ class ClassRepository {
 
   Future<int> getClassCount({String? query}) async {
     final db = await _dbHelper.database;
-    if (db == null) return 12; // Mock count for Web
+    if (db == null) return 0;
     final trimmed = query?.trim();
     if (trimmed == null || trimmed.isEmpty) {
       final result = await db.rawQuery(
@@ -41,22 +41,7 @@ class ClassRepository {
   }) async {
     final db = await _dbHelper.database;
     
-    // Web Fallback: Provide Mock Data if Database is null
-    if (db == null) {
-      final classNames = [
-        'Nursery', 'Prep', 'Class 1', 'Class 2', 'Class 3', 
-        'Class 4', 'Class 5', 'Class 6', 'Class 7', 'Class 8', 
-        'Class 9', 'Class 10'
-      ];
-      return List.generate(classNames.length, (i) => ClassModel(
-        id: i + 1, 
-        className: classNames[i], 
-        section: 'A', 
-        classTeacher: 'Teacher Name ${i + 1}', 
-        roomNo: 'R-${101 + i}', 
-        capacity: 30
-      ));
-    }
+    if (db == null) return [];
 
     final trimmed = query?.trim();
     final List<Map<String, dynamic>> maps;
@@ -88,7 +73,7 @@ class ClassRepository {
 
   Future<Map<int, int>> getStudentCountsGrouped() async {
     final db = await _dbHelper.database;
-    if (db == null) return {1: 2, 2: 2, 3: 2, 4: 2, 5: 2}; // Mock data
+    if (db == null) return {};
     final rows = await db.rawQuery(
       'SELECT ${DatabaseConstants.colStudentClassId} as class_id, COUNT(*) as count '
       'FROM ${DatabaseConstants.tableStudents} '

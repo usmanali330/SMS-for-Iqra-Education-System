@@ -132,14 +132,18 @@ class _ExaminationDashboardScreenState extends State<ExaminationDashboardScreen>
   }
 
   Widget _buildSuccessRateChart(BuildContext context, List<ResultModel> results) {
-    // Mocking historical data for the chart if only one exam results are loaded
-    // In a real scenario, this would aggregate data from multiple exams
-    final data = [
-      (label: 'Mid Term', value: 0.85, color: AppColors.primary),
-      (label: 'Finals', value: 0.78, color: AppColors.secondary),
-      (label: 'Monthly Oct', value: 0.92, color: AppColors.accentTeal),
-      (label: 'Monthly Nov', value: 0.88, color: AppColors.accentViolet),
+    final resultsByExam = <int, List<ResultModel>>{};
+    for (final result in results) {
+      resultsByExam.putIfAbsent(result.examId, () => []).add(result);
+    }
+    final colors = [
+      AppColors.primary,
+      AppColors.secondary,
+      AppColors.accentTeal,
+      AppColors.accentViolet,
     ];
+    final data = resultsByExam.entries.toList()
+      ..sort((a, b) => a.key.compareTo(b.key));
 
     return Card(
       child: Padding(
@@ -154,40 +158,56 @@ class _ExaminationDashboardScreenState extends State<ExaminationDashboardScreen>
             const SizedBox(height: AppSpacing.xl),
             SizedBox(
               height: 200,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: data.map((d) => Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        Expanded(
-                          child: Align(
-                            alignment: Alignment.bottomCenter,
-                            child: TweenAnimationBuilder<double>(
-                              tween: Tween(begin: 0, end: d.value),
-                              duration: const Duration(milliseconds: 1000),
-                              builder: (context, value, _) => FractionallySizedBox(
-                                heightFactor: value,
-                                widthFactor: 0.6,
-                                child: Container(
-                                  decoration: BoxDecoration(
-                                    color: d.color,
-                                    borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
+              child: data.isEmpty
+                  ? const Center(child: Text('No performance data available'))
+                  : Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: data.indexed.map((entry) {
+                        final index = entry.$1;
+                        final examResults = entry.$2.value;
+                        final passRate = examResults
+                                .where((result) => result.resultStatus == 'Pass')
+                                .length /
+                            examResults.length;
+                        return Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.end,
+                              children: [
+                                Expanded(
+                                  child: Align(
+                                    alignment: Alignment.bottomCenter,
+                                    child: FractionallySizedBox(
+                                      heightFactor: passRate,
+                                      widthFactor: 0.6,
+                                      child: Container(
+                                        decoration: BoxDecoration(
+                                          color: colors[index % colors.length],
+                                          borderRadius:
+                                              const BorderRadius.vertical(
+                                            top: Radius.circular(6),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
                                   ),
                                 ),
-                              ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  'Exam ${entry.$2.key}',
+                                  style: const TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                  textAlign: TextAlign.center,
+                                ),
+                              ],
                             ),
                           ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(d.label, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold), textAlign: TextAlign.center),
-                      ],
+                        );
+                      }).toList(),
                     ),
-                  ),
-                )).toList(),
-              ),
             ),
           ],
         ),
@@ -260,6 +280,18 @@ class _ExaminationDashboardScreenState extends State<ExaminationDashboardScreen>
   }
 
   Widget _buildClassWiseStats(BuildContext context, List<ResultModel> results, ClassProvider classProvider) {
+    final resultsByClass = <int, List<ResultModel>>{};
+    for (final result in results) {
+      final classId = result.classId;
+      if (classId != null) {
+        resultsByClass.putIfAbsent(classId, () => []).add(result);
+      }
+    }
+    final classesById = {
+      for (final classModel in classProvider.classes)
+        if (classModel.id != null) classModel.id!: classModel,
+    };
+
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.xl),
@@ -275,17 +307,50 @@ class _ExaminationDashboardScreenState extends State<ExaminationDashboardScreen>
               columns: ['Class Name', 'Total Students', 'Pass Rate', 'Top Grade'],
               columnWidths: [200, 150, 150, 150],
             ),
-            if (results.isEmpty)
+            if (resultsByClass.isEmpty)
               const Padding(
                 padding: EdgeInsets.all(AppSpacing.xl),
                 child: Center(child: Text('No performance data available')),
               )
             else
-              // For demo, we'll just show one entry based on current results
-              const DataTableRow(
-                values: ['Grade 10-A', '45', '92%', 'A+'],
-                columnWidths: [200, 150, 150, 150],
-              ),
+              ...resultsByClass.entries.map((entry) {
+                final classResults = entry.value;
+                final passRate = classResults
+                        .where((result) => result.resultStatus == 'Pass')
+                        .length /
+                    classResults.length *
+                    100;
+                final gradeCounts = <String, int>{};
+                for (final result in classResults) {
+                  final grade = result.grade;
+                  if (grade != null && grade.isNotEmpty) {
+                    gradeCounts.update(
+                      grade,
+                      (count) => count + 1,
+                      ifAbsent: () => 1,
+                    );
+                  }
+                }
+                final topGrade = gradeCounts.entries.isEmpty
+                    ? '-'
+                    : (gradeCounts.entries.toList()
+                          ..sort((a, b) => b.value.compareTo(a.value)))
+                        .first
+                        .key;
+                final classModel = classesById[entry.key];
+                final classLabel = classModel == null
+                    ? 'Class ${entry.key}'
+                    : classProvider.classLabel(classModel);
+                return DataTableRow(
+                  values: [
+                    classLabel,
+                    '${classResults.length}',
+                    '${passRate.toStringAsFixed(1)}%',
+                    topGrade,
+                  ],
+                  columnWidths: const [200, 150, 150, 150],
+                );
+              }),
           ],
         ),
       ),

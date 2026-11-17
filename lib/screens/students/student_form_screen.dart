@@ -1,18 +1,11 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
-import '../../models/parent_model.dart';
 import '../../models/student_model.dart';
 import '../../providers/student_provider.dart';
-import '../../providers/transport_provider.dart';
 import '../../repositories/student_repository.dart';
-import '../../repositories/parent_repository.dart';
-import '../../repositories/user_repository.dart';
-import '../../themes/app_theme.dart';
-import '../../utils/utils.dart';
-import '../../widgets/widgets.dart';
 
 class StudentFormScreen extends StatefulWidget {
   final int? studentId;
@@ -32,296 +25,290 @@ class StudentFormScreen extends StatefulWidget {
 
 class _StudentFormScreenState extends State<StudentFormScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _parentRepository = ParentRepository();
+  final _admissionNoController = TextEditingController();
+  final _registrationDateController = TextEditingController();
+  final _fullNameController = TextEditingController();
+  final _fatherNameController = TextEditingController();
+  final _dobController = TextEditingController();
+  final _dobWordsController = TextEditingController();
+  final _formBController = TextEditingController();
+  final _castController = TextEditingController();
+  final _religionController = TextEditingController();
+  final _nationalityController = TextEditingController();
+  final _mobileNoController = TextEditingController();
+  final _emailController = TextEditingController();
+  final _whatsappNoController = TextEditingController();
+  final _guardianNameController = TextEditingController();
+  final _fatherOccupationController = TextEditingController();
+  final _fatherNicController = TextEditingController();
+  final _dependentsController = TextEditingController();
+  final _mohallaController = TextEditingController();
+  final _villageController = TextEditingController();
+  final _postOfficeController = TextEditingController();
+  final _tehsilController = TextEditingController();
+  final _districtController = TextEditingController();
+  final _zipCodeController = TextEditingController();
+
+  final _repository = StudentRepository();
+  DateTime? _registrationDate;
+  DateTime? _dateOfBirth;
+  String? _gender;
+  String? _bloodGroup;
+  String? _fatherAliveStatus;
+  int? _classId;
+  StudentModel? _existing;
+  bool _isLoading = true;
+  bool _isSaving = false;
+  String? _loadError;
+
+  static const _bloodGroups = [
+    'A+',
+    'A-',
+    'B+',
+    'B-',
+    'AB+',
+    'AB-',
+    'O+',
+    'O-',
+  ];
 
   String get _returnRoute =>
       widget.fromAdministrator ? '/administrator' : '/students';
 
-  final _firstNameController = TextEditingController();
-  final _lastNameController = TextEditingController();
-  final _studentIdController = TextEditingController();
-  final _admissionNoController = TextEditingController();
-  final _rollNoController = TextEditingController();
-  final _fatherNameController = TextEditingController();
-  final _motherNameController = TextEditingController();
-  final _phoneController = TextEditingController();
-  final _parentPhoneController = TextEditingController();
-  final _parentEmailController = TextEditingController();
-  final _parentUsernameController = TextEditingController();
-  final _parentPasswordController = TextEditingController();
-  final _emailController = TextEditingController();
-  final _usernameController = TextEditingController();
-  final _addressController = TextEditingController();
-  final _passwordController = TextEditingController();
-  final _confirmPasswordController = TextEditingController();
-
-  String? _gender;
-  String? _bloodGroup;
-  String? _feeStatus;
-  int? _selectedClassId;
-  int? _selectedVehicleId;
-  int _status = 1;
-  DateTime? _dob;
-  DateTime? _admissionDate;
-  bool _isLoading = false;
-  bool _isInitializing = true;
-  String? _initializationError;
-  String? _referenceWarning;
-  StudentModel? _existing;
-  List<ParentModel> _parents = const [];
-
-  final _genders = ['Male', 'Female'];
-  final _bloodGroups = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
-  final _feeStatuses = ['Paid', 'Unpaid', 'Pending', 'Partial'];
-
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _loadData());
+    _registrationDate = DateTime.now();
+    _registrationDateController.text = _formatDate(_registrationDate!);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadForm());
   }
 
-  Future<void> _loadData() async {
-    if (mounted) {
-      setState(() {
-        _isInitializing = true;
-        _initializationError = null;
-        _referenceWarning = null;
-      });
-    }
-
+  Future<void> _loadForm() async {
+    setState(() {
+      _isLoading = true;
+      _loadError = null;
+    });
     final provider = context.read<StudentProvider>();
-    final transportProvider = context.read<TransportProvider>();
-
     try {
-      await Future.wait([
-        provider.fetchSummary(),
-        transportProvider.loadVehicles(),
-        _parentRepository.getAllParents().then((parents) {
-          _parents = parents;
-        }),
-      ]).timeout(const Duration(seconds: 20));
-
+      await provider.fetchSummary();
       if (provider.errorMessage != null) {
         throw StateError(provider.errorMessage!);
       }
-
       if (widget.isEdit) {
-        await _loadExistingStudent(provider, transportProvider);
-      } else {
-        _admissionDate = DateTime.now();
-        _feeStatus = 'Unpaid';
-        _gender = 'Male';
+        final student = await provider.getStudentById(widget.studentId!);
+        if (student == null) throw StateError('Student record was not found.');
+        _existing = student;
+        _loadStudent(student);
       }
-    } on TimeoutException {
-      _initializationError =
-          'Loading student form data took too long. Please try again.';
     } catch (error) {
-      _initializationError = 'Failed to load student form data: $error';
+      _loadError = 'Failed to load student form data: $error';
     } finally {
-      if (mounted) {
-        setState(() => _isInitializing = false);
-      }
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
-  Future<void> _loadExistingStudent(
-    StudentProvider provider,
-    TransportProvider transportProvider,
-  ) async {
-    final student = await provider.getStudentById(widget.studentId!);
-    if (student == null) {
-      throw StateError('Student record was not found.');
-    }
-    if (!mounted) return;
-
-    _existing = student;
-    _firstNameController.text = student.firstName;
-    _lastNameController.text = student.lastName ?? '';
-    _studentIdController.text = student.studentId ?? '';
+  void _loadStudent(StudentModel student) {
     _admissionNoController.text = student.admissionNo ?? '';
-    _rollNoController.text = student.rollNo ?? '';
+    _registrationDate = DateTime.tryParse(student.admissionDate ?? '') ??
+        DateTime.now();
+    _registrationDateController.text = _formatDate(_registrationDate!);
+    _fullNameController.text = [student.firstName, student.lastName]
+        .where((part) => part?.trim().isNotEmpty == true)
+        .join(' ');
     _fatherNameController.text = student.fatherName ?? '';
-    _motherNameController.text = student.motherName ?? '';
-    _phoneController.text = student.phone ?? '';
-    _emailController.text = student.email ?? '';
-    final studentAccount = await UserRepository().getUserByEmail(
-      student.email ?? '',
-    );
-    _usernameController.text = studentAccount?.username ?? '';
-    _addressController.text = student.address ?? '';
+    _dateOfBirth = DateTime.tryParse(student.dateOfBirth ?? '');
+    _dobController.text =
+        _dateOfBirth == null ? '' : _formatDate(_dateOfBirth!);
+    _dobWordsController.text = student.dateOfBirthWords?.isNotEmpty == true
+        ? student.dateOfBirthWords!
+        : _dateOfBirth == null
+        ? ''
+        : _dateInWords(_dateOfBirth!);
+    _formBController.text = student.formB ?? '';
+    _castController.text = student.studentCast ?? '';
     _gender = student.gender;
+    _religionController.text = student.religion ?? '';
+    _nationalityController.text = student.nationality ?? '';
     _bloodGroup = student.bloodGroup;
-    _feeStatus = student.feeStatus;
-    final classExists =
-        student.classId != null &&
-        provider.classes.any((classModel) => classModel.id == student.classId);
-    if (classExists) {
-      _selectedClassId = student.classId;
-    } else {
-      _selectedClassId = null;
-      _referenceWarning =
-          'The class linked to this student no longer exists. Please select a class before saving.';
-    }
-    _status = student.status;
-    if (student.dateOfBirth != null) {
-      _dob = DateTime.tryParse(student.dateOfBirth!);
-    }
-    if (student.admissionDate != null) {
-      _admissionDate = DateTime.tryParse(student.admissionDate!);
-    }
-    if (student.parentId != null) {
-      final parent =
-          _parents.where((p) => p.id == student.parentId).firstOrNull ??
-          await _parentRepository.getParentById(student.parentId!);
-      if (parent?.phone != null) {
-        _parentPhoneController.text = parent!.phone!;
-      }
-      _parentEmailController.text = parent?.email ?? '';
-      final parentAccount = await UserRepository().getUserByEmail(
-        parent?.email ?? '',
-      );
-      _parentUsernameController.text = parentAccount?.username ?? '';
-    }
-    if (student.id != null) {
-      await transportProvider.fetchAssignments(
-        studentId: student.id,
-        status: 'active',
-      );
-      if (transportProvider.assignments.isNotEmpty) {
-        final assignedVehicleId = transportProvider.assignments.first.vehicleId;
-        final vehicleExists = transportProvider.vehicles.any(
-          (vehicle) => int.tryParse(vehicle.id ?? '') == assignedVehicleId,
-        );
-        if (vehicleExists) {
-          _selectedVehicleId = assignedVehicleId;
-        } else {
-          _selectedVehicleId = null;
-          _referenceWarning = [
-            _referenceWarning,
-            'The assigned vehicle is no longer available. Select another vehicle or leave transport blank.',
-          ].whereType<String>().join('\n');
-        }
-      }
-    }
+    _classId = student.classId;
+    _mobileNoController.text = student.mobileNo ?? '';
+    _emailController.text = student.email ?? '';
+    _whatsappNoController.text = student.whatsappNo ?? '';
+    _guardianNameController.text = student.guardianName ?? '';
+    _fatherAliveStatus = student.fatherAliveStatus;
+    _fatherOccupationController.text = student.fatherOccupation ?? '';
+    _fatherNicController.text = student.fatherNic ?? '';
+    _dependentsController.text = student.dependentsCount?.toString() ?? '';
+    _mohallaController.text = student.mohalla ?? '';
+    _villageController.text = student.village ?? '';
+    _postOfficeController.text = student.postOffice ?? '';
+    _tehsilController.text = student.tehsil ?? '';
+    _districtController.text = student.district ?? '';
+    _zipCodeController.text = student.zipCode ?? '';
   }
 
   @override
   void dispose() {
-    _firstNameController.dispose();
-    _lastNameController.dispose();
-    _studentIdController.dispose();
-    _admissionNoController.dispose();
-    _rollNoController.dispose();
-    _fatherNameController.dispose();
-    _motherNameController.dispose();
-    _phoneController.dispose();
-    _parentPhoneController.dispose();
-    _parentEmailController.dispose();
-    _parentUsernameController.dispose();
-    _parentPasswordController.dispose();
-    _emailController.dispose();
-    _usernameController.dispose();
-    _addressController.dispose();
-    _passwordController.dispose();
-    _confirmPasswordController.dispose();
+    for (final controller in [
+      _admissionNoController,
+      _registrationDateController,
+      _fullNameController,
+      _fatherNameController,
+      _dobController,
+      _dobWordsController,
+      _formBController,
+      _castController,
+      _religionController,
+      _nationalityController,
+      _mobileNoController,
+      _emailController,
+      _whatsappNoController,
+      _guardianNameController,
+      _fatherOccupationController,
+      _fatherNicController,
+      _dependentsController,
+      _mohallaController,
+      _villageController,
+      _postOfficeController,
+      _tehsilController,
+      _districtController,
+      _zipCodeController,
+    ]) {
+      controller.dispose();
+    }
     super.dispose();
+  }
+
+  Future<void> _pickDate({required bool birthDate}) async {
+    final initial = birthDate ? _dateOfBirth : _registrationDate;
+    final date = await showDatePicker(
+      context: context,
+      initialDate: initial ?? DateTime.now(),
+      firstDate: DateTime(1900),
+      lastDate: DateTime.now(),
+    );
+    if (date == null || !mounted) return;
+    setState(() {
+      if (birthDate) {
+        _dateOfBirth = date;
+        _dobController.text = _formatDate(date);
+        _dobWordsController.text = _dateInWords(date);
+      } else {
+        _registrationDate = date;
+        _registrationDateController.text = _formatDate(date);
+      }
+    });
+  }
+
+  String? _required(String? value) =>
+      value == null || value.trim().isEmpty ? 'Required' : null;
+
+  String? _validateIdentity(String? value) {
+    if (value == null || value.isEmpty) return null;
+    return RegExp(r'^\d{5}-\d{7}-\d$').hasMatch(value)
+        ? null
+        : 'Use the format 00000-0000000-0';
+  }
+
+  String? _validateMobile(String? value, {bool required = false}) {
+    final digits = value?.trim() ?? '';
+    if (digits.isEmpty) return required ? 'Required' : null;
+    return RegExp(r'^\d{11}$').hasMatch(digits)
+        ? null
+        : 'Enter 11 digits';
+  }
+
+  String? _validateEmail(String? value) {
+    final email = value?.trim() ?? '';
+    if (email.isEmpty) return null;
+    return RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)
+        ? null
+        : 'Enter a valid email address';
   }
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
-    if (_selectedClassId == null) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Please select a class')));
+    if (_dateOfBirth == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Date of Birth is required')),
+      );
       return;
     }
-
-    setState(() => _isLoading = true);
-
-    final provider = context.read<StudentProvider>();
-    final transportProvider = context.read<TransportProvider>();
-    var success = false;
-    String? failureMessage;
-
-    try {
-      final now = DateTime.now().toIso8601String();
-      final student = StudentModel(
-        id: _existing?.id,
-        studentId: _studentIdController.text.trim().isEmpty
-            ? 'STD-${DateTime.now().millisecondsSinceEpoch}'
-            : _studentIdController.text.trim(),
-        admissionNo: _admissionNoController.text.trim().isEmpty
-            ? 'ADM-${DateTime.now().millisecondsSinceEpoch}'
-            : _admissionNoController.text.trim(),
-        rollNo: _rollNoController.text.trim(),
-        firstName: _firstNameController.text.trim(),
-        lastName: _lastNameController.text.trim(),
-        fatherName: _fatherNameController.text.trim(),
-        motherName: _motherNameController.text.trim(),
-        gender: _gender,
-        dateOfBirth: _dob?.toIso8601String().split('T').first,
-        bloodGroup: _bloodGroup,
-        phone: _phoneController.text.trim(),
-        email: _emailController.text.trim(),
-        address: _addressController.text.trim(),
-        classId: _selectedClassId,
-        parentId: _existing?.parentId,
-        admissionDate: _admissionDate?.toIso8601String().split('T').first,
-        feeStatus: _feeStatus,
-        status: _status,
-        createdAt: _existing?.createdAt ?? now,
+    if (_gender == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Gender is required')),
       );
-
-      success = await provider.saveStudent(
-        student: student,
-        parentPhone: _parentPhoneController.text.trim(),
-        parentEmail: _parentEmailController.text.trim(),
-        isEdit: widget.isEdit,
-      );
-      if (success && _passwordController.text.isNotEmpty) {
-        await UserRepository().upsertCredentials(
-          role: 'student',
-          username: _usernameController.text,
-          email: _emailController.text,
-          password: _passwordController.text,
-          phone: _phoneController.text.trim(),
-        );
-      }
-      if (success && _parentPasswordController.text.isNotEmpty) {
-        await UserRepository().upsertCredentials(
-          role: 'parent',
-          username: _parentUsernameController.text,
-          email: _parentEmailController.text,
-          password: _parentPasswordController.text,
-          phone: _parentPhoneController.text.trim(),
-        );
-      }
-      if (success) {
-        final savedStudentId = widget.isEdit
-            ? _existing?.id
-            : (await StudentRepository().getStudentByEmail(
-                _emailController.text,
-              ))?.id;
-        if (savedStudentId != null) {
-          if (_selectedVehicleId == null) {
-            await transportProvider.removeStudent(savedStudentId);
-          } else {
-            await transportProvider.assignStudent(
-              studentId: savedStudentId,
-              vehicleId: _selectedVehicleId!,
-              startDate: _admissionDate ?? DateTime.now(),
-            );
-          }
-        }
-      }
-    } catch (error) {
-      failureMessage = 'Save failed: $error';
-    } finally {
-      if (mounted) setState(() => _isLoading = false);
+      return;
     }
-
+    if (_classId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Current Class is required')),
+      );
+      return;
+    }
+    if (await _repository.admissionNoExists(
+      _admissionNoController.text,
+      excludingStudentId: _existing?.id,
+    )) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Admission No already exists')),
+      );
+      return;
+    }
     if (!mounted) return;
 
+    setState(() => _isSaving = true);
+    final now = DateTime.now().toIso8601String();
+    final student = StudentModel(
+      id: _existing?.id,
+      studentId: _existing?.studentId ?? 'STD-${DateTime.now().millisecondsSinceEpoch}',
+      admissionNo: _admissionNoController.text.trim(),
+      rollNo: _existing?.rollNo,
+      firstName: _fullNameController.text.trim(),
+      lastName: '',
+      fatherName: _fatherNameController.text.trim(),
+      gender: _gender,
+      dateOfBirth: _dateOfBirth!.toIso8601String().split('T').first,
+      dateOfBirthWords: _nullable(_dobWordsController.text),
+      bloodGroup: _bloodGroup,
+      email: _nullable(_emailController.text),
+      mobileNo: _mobileNoController.text.trim(),
+      formB: _nullable(_formBController.text),
+      studentCast: _nullable(_castController.text),
+      religion: _nullable(_religionController.text),
+      nationality: _nullable(_nationalityController.text),
+      whatsappNo: _nullable(_whatsappNoController.text),
+      guardianName: _nullable(_guardianNameController.text),
+      fatherAliveStatus: _fatherAliveStatus,
+      fatherOccupation: _nullable(_fatherOccupationController.text),
+      fatherNic: _nullable(_fatherNicController.text),
+      dependentsCount: int.tryParse(_dependentsController.text.trim()),
+      mohalla: _nullable(_mohallaController.text),
+      village: _nullable(_villageController.text),
+      postOffice: _nullable(_postOfficeController.text),
+      tehsil: _nullable(_tehsilController.text),
+      district: _nullable(_districtController.text),
+      zipCode: _nullable(_zipCodeController.text),
+      address: _postalAddress(),
+      classId: _classId,
+      sectionId: _existing?.sectionId,
+      parentId: _existing?.parentId,
+      admissionDate: _registrationDate?.toIso8601String().split('T').first,
+      feeStatus: _existing?.feeStatus ?? 'Unpaid',
+      status: _existing?.status ?? 1,
+      createdAt: _existing?.createdAt ?? now,
+    );
+
+    final success = await context.read<StudentProvider>().saveStudent(
+      student: student,
+      guardianName: _nullable(_guardianNameController.text),
+      fatherOccupation: _nullable(_fatherOccupationController.text),
+      isEdit: widget.isEdit,
+    );
+    if (!mounted) return;
+    setState(() => _isSaving = false);
+    final provider = context.read<StudentProvider>();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
@@ -329,506 +316,322 @@ class _StudentFormScreenState extends State<StudentFormScreen> {
               ? widget.isEdit
                     ? 'Student updated successfully'
                     : 'Student added successfully'
-              : failureMessage ?? provider.errorMessage ?? 'Save failed',
+              : provider.errorMessage ?? 'Failed to save student',
         ),
-        backgroundColor: success ? Colors.green : null,
       ),
     );
+    if (success) context.go(_returnRoute);
+  }
 
-    if (success && mounted) {
-      context.go(_returnRoute);
+  String? _nullable(String value) =>
+      value.trim().isEmpty ? null : value.trim();
+
+  String? _postalAddress() {
+    final parts = [
+      _mohallaController.text,
+      _villageController.text,
+      _postOfficeController.text,
+      _tehsilController.text,
+      _districtController.text,
+      _zipCodeController.text,
+    ].map((value) => value.trim()).where((value) => value.isNotEmpty).toList();
+    return parts.isEmpty ? null : parts.join(', ');
+  }
+
+  String _formatDate(DateTime date) => DateFormat('dd MMMM yyyy').format(date);
+
+  String _dateInWords(DateTime date) {
+    const months = [
+      'January', 'February', 'March', 'April', 'May', 'June',
+      'July', 'August', 'September', 'October', 'November', 'December',
+    ];
+    const ordinals = [
+      '', 'First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth',
+      'Seventh', 'Eighth', 'Ninth', 'Tenth', 'Eleventh', 'Twelfth',
+      'Thirteenth', 'Fourteenth', 'Fifteenth', 'Sixteenth', 'Seventeenth',
+      'Eighteenth', 'Nineteenth', 'Twentieth', 'Twenty First', 'Twenty Second',
+      'Twenty Third', 'Twenty Fourth', 'Twenty Fifth', 'Twenty Sixth',
+      'Twenty Seventh', 'Twenty Eighth', 'Twenty Ninth', 'Thirtieth',
+      'Thirty First',
+    ];
+    return '${ordinals[date.day]} ${months[date.month - 1]} ${_numberWords(date.year)}';
+  }
+
+  String _numberWords(int number) {
+    const small = [
+      'Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight',
+      'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen',
+      'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen',
+    ];
+    const tens = [
+      '', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy',
+      'Eighty', 'Ninety',
+    ];
+    if (number < 20) return small[number];
+    if (number < 100) {
+      final remainder = number % 10;
+      return '${tens[number ~/ 10]}${remainder == 0 ? '' : ' ${small[remainder]}'}';
     }
+    if (number < 1000) {
+      final remainder = number % 100;
+      return '${small[number ~/ 100]} Hundred${remainder == 0 ? '' : ' ${_numberWords(remainder)}'}';
+    }
+    if (number < 1000000) {
+      final remainder = number % 1000;
+      return '${_numberWords(number ~/ 1000)} Thousand${remainder == 0 ? '' : ' ${_numberWords(remainder)}'}';
+    }
+    return number.toString();
+  }
+
+  TextInputFormatter _identityFormatter() => TextInputFormatter.withFunction(
+    (oldValue, newValue) {
+      final digits = newValue.text.replaceAll(RegExp(r'\D'), '');
+      final limited = digits.length > 13 ? digits.substring(0, 13) : digits;
+      final first = limited.length > 5 ? limited.substring(0, 5) : limited;
+      final second = limited.length > 5
+          ? limited.substring(5, limited.length > 12 ? 12 : limited.length)
+          : '';
+      final last = limited.length > 12 ? limited.substring(12) : '';
+      final formatted = [first, second, last]
+          .where((part) => part.isNotEmpty)
+          .join('-');
+      return TextEditingValue(
+        text: formatted,
+        selection: TextSelection.collapsed(offset: formatted.length),
+      );
+    },
+  );
+
+  Widget _textField(
+    String label,
+    TextEditingController controller, {
+    bool required = false,
+    TextInputType? keyboardType,
+    String? Function(String?)? validator,
+    List<TextInputFormatter>? inputFormatters,
+  }) {
+    return TextFormField(
+      controller: controller,
+      keyboardType: keyboardType,
+      inputFormatters: inputFormatters,
+      decoration: InputDecoration(
+        labelText: label,
+        border: const OutlineInputBorder(),
+        suffixText: required ? '*' : null,
+      ),
+      validator: validator ?? (required ? _required : null),
+    );
+  }
+
+  Widget _dateField(
+    String label,
+    TextEditingController controller, {
+    required bool birthDate,
+  }) {
+    return TextFormField(
+      controller: controller,
+      readOnly: true,
+      onTap: () => _pickDate(birthDate: birthDate),
+      decoration: InputDecoration(
+        labelText: label,
+        border: const OutlineInputBorder(),
+        suffixIcon: const Icon(Icons.calendar_today),
+      ),
+      validator: birthDate
+          ? (_) => _dateOfBirth == null ? 'Required' : null
+          : null,
+    );
+  }
+
+  Widget _section(String title, List<Widget> fields) {
+    return Card(
+      margin: const EdgeInsets.only(bottom: 18),
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title, style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: 16),
+            ...fields.map(
+              (field) => Padding(
+                padding: const EdgeInsets.only(bottom: 14),
+                child: field,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_isInitializing) {
-      return const LoadingWidget();
-    }
-
-    final provider = context.watch<StudentProvider>();
-    final transportProvider = context.watch<TransportProvider>();
-    final classItems = provider.classes;
-
-    if (_initializationError != null) {
-      return _buildBootstrapState(
-        icon: Icons.error_outline,
-        title: 'Student form could not load',
-        message: _initializationError!,
-        buttonLabel: 'Retry',
-        onPressed: _loadData,
-      );
-    }
-
-    if (classItems.isEmpty) {
-      return _buildBootstrapState(
-        icon: Icons.class_outlined,
-        title: 'No classes found',
-        message:
-            'Please create at least one class before ${widget.isEdit ? 'editing this student' : 'adding a student'}. The class dropdown is required.',
-        buttonLabel: 'Retry',
-        onPressed: _loadData,
-      );
-    }
-
+    final classes = context.watch<StudentProvider>().classes;
+    final classIds = classes.map((item) => item.id).whereType<int>().toList();
     if (_isLoading) {
-      return const LoadingWidget();
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
-
-    final classIds = classItems
-        .where((classModel) => classModel.id != null)
-        .map((classModel) => classModel.id!)
-        .toList();
-    final selectedClassValue = classIds.contains(_selectedClassId)
-        ? _selectedClassId
-        : null;
-    final activeVehicleIds = transportProvider.vehicles
-        .where((vehicle) => vehicle.status == 'active')
-        .map((vehicle) => int.tryParse(vehicle.id ?? ''))
-        .whereType<int>()
-        .toList();
-    final selectedVehicleValue = activeVehicleIds.contains(_selectedVehicleId)
-        ? _selectedVehicleId
-        : null;
-    final selectedGenderValue = _genders.contains(_gender) ? _gender : null;
-    final selectedBloodGroupValue = _bloodGroups.contains(_bloodGroup)
-        ? _bloodGroup
-        : null;
-    final selectedFeeStatusValue = _feeStatuses.contains(_feeStatus)
-        ? _feeStatus
-        : null;
-
-    return Scaffold(
-      appBar: CustomAppBar(
-        title: widget.isEdit ? 'Edit Student' : 'Add Student',
-        onBackPressed: () => context.go(_returnRoute),
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        child: Form(
-          key: _formKey,
+    if (_loadError != null) {
+      return Scaffold(
+        appBar: AppBar(title: Text(widget.isEdit ? 'Edit Student' : 'Add Student')),
+        body: Center(
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              ModuleHeader(
-                title: widget.isEdit ? 'Edit Student' : 'Add Student',
-                subtitle: widget.isEdit
-                    ? 'Update student record'
-                    : 'Register a new student',
-                showBackButton: false,
-              ),
-            const SizedBox(height: AppSpacing.xl),
-            if (_referenceWarning != null) ...[
-              _buildReferenceWarning(_referenceWarning!),
-              const SizedBox(height: AppSpacing.lg),
+              Text(_loadError!),
+              const SizedBox(height: 12),
+              ElevatedButton(onPressed: _loadForm, child: const Text('Retry')),
             ],
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.xl),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _section('Personal Information'),
-                    AdaptiveFormGrid(
-                      children: [
-                        CustomTextField(
-                          label: 'First Name',
-                          controller: _firstNameController,
-                          prefixIcon: Icons.person_outline,
-                          required: true,
-                          validator: (v) =>
-                              v?.trim().isEmpty ?? true ? 'Required' : null,
-                        ),
-                        CustomTextField(
-                          label: 'Last Name',
-                          controller: _lastNameController,
-                          prefixIcon: Icons.person_outline,
-                        ),
-                        CustomTextField(
-                          label: 'Student ID',
-                          controller: _studentIdController,
-                          prefixIcon: Icons.badge_outlined,
-                          hint: 'Auto-generated if empty',
-                        ),
-                        CustomTextField(
-                          label: 'Admission No',
-                          controller: _admissionNoController,
-                          prefixIcon: Icons.numbers_outlined,
-                          hint: 'Auto-generated if empty',
-                        ),
-                        CustomTextField(
-                          label: 'Roll No',
-                          controller: _rollNoController,
-                          prefixIcon: Icons.format_list_numbered,
-                        ),
-                        CustomDropdown<String>(
-                          label: 'Gender',
-                          value: selectedGenderValue,
-                          items: _genders,
-                          itemLabelBuilder: (v) => v,
-                          onChanged: (v) => setState(() => _gender = v),
-                          required: true,
-                        ),
-                        CustomDatePicker(
-                          label: 'Date of Birth',
-                          selectedDate: _dob,
-                          onDateSelected: (date) => setState(() => _dob = date),
-                        ),
-                        CustomDropdown<String>(
-                          label: 'Blood Group',
-                          value: selectedBloodGroupValue,
-                          items: _bloodGroups,
-                          itemLabelBuilder: (v) => v,
-                          onChanged: (v) => setState(() => _bloodGroup = v),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.xl),
-                    _section('Academic Details'),
-                    AdaptiveFormGrid(
-                      children: [
-                        CustomDropdown<int>(
-                          label: 'Class',
-                          value: selectedClassValue,
-                          items: classIds,
-                          itemLabelBuilder: (id) {
-                            final cls = classItems.firstWhere(
-                              (c) => c.id == id,
-                            );
-                            final section = cls.section;
-                            return section != null && section.isNotEmpty
-                                ? '${cls.className} ($section)'
-                                : cls.className;
-                          },
-                          onChanged: (v) =>
-                              setState(() => _selectedClassId = v),
-                          required: true,
-                        ),
-                        _readOnlyField(
-                          label: 'Section',
-                          value: _sectionLabel(classItems, selectedClassValue),
-                          icon: Icons.segment_rounded,
-                        ),
-                        CustomDatePicker(
-                          label: 'Admission Date',
-                          selectedDate: _admissionDate,
-                          onDateSelected: (date) =>
-                              setState(() => _admissionDate = date),
-                        ),
-                        CustomDropdown<String>(
-                          label: 'Fee Status',
-                          value: selectedFeeStatusValue,
-                          items: _feeStatuses,
-                          itemLabelBuilder: (v) => v,
-                          onChanged: (v) => setState(() => _feeStatus = v),
-                        ),
-                        CustomDropdown<int>(
-                          label: 'Status',
-                          value: _status,
-                          items: const [1, 0],
-                          itemLabelBuilder: (v) =>
-                              v == 1 ? 'Active' : 'Inactive',
-                          onChanged: (v) => setState(() => _status = v ?? 1),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.xl),
-                    _section('Family & Contact'),
-                    AdaptiveFormGrid(
-                      children: [
-                        CustomTextField(
-                          label: 'Father Name',
-                          controller: _fatherNameController,
-                          prefixIcon: Icons.person_pin_outlined,
-                          required: true,
-                          validator: (v) =>
-                              v?.trim().isEmpty ?? true ? 'Required' : null,
-                        ),
-                        CustomTextField(
-                          label: 'Mother Name',
-                          controller: _motherNameController,
-                          prefixIcon: Icons.person_pin_outlined,
-                        ),
-                        CustomTextField(
-                          label: 'Student Phone',
-                          controller: _phoneController,
-                          keyboardType: TextInputType.phone,
-                          prefixIcon: Icons.phone_outlined,
-                        ),
-                        CustomTextField(
-                          label: 'Parent Phone',
-                          controller: _parentPhoneController,
-                          keyboardType: TextInputType.phone,
-                          prefixIcon: Icons.contact_phone_outlined,
-                          required: !widget.isEdit,
-                          validator: widget.isEdit
-                              ? null
-                              : (v) => v?.trim().isEmpty ?? true
-                                    ? 'Required for new students'
-                                    : null,
-                        ),
-                        CustomTextField(
-                          label: 'Email',
-                          controller: _emailController,
-                          keyboardType: TextInputType.emailAddress,
-                          prefixIcon: Icons.email_outlined,
-                          required: true,
-                          validator: (value) =>
-                              value == null || !value.isValidEmail()
-                              ? 'Enter a valid email'
-                              : null,
-                        ),
-                        CustomTextField(
-                          label: 'Student Login Username',
-                          controller: _usernameController,
-                          prefixIcon: Icons.account_circle_outlined,
-                          required: true,
-                          validator: (value) =>
-                              value == null || value.trim().length < 3
-                              ? 'Use at least 3 characters'
-                              : null,
-                        ),
-                        CustomTextField(
-                          label: 'Parent Email',
-                          controller: _parentEmailController,
-                          keyboardType: TextInputType.emailAddress,
-                          prefixIcon: Icons.alternate_email_rounded,
-                          required: !widget.isEdit,
-                          validator: (value) {
-                            if (widget.isEdit &&
-                                (value == null || value.trim().isEmpty)) {
-                              return null;
-                            }
-                            return value == null || !value.isValidEmail()
-                                ? 'Enter a valid parent email'
-                                : null;
-                          },
-                        ),
-                        CustomTextField(
-                          label: 'Parent Login Username',
-                          controller: _parentUsernameController,
-                          prefixIcon: Icons.account_circle_outlined,
-                          required: true,
-                          validator: (value) =>
-                              value == null || value.trim().length < 3
-                              ? 'Use at least 3 characters'
-                              : null,
-                        ),
-                        CustomTextField(
-                          label: widget.isEdit
-                              ? 'New Parent Password (optional)'
-                              : 'Parent Login Password',
-                          controller: _parentPasswordController,
-                          obscureText: true,
-                          required: !widget.isEdit,
-                          validator: (value) {
-                            if (!widget.isEdit &&
-                                (value == null || value.length < 6)) {
-                              return 'Use at least 6 characters';
-                            }
-                            return null;
-                          },
-                        ),
-                        CustomTextField(
-                          label: widget.isEdit
-                              ? 'New Password (optional)'
-                              : 'Login Password',
-                          controller: _passwordController,
-                          obscureText: true,
-                          required: !widget.isEdit,
-                          validator: (value) {
-                            if (!widget.isEdit &&
-                                (value == null || value.length < 6)) {
-                              return 'Use at least 6 characters';
-                            }
-                            return null;
-                          },
-                        ),
-                        CustomTextField(
-                          label: 'Confirm Password',
-                          controller: _confirmPasswordController,
-                          obscureText: true,
-                          required: !widget.isEdit,
-                          validator: (value) =>
-                              value != _passwordController.text
-                              ? 'Passwords do not match'
-                              : null,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    CustomTextField(
-                      label: 'Address',
-                      controller: _addressController,
-                      prefixIcon: Icons.home_outlined,
-                      maxLines: 2,
-                    ),
-                    const SizedBox(height: AppSpacing.xl),
-                    _section('Transport'),
-                    CustomDropdown<int>(
-                      label: 'Assigned Vehicle',
-                      value: selectedVehicleValue,
-                      items: activeVehicleIds,
-                      itemLabelBuilder: (id) {
-                        final vehicle = transportProvider.vehicles.firstWhere(
-                          (vehicle) => int.tryParse(vehicle.id ?? '') == id,
-                        );
-                        return '${vehicle.vehicleNumber} • ${vehicle.route}';
-                      },
-                      onChanged: (value) =>
-                          setState(() => _selectedVehicleId = value),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: AppSpacing.xxl),
-            Row(
-              children: [
-                if (!ResponsiveSize.isMobile(context)) const Spacer(),
-                Expanded(
-                  flex: ResponsiveSize.isMobile(context) ? 1 : 0,
-                  child: OutlinedButton(
-                    onPressed: () => context.go(_returnRoute),
-                    child: const Text('Cancel'),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.lg),
-                Expanded(
-                  flex: ResponsiveSize.isMobile(context) ? 1 : 0,
-                  child: PrimaryButton(
-                    label: widget.isEdit ? 'Update Student' : 'Save Student',
-                    onPressed: _submit,
-                    width: ResponsiveSize.isMobile(context)
-                        ? double.infinity
-                        : 200,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.xxxl),
-          ],
+          ),
         ),
-      ),
-    ),
-  );
-}
-
-  Widget _buildBootstrapState({
-    required IconData icon,
-    required String title,
-    required String message,
-    required String buttonLabel,
-    required VoidCallback onPressed,
-  }) {
+      );
+    }
     return Scaffold(
-      appBar: CustomAppBar(
-        title: widget.isEdit ? 'Edit Student' : 'Add Student',
-        onBackPressed: () => context.go(_returnRoute),
+      appBar: AppBar(
+        title: Text(widget.isEdit ? 'Edit Student' : 'Add Student'),
+        leading: BackButton(onPressed: () => context.go(_returnRoute)),
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+      body: Form(
+        key: _formKey,
+        child: ListView(
+          padding: const EdgeInsets.all(20),
           children: [
-            ModuleHeader(
-              title: widget.isEdit ? 'Edit Student' : 'Add Student',
-              subtitle: widget.isEdit
-                  ? 'Update student record'
-                  : 'Register a new student',
-              showBackButton: false,
-            ),
-            const SizedBox(height: AppSpacing.xl),
-            EmptyState(
-              icon: icon,
-              title: title,
-              message: message,
-              buttonLabel: buttonLabel,
-              onButtonPressed: onPressed,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildReferenceWarning(String message) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Icon(Icons.warning_amber_rounded, color: AppTheme.warning),
-            const SizedBox(width: AppSpacing.md),
-            Expanded(
-              child: Text(
-                message,
-                style: const TextStyle(
-                  color: AppTheme.textSecondary,
-                  height: 1.4,
+            _section('Student Profile', [
+              _textField('Admission No', _admissionNoController, required: true),
+              _dateField('Date of Registration', _registrationDateController, birthDate: false),
+              _textField('Full Name', _fullNameController, required: true),
+              _textField('Father Name', _fatherNameController, required: true),
+              _dateField('Date of Birth', _dobController, birthDate: true),
+              _textField('Date of Birth (in Word)', _dobWordsController),
+              _textField(
+                'Student Form-B',
+                _formBController,
+                inputFormatters: [_identityFormatter()],
+                validator: _validateIdentity,
+              ),
+              _textField('Cast', _castController),
+              DropdownButtonFormField<String>(
+                value: _gender,
+                decoration: const InputDecoration(
+                  labelText: 'Gender',
+                  border: OutlineInputBorder(),
                 ),
+                items: const ['Male', 'Female']
+                    .map((value) => DropdownMenuItem(value: value, child: Text(value)))
+                    .toList(),
+                onChanged: (value) => setState(() => _gender = value),
+                validator: (value) => value == null ? 'Required' : null,
+              ),
+              _textField('Religion', _religionController),
+              _textField('Nationality', _nationalityController),
+              DropdownButtonFormField<String>(
+                value: _bloodGroup,
+                decoration: const InputDecoration(
+                  labelText: 'Blood Group',
+                  border: OutlineInputBorder(),
+                ),
+                items: _bloodGroups
+                    .map((value) => DropdownMenuItem(value: value, child: Text(value)))
+                    .toList(),
+                onChanged: (value) => setState(() => _bloodGroup = value),
+              ),
+              DropdownButtonFormField<int>(
+                value: classIds.contains(_classId) ? _classId : null,
+                decoration: const InputDecoration(
+                  labelText: 'Current Class',
+                  border: OutlineInputBorder(),
+                ),
+                items: classes
+                    .where((item) => item.id != null)
+                    .map((item) => DropdownMenuItem(
+                          value: item.id,
+                          child: Text(item.section?.isNotEmpty == true
+                              ? '${item.className} (${item.section})'
+                              : item.className),
+                        ))
+                    .toList(),
+                onChanged: (value) => setState(() => _classId = value),
+                validator: (value) => value == null ? 'Required' : null,
+              ),
+              _textField(
+                'Mobile No',
+                _mobileNoController,
+                required: true,
+                keyboardType: TextInputType.phone,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(11)],
+                validator: (value) => _validateMobile(value, required: true),
+              ),
+              _textField(
+                'Email Address',
+                _emailController,
+                keyboardType: TextInputType.emailAddress,
+                validator: _validateEmail,
+              ),
+              _textField(
+                'WhatsApp No',
+                _whatsappNoController,
+                keyboardType: TextInputType.phone,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(11)],
+                validator: _validateMobile,
+              ),
+            ]),
+            _section('Family Details', [
+              _textField('Name of Father / Guardian / Spouse', _guardianNameController),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Alive or Dead'),
+                  RadioListTile<String>(
+                    title: const Text('Alive'),
+                    value: 'Alive',
+                    groupValue: _fatherAliveStatus,
+                    onChanged: (value) => setState(() => _fatherAliveStatus = value),
+                    contentPadding: EdgeInsets.zero,
+                  ),
+                  RadioListTile<String>(
+                    title: const Text('Dead'),
+                    value: 'Dead',
+                    groupValue: _fatherAliveStatus,
+                    onChanged: (value) => setState(() => _fatherAliveStatus = value),
+                    contentPadding: EdgeInsets.zero,
+                  ),
+                ],
+              ),
+              _textField('Father Occupation', _fatherOccupationController),
+              _textField(
+                'Father NIC',
+                _fatherNicController,
+                inputFormatters: [_identityFormatter()],
+                validator: _validateIdentity,
+              ),
+              _textField(
+                'No dependents',
+                _dependentsController,
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              ),
+            ]),
+            _section('Postal Address', [
+              _textField('Mohalla', _mohallaController),
+              _textField('Village', _villageController),
+              _textField('Post Office', _postOfficeController),
+              _textField('Tehsil', _tehsilController),
+              _textField('District', _districtController),
+              _textField('Zip Code', _zipCodeController),
+            ]),
+            const SizedBox(height: 8),
+            SizedBox(
+              height: 52,
+              child: ElevatedButton(
+                onPressed: _isSaving ? null : _submit,
+                child: _isSaving
+                    ? const CircularProgressIndicator()
+                    : Text(widget.isEdit ? 'Update Student' : 'Add Student'),
               ),
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _readOnlyField({
-    required String label,
-    required String value,
-    required IconData icon,
-  }) {
-    final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: theme.textTheme.titleMedium?.copyWith(
-            color: AppTheme.textSecondary,
-            fontSize: 13,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        const SizedBox(height: 10),
-        InputDecorator(
-          decoration: InputDecoration(
-            prefixIcon: Icon(icon, size: 20, color: AppTheme.textMuted),
-          ),
-          child: Text(
-            value,
-            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-          ),
-        ),
-      ],
-    );
-  }
-
-  String _sectionLabel(List<dynamic> classItems, int? classId) {
-    if (classId == null) return 'Select class first';
-    final classModel = classItems.where((c) => c.id == classId).firstOrNull;
-    final section = classModel?.section;
-    return section != null && section.isNotEmpty ? section : 'Not specified';
-  }
-
-  Widget _section(String title) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.md),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.bold,
-              color: AppTheme.primaryBlue,
-            ),
-          ),
-          const Divider(),
-        ],
       ),
     );
   }

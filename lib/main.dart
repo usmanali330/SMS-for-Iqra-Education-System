@@ -34,10 +34,6 @@ Future<void> main() async {
   final dbHelper = DatabaseHelper();
   // Force a database initialization
   await dbHelper.database;
-  
-  // NOTE: resetDatabase() and seedDatabase() are only called on native platforms inside DatabaseHelper
-  // to avoid MissingPluginException on Web.
-  await dbHelper.seedDatabase();
 
   runApp(
     MultiProvider(
@@ -50,9 +46,6 @@ Future<void> main() async {
         ChangeNotifierProvider(create: (_) => LibraryProvider()),
         ChangeNotifierProvider(create: (_) => SchoolSettingsProvider()),
         ChangeNotifierProvider(create: (_) => AdminProvider()),
-        ChangeNotifierProvider(create: (_) => TeacherPortalProvider()),
-        ChangeNotifierProvider(create: (_) => StudentPortalProvider()),
-        ChangeNotifierProvider(create: (_) => ParentPortalProvider()),
         ChangeNotifierProvider(create: (_) => StudentProvider()),
         ChangeNotifierProvider(create: (_) => TeacherProvider()),
         ChangeNotifierProvider(create: (_) => ClassProvider()),

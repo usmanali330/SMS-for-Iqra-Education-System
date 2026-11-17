@@ -14,11 +14,11 @@ class _AddFeeScreenState extends State<AddFeeScreen> {
   final _formKey = GlobalKey<FormState>();
   
   String? _selectedStudent;
-  String? _selectedFeeType = 'Tuition Fee';
-  String? _selectedMonth = 'May 2026';
+  String? _selectedFeeType;
+  String? _selectedMonth;
   
   final TextEditingController _amountController = TextEditingController();
-  final TextEditingController _dueDateController = TextEditingController(text: '10/05/2026');
+  final TextEditingController _dueDateController = TextEditingController();
   final TextEditingController _remarksController = TextEditingController();
 
   final List<String> _feeTypes = [
@@ -74,7 +74,7 @@ class _AddFeeScreenState extends State<AddFeeScreen> {
                             label: 'Student',
                             hint: 'Search Student',
                             value: _selectedStudent,
-                            items: const ['John Doe (101)', 'Jane Smith (102)', 'Bob Wilson (103)'],
+                            items: const [],
                             itemLabelBuilder: (v) => v,
                             onChanged: (v) => setState(() => _selectedStudent = v),
                           ),
@@ -90,7 +90,7 @@ class _AddFeeScreenState extends State<AddFeeScreen> {
                             CustomDropdown<String>(
                               label: 'For Month',
                               value: _selectedMonth,
-                              items: const ['April 2026', 'May 2026', 'June 2026'],
+                              items: const [],
                               itemLabelBuilder: (v) => v,
                               onChanged: (v) => setState(() => _selectedMonth = v),
                             ),

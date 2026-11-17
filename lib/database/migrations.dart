@@ -37,7 +37,113 @@ class Migrations {
       case 9:
         await _migrateToVersion9(db);
         break;
+      case 10:
+        await _migrateToVersion10(db);
+        break;
+      case 11:
+        await _migrateToVersion11(db);
+        break;
+      case 12:
+        await _addColumnIfMissing(
+          db,
+          DatabaseConstants.tableTimetable,
+          DatabaseConstants.colTimetableSeason,
+          "TEXT DEFAULT 'Summer'",
+        );
+        break;
+      case 13:
+        await _createSeasonTimetableTables(db);
+        break;
     }
+  }
+
+  static Future<void> _createSeasonTimetableTables(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS ${DatabaseConstants.tableSeasonTimetablePeriods} (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        season TEXT NOT NULL,
+        sort_order INTEGER NOT NULL,
+        start_time TEXT NOT NULL,
+        end_time TEXT NOT NULL,
+        is_break INTEGER NOT NULL DEFAULT 0,
+        label TEXT NOT NULL DEFAULT ''
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS ${DatabaseConstants.tableSeasonTimetableCells} (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        period_id INTEGER NOT NULL,
+        day INTEGER NOT NULL,
+        text TEXT NOT NULL DEFAULT '',
+        UNIQUE(period_id, day),
+        FOREIGN KEY (period_id) REFERENCES ${DatabaseConstants.tableSeasonTimetablePeriods}(id) ON DELETE CASCADE
+      )
+    ''');
+  }
+
+  static Future<void> _migrateToVersion10(Database db) async {
+    final columns = <String, String>{
+      DatabaseConstants.colStudentMobileNo: 'TEXT',
+      DatabaseConstants.colStudentDobWords: 'TEXT',
+      DatabaseConstants.colStudentFormB: 'TEXT',
+      DatabaseConstants.colStudentCast: 'TEXT',
+      DatabaseConstants.colStudentReligion: 'TEXT',
+      DatabaseConstants.colStudentNationality: 'TEXT',
+      DatabaseConstants.colStudentWhatsappNo: 'TEXT',
+      DatabaseConstants.colStudentGuardianName: 'TEXT',
+      DatabaseConstants.colStudentFatherAliveStatus: 'TEXT',
+      DatabaseConstants.colStudentFatherOccupation: 'TEXT',
+      DatabaseConstants.colStudentFatherNic: 'TEXT',
+      DatabaseConstants.colStudentDependentsCount: 'INTEGER',
+      DatabaseConstants.colStudentMohalla: 'TEXT',
+      DatabaseConstants.colStudentVillage: 'TEXT',
+      DatabaseConstants.colStudentPostOffice: 'TEXT',
+      DatabaseConstants.colStudentTehsil: 'TEXT',
+      DatabaseConstants.colStudentDistrict: 'TEXT',
+      DatabaseConstants.colStudentZipCode: 'TEXT',
+    };
+
+    for (final entry in columns.entries) {
+      await _addColumnIfMissing(
+        db,
+        DatabaseConstants.tableStudents,
+        entry.key,
+        entry.value,
+      );
+    }
+
+    final studentColumns = await db.rawQuery(
+      'PRAGMA table_info(${DatabaseConstants.tableStudents})',
+    );
+    if (studentColumns.any(
+      (column) => column['name'] == DatabaseConstants.colStudentPhone,
+    )) {
+      await db.execute(
+        'UPDATE ${DatabaseConstants.tableStudents} '
+        'SET ${DatabaseConstants.colStudentMobileNo} = ${DatabaseConstants.colStudentPhone} '
+        'WHERE (${DatabaseConstants.colStudentMobileNo} IS NULL '
+        'OR TRIM(${DatabaseConstants.colStudentMobileNo}) = ?) '
+        'AND ${DatabaseConstants.colStudentPhone} IS NOT NULL '
+        'AND TRIM(${DatabaseConstants.colStudentPhone}) <> ?',
+        ['', ''],
+      );
+    }
+  }
+
+  static Future<void> _migrateToVersion11(Database db) async {
+    await _addColumnIfMissing(
+      db,
+      DatabaseConstants.tableFees,
+      DatabaseConstants.colFeeVoucherMonth,
+      'TEXT',
+    );
+    await db.execute(
+      'CREATE UNIQUE INDEX IF NOT EXISTS uq_fee_student_voucher_month '
+      'ON ${DatabaseConstants.tableFees}('
+      '${DatabaseConstants.colFeeStudentId}, '
+      '${DatabaseConstants.colFeeVoucherMonth}) '
+      'WHERE ${DatabaseConstants.colFeeVoucherMonth} IS NOT NULL',
+    );
   }
 
   static Future<void> _migrateToVersion9(Database db) async {

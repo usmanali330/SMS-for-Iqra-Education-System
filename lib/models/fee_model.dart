@@ -8,6 +8,7 @@ class FeeModel {
   final String? dueDate;
   final String? paymentDate;
   final String? paymentStatus;
+  final String? voucherMonth;
 
   FeeModel({
     this.id,
@@ -17,6 +18,7 @@ class FeeModel {
     this.dueDate,
     this.paymentDate,
     this.paymentStatus,
+    this.voucherMonth,
   });
 
   FeeModel copyWith({
@@ -27,6 +29,7 @@ class FeeModel {
     String? dueDate,
     String? paymentDate,
     String? paymentStatus,
+    String? voucherMonth,
   }) {
     return FeeModel(
       id: id ?? this.id,
@@ -36,6 +39,7 @@ class FeeModel {
       dueDate: dueDate ?? this.dueDate,
       paymentDate: paymentDate ?? this.paymentDate,
       paymentStatus: paymentStatus ?? this.paymentStatus,
+      voucherMonth: voucherMonth ?? this.voucherMonth,
     );
   }
 
@@ -48,6 +52,7 @@ class FeeModel {
       'due_date': dueDate,
       'payment_date': paymentDate,
       'payment_status': paymentStatus,
+      'voucher_month': voucherMonth,
     };
   }
 
@@ -60,6 +65,7 @@ class FeeModel {
       dueDate: map['due_date'],
       paymentDate: map['payment_date'],
       paymentStatus: map['payment_status'],
+      voucherMonth: map['voucher_month'],
     );
   }
 

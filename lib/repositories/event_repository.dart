@@ -13,13 +13,7 @@ class EventRepository {
 
   Future<List<EventModel>> getAllEvents() async {
     final db = await _dbHelper.database;
-    if (db == null) {
-      return [
-        EventModel(id: 1, title: 'Annual Sports Day', description: 'Annual sports competition for all classes.', eventDate: '2023-12-15', eventType: 'Sports'),
-        EventModel(id: 2, title: 'Parent-Teacher Meeting', description: 'Term 1 progress discussion.', eventDate: '2023-11-20', eventType: 'Meeting'),
-        EventModel(id: 3, title: 'Winter Break', description: 'School closed for winter holidays.', eventDate: '2023-12-24', eventType: 'Holiday'),
-      ];
-    }
+    if (db == null) return [];
     final List<Map<String, dynamic>> maps = await db.query(
       DatabaseConstants.tableEvents,
       orderBy: '${DatabaseConstants.colEventDate} ASC',

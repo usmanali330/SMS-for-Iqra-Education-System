@@ -13,12 +13,12 @@ class TimetableProvider with ChangeNotifier {
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
 
-  Future<void> fetchTimetableByClass(int classId) async {
+  Future<void> fetchTimetableByClass(int classId, {String? season}) async {
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
     try {
-      _timetable = await _repository.getTimetableByClass(classId);
+      _timetable = await _repository.getTimetableByClass(classId, season: season);
     } catch (e) {
       _errorMessage = 'Failed to fetch timetable: $e';
     } finally {
@@ -27,12 +27,12 @@ class TimetableProvider with ChangeNotifier {
     }
   }
 
-  Future<void> fetchAllTimetable() async {
+  Future<void> fetchAllTimetable({String? season}) async {
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
     try {
-      _timetable = await _repository.getAllTimetable();
+      _timetable = await _repository.getAllTimetable(season: season);
     } catch (e) {
       _errorMessage = 'Failed to fetch timetable: $e';
     } finally {
@@ -51,6 +51,10 @@ class TimetableProvider with ChangeNotifier {
     _isLoading = true;
     notifyListeners();
     try {
+      if (await _repository.hasTeacherConflict(timetable)) {
+        _errorMessage = 'Teacher is already booked during this period';
+        return false;
+      }
       await _repository.insertTimetable(timetable);
       return true;
     } catch (e) {
@@ -66,6 +70,10 @@ class TimetableProvider with ChangeNotifier {
     _isLoading = true;
     notifyListeners();
     try {
+      if (await _repository.hasTeacherConflict(timetable)) {
+        _errorMessage = 'Teacher is already booked during this period';
+        return false;
+      }
       await _repository.updateTimetable(timetable);
       return true;
     } catch (e) {
@@ -89,6 +97,18 @@ class TimetableProvider with ChangeNotifier {
     } finally {
       _isLoading = false;
       notifyListeners();
+    }
+  }
+
+  Future<int> copySummerToWinter() async {
+    try {
+      final copied = await _repository.copySummerToWinter();
+      await fetchAllTimetable(season: 'Winter');
+      return copied;
+    } catch (e) {
+      _errorMessage = 'Failed to copy Summer timetable: $e';
+      notifyListeners();
+      return 0;
     }
   }
 

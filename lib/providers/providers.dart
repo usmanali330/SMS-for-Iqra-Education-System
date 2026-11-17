@@ -85,11 +85,7 @@ class UserProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<bool> loginFromDatabase(
-    String username,
-    String password, {
-    required String portalRole,
-  }) async {
+  Future<bool> loginFromDatabase(String username, String password) async {
     _isLoading = true;
     _error = null;
     notifyListeners();
@@ -101,12 +97,8 @@ class UserProvider extends ChangeNotifier {
         return false;
       }
       final storedRole = model.role.toLowerCase();
-      final requestedRole = portalRole.toLowerCase();
-      final roleMatches = requestedRole == 'admin'
-          ? storedRole == 'admin' || storedRole == 'super_admin'
-          : storedRole == requestedRole;
-      if (!roleMatches) {
-        _error = 'These credentials do not belong to the $portalRole portal';
+      if (storedRole != 'admin' && storedRole != 'super_admin') {
+        _error = 'These credentials do not belong to the Admin portal';
         return false;
       }
       setUser(
@@ -114,7 +106,7 @@ class UserProvider extends ChangeNotifier {
           id: '${model.id}',
           name: model.username,
           email: model.email ?? '',
-          role: portalRole,
+          role: 'Admin',
           phone: model.phone,
           username: model.username,
         ),
@@ -128,6 +120,38 @@ class UserProvider extends ChangeNotifier {
       notifyListeners();
     }
   }
+
+  Future<bool> createInitialAdmin(String username, String password) async {
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+    try {
+      final normalizedUsername = username.trim().toLowerCase();
+      final id = await UserRepository().createInitialAdmin(
+        username: normalizedUsername,
+        password: password,
+      );
+      setUser(
+        User(
+          id: '$id',
+          name: normalizedUsername,
+          email: '',
+          role: 'Admin',
+          username: normalizedUsername,
+        ),
+      );
+      return true;
+    } catch (e) {
+      _error = 'Admin account setup failed: $e';
+      return false;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<bool> requiresInitialAdminSetup() =>
+      UserRepository().hasAdminAccount().then((exists) => !exists);
 
   /// Refresh all data after successful login - KEY FOR SESSION PERSISTENCE
   Future<void> refreshAllData(BuildContext context) async {
@@ -801,300 +825,5 @@ class AdminProvider extends ChangeNotifier {
       _isLoading = false;
       notifyListeners();
     }
-  }
-}
-
-// Teacher Portal Provider
-class TeacherPortalProvider extends ChangeNotifier {
-  List<AttendanceRecord> _attendanceRecords = [];
-  List<TimetableEntry> _timetableEntries = [];
-  List<AppNotification> _notifications = [];
-  List<Reminder> _reminders = [];
-  List<Student> _myStudents = [];
-  bool _isLoading = false;
-  String? _error;
-
-  List<AttendanceRecord> get attendanceRecords => _attendanceRecords;
-  List<TimetableEntry> get timetableEntries => _timetableEntries;
-  List<AppNotification> get notifications => _notifications;
-  List<Reminder> get reminders => _reminders;
-  List<Student> get myStudents => _myStudents;
-  bool get isLoading => _isLoading;
-  String? get error => _error;
-
-  void setAttendanceRecords(List<AttendanceRecord> records) {
-    _attendanceRecords = records;
-    notifyListeners();
-  }
-
-  void markAttendance(AttendanceRecord record) {
-    _attendanceRecords.add(record);
-    notifyListeners();
-  }
-
-  void updateAttendance(AttendanceRecord record) {
-    final index = _attendanceRecords.indexWhere((r) => r.id == record.id);
-    if (index != -1) {
-      _attendanceRecords[index] = record;
-      notifyListeners();
-    }
-  }
-
-  void setTimetableEntries(List<TimetableEntry> entries) {
-    _timetableEntries = entries;
-    notifyListeners();
-  }
-
-  void setNotifications(List<AppNotification> notifications) {
-    _notifications = notifications;
-    notifyListeners();
-  }
-
-  void markNotificationRead(String id) {
-    final index = _notifications.indexWhere((n) => n.id == id);
-    if (index != -1) {
-      notifyListeners();
-    }
-  }
-
-  void setReminders(List<Reminder> reminders) {
-    _reminders = reminders;
-    notifyListeners();
-  }
-
-  void addReminder(Reminder reminder) {
-    _reminders.insert(0, reminder);
-    notifyListeners();
-  }
-
-  void updateReminder(Reminder reminder) {
-    final index = _reminders.indexWhere((r) => r.id == reminder.id);
-    if (index != -1) {
-      _reminders[index] = reminder;
-      notifyListeners();
-    }
-  }
-
-  void deleteReminder(String id) {
-    _reminders.removeWhere((r) => r.id == id);
-    notifyListeners();
-  }
-
-  void setMyStudents(List<Student> students) {
-    _myStudents = students;
-    notifyListeners();
-  }
-
-  void setLoading(bool loading) {
-    _isLoading = loading;
-    notifyListeners();
-  }
-
-  void setError(String? error) {
-    _error = error;
-    notifyListeners();
-  }
-
-  void clear() {
-    _attendanceRecords = [];
-    _timetableEntries = [];
-    _notifications = [];
-    _reminders = [];
-    _myStudents = [];
-    _isLoading = false;
-    _error = null;
-    notifyListeners();
-  }
-}
-
-// Student Portal Provider
-class StudentPortalProvider extends ChangeNotifier {
-  Student? _currentStudent;
-  List<AttendanceRecord> _attendanceRecords = [];
-  List<Grade> _grades = [];
-  List<TimetableEntry> _timetableEntries = [];
-  List<Notice> _notices = [];
-  List<Fee> _fees = [];
-  bool _isLoading = false;
-  String? _error;
-
-  Student? get currentStudent => _currentStudent;
-  List<AttendanceRecord> get attendanceRecords => _attendanceRecords;
-  List<Grade> get grades => _grades;
-  List<TimetableEntry> get timetableEntries => _timetableEntries;
-  List<Notice> get notices => _notices;
-  List<Fee> get fees => _fees;
-  bool get isLoading => _isLoading;
-  String? get error => _error;
-
-  void setCurrentStudent(Student student) {
-    _currentStudent = student;
-    notifyListeners();
-  }
-
-  void setAttendanceRecords(List<AttendanceRecord> records) {
-    _attendanceRecords = records;
-    notifyListeners();
-  }
-
-  double get attendancePercentage {
-    if (_attendanceRecords.isEmpty) return 0.0;
-    final present = _attendanceRecords
-        .where((r) => r.status == 'Present' || r.status == 'Late')
-        .length;
-    return (present / _attendanceRecords.length) * 100;
-  }
-
-  void setGrades(List<Grade> grades) {
-    _grades = grades;
-    notifyListeners();
-  }
-
-  double get gpa {
-    if (_grades.isEmpty) return 0.0;
-    return _grades.map((g) => g.percentage).reduce((a, b) => a + b) /
-        _grades.length /
-        10;
-  }
-
-  void setTimetableEntries(List<TimetableEntry> entries) {
-    _timetableEntries = entries;
-    notifyListeners();
-  }
-
-  void setNotices(List<Notice> notices) {
-    _notices = notices;
-    notifyListeners();
-  }
-
-  void setFees(List<Fee> fees) {
-    _fees = fees;
-    notifyListeners();
-  }
-
-  String get feeStatus {
-    if (_fees.isEmpty) return 'No Fees';
-    final hasPending = _fees.any(
-      (f) => f.status == 'Pending' || f.status == 'Overdue',
-    );
-    return hasPending ? 'Pending' : 'Paid';
-  }
-
-  void setLoading(bool loading) {
-    _isLoading = loading;
-    notifyListeners();
-  }
-
-  void setError(String? error) {
-    _error = error;
-    notifyListeners();
-  }
-
-  void clear() {
-    _currentStudent = null;
-    _attendanceRecords = [];
-    _grades = [];
-    _timetableEntries = [];
-    _notices = [];
-    _fees = [];
-    _isLoading = false;
-    _error = null;
-    notifyListeners();
-  }
-}
-
-// Parent Portal Provider
-class ParentPortalProvider extends ChangeNotifier {
-  Parent? _currentParent;
-  List<Student> _children = [];
-  List<AttendanceRecord> _attendanceRecords = [];
-  List<Grade> _grades = [];
-  List<Fee> _fees = [];
-  List<Notice> _notices = [];
-  List<TimetableEntry> _timetableEntries = [];
-  List<ReportCard> _reportCards = [];
-  bool _isLoading = false;
-  String? _error;
-
-  Parent? get currentParent => _currentParent;
-  List<Student> get children => _children;
-  List<AttendanceRecord> get attendanceRecords => _attendanceRecords;
-  List<Grade> get grades => _grades;
-  List<Fee> get fees => _fees;
-  List<Notice> get notices => _notices;
-  List<TimetableEntry> get timetableEntries => _timetableEntries;
-  List<ReportCard> get reportCards => _reportCards;
-  bool get isLoading => _isLoading;
-  String? get error => _error;
-
-  void setCurrentParent(Parent parent) {
-    _currentParent = parent;
-    notifyListeners();
-  }
-
-  void setChildren(List<Student> children) {
-    _children = children;
-    notifyListeners();
-  }
-
-  void setAttendanceRecords(List<AttendanceRecord> records) {
-    _attendanceRecords = records;
-    notifyListeners();
-  }
-
-  void setGrades(List<Grade> grades) {
-    _grades = grades;
-    notifyListeners();
-  }
-
-  void setFees(List<Fee> fees) {
-    _fees = fees;
-    notifyListeners();
-  }
-
-  double get totalPendingFees {
-    return _fees
-        .where((f) => f.status == 'Pending' || f.status == 'Overdue')
-        .map((f) => f.pendingAmount)
-        .fold(0.0, (a, b) => a + b);
-  }
-
-  void setNotices(List<Notice> notices) {
-    _notices = notices;
-    notifyListeners();
-  }
-
-  void setTimetableEntries(List<TimetableEntry> entries) {
-    _timetableEntries = entries;
-    notifyListeners();
-  }
-
-  void setReportCards(List<ReportCard> cards) {
-    _reportCards = cards;
-    notifyListeners();
-  }
-
-  void setLoading(bool loading) {
-    _isLoading = loading;
-    notifyListeners();
-  }
-
-  void setError(String? error) {
-    _error = error;
-    notifyListeners();
-  }
-
-  void clear() {
-    _currentParent = null;
-    _children = [];
-    _attendanceRecords = [];
-    _grades = [];
-    _fees = [];
-    _notices = [];
-    _timetableEntries = [];
-    _reportCards = [];
-    _isLoading = false;
-    _error = null;
-    notifyListeners();
   }
 }

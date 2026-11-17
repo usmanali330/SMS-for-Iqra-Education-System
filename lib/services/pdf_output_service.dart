@@ -20,9 +20,13 @@ class PdfSaveResult {
 class PdfOutputService {
   const PdfOutputService._();
 
-  static Future<void> preview(Uint8List bytes, String fileName) {
+  static Future<void> preview(
+    Uint8List bytes,
+    String fileName, {
+    PdfPageFormat format = PdfPageFormat.a4,
+  }) {
     return Printing.layoutPdf(
-      format: PdfPageFormat.a4,
+      format: format,
       name: fileName,
       onLayout: (_) async => bytes,
     );

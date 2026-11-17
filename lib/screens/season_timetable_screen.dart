@@ -1,0 +1,479 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:pdf/pdf.dart';
+import 'package:printing/printing.dart';
+import 'package:provider/provider.dart';
+
+import '../database/database_helper.dart';
+import '../models/season_timetable_model.dart';
+import '../providers/providers.dart' hide NoticeProvider, TimetableProvider;
+import '../repositories/season_timetable_repository.dart';
+import '../services/pdf_output_service.dart';
+import '../services/season_timetable_pdf_service.dart';
+
+class SeasonTimetableScreen extends StatefulWidget {
+  final String season;
+
+  const SeasonTimetableScreen({super.key, required this.season});
+
+  @override
+  State<SeasonTimetableScreen> createState() => _SeasonTimetableScreenState();
+}
+
+class _SeasonTimetableScreenState extends State<SeasonTimetableScreen> {
+  static const _royalBlue = Color(0xFF12388E);
+  static const _orange = Color(0xFFFFE6D1);
+  static const _days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  final _repository = SeasonTimetableRepository();
+  List<SeasonTimetablePeriod> _periods = [];
+  List<SeasonTimetablePeriod> _savedPeriods = [];
+  bool _loading = true;
+  bool _editing = false;
+  bool _saving = false;
+  String? _loadError;
+
+  String get _seasonTitle => '${widget.season} Time Table';
+  String get _fileStem => '${widget.season}_Time_Table';
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() { _loading = true; _loadError = null; });
+    try {
+      final periods = await _repository.loadSeason(widget.season.toLowerCase());
+      if (!mounted) return;
+      setState(() { _periods = periods; _savedPeriods = _copyPeriods(); _loading = false; });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() { _loading = false; _loadError = 'Could not load timetable: $error'; });
+    }
+  }
+
+  List<SeasonTimetablePeriod> _copyPeriods() => _periods.map((period) => SeasonTimetablePeriod(
+    id: period.id,
+    sortOrder: period.sortOrder,
+    startTime: period.startTime,
+    endTime: period.endTime,
+    isBreak: period.isBreak,
+    label: period.label,
+    cells: Map<int, String>.from(period.cells),
+  )).toList();
+
+  Future<bool> _confirmDiscard() async {
+    if (!_editing) return true;
+    final discard = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Discard unsaved changes?'),
+        content: const Text('Your timetable edits have not been saved.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Stay')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Discard')),
+        ],
+      ),
+    );
+    return discard == true;
+  }
+
+  Future<void> _onBack() async {
+    if (await _confirmDiscard() && mounted) context.go('/timetable');
+  }
+
+  Future<void> _editCell(SeasonTimetablePeriod period, int day) async {
+    final controller = TextEditingController(text: period.cells[day] ?? '');
+    final value = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(period.isBreak ? 'Break label' : '${_days[day - 1]} period text'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          maxLines: 3,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (text) => Navigator.pop(dialogContext, text),
+          decoration: const InputDecoration(border: OutlineInputBorder()),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, controller.text), child: const Text('Save')),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (value == null) return;
+    setState(() {
+      if (period.isBreak) {
+        period.label = value;
+      } else {
+        period.cells[day] = value;
+      }
+    });
+  }
+
+  Future<void> _editTimes(SeasonTimetablePeriod period) async {
+    final start = TextEditingController(text: period.startTime);
+    final end = TextEditingController(text: period.endTime);
+    String? error;
+    final result = await showDialog<(String, String)?>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('Edit Period Time'),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(controller: start, autofocus: true, decoration: const InputDecoration(labelText: 'Start time (HH:mm)')),
+            TextField(controller: end, decoration: const InputDecoration(labelText: 'End time (HH:mm)'),
+              onSubmitted: (_) => _finishTimeDialog(dialogContext, setDialogState, start, end, (value) => error = value)),
+            if (error != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(error!, style: const TextStyle(color: Colors.red))),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
+            FilledButton(onPressed: () {
+              final invalid = _validateTimeRange(start.text, end.text);
+              if (invalid != null) { setDialogState(() => error = invalid); return; }
+              Navigator.pop(dialogContext, (start.text.trim(), end.text.trim()));
+            }, child: const Text('Save')),
+          ],
+        ),
+      ),
+    );
+    start.dispose();
+    end.dispose();
+    if (result == null) return;
+    setState(() { period.startTime = result.$1; period.endTime = result.$2; });
+  }
+
+  void _finishTimeDialog(
+    BuildContext dialogContext,
+    StateSetter setDialogState,
+    TextEditingController start,
+    TextEditingController end,
+    void Function(String?) setError,
+  ) {
+    final invalid = _validateTimeRange(start.text, end.text);
+    if (invalid != null) { setDialogState(() => setError(invalid)); return; }
+    Navigator.pop(dialogContext, (start.text.trim(), end.text.trim()));
+  }
+
+  String? _validateTimeRange(String start, String end) {
+    final startMinutes = _minutes(start);
+    final endMinutes = _minutes(end);
+    if (startMinutes == null || endMinutes == null) return 'Use 24-hour time in HH:mm format.';
+    if (startMinutes >= endMinutes) return 'Start time must be before end time.';
+    return null;
+  }
+
+  int? _minutes(String value) {
+    final match = RegExp(r'^(\d{2}):(\d{2})$').firstMatch(value.trim());
+    if (match == null) return null;
+    final hour = int.parse(match.group(1)!);
+    final minute = int.parse(match.group(2)!);
+    if (hour > 23 || minute > 59) return null;
+    return hour * 60 + minute;
+  }
+
+  String _displayTime(String time) {
+    final parts = time.split(':');
+    if (parts.length != 2) return time;
+    final hour = int.tryParse(parts[0]);
+    if (hour == null) return time;
+    return '${(hour % 12 == 0 ? 12 : hour % 12).toString().padLeft(2, '0')}:${parts[1]}';
+  }
+
+  bool get _hasOverlap {
+    for (var i = 0; i < _periods.length; i++) {
+      final aStart = _minutes(_periods[i].startTime);
+      final aEnd = _minutes(_periods[i].endTime);
+      if (aStart == null || aEnd == null || aStart >= aEnd) continue;
+      for (var j = i + 1; j < _periods.length; j++) {
+        final bStart = _minutes(_periods[j].startTime);
+        final bEnd = _minutes(_periods[j].endTime);
+        if (bStart != null && bEnd != null && aStart < bEnd && bStart < aEnd) return true;
+      }
+    }
+    return false;
+  }
+
+  void _addPeriod(int index) {
+    final period = SeasonTimetablePeriod(
+      sortOrder: index + 1,
+      startTime: '13:00',
+      endTime: '13:45',
+    );
+    setState(() => _periods.insert(index + 1, period));
+  }
+
+  Future<void> _deletePeriod(int index) async {
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete period?'),
+        content: const Text('This removes the period and its timetable cells.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Delete')),
+        ],
+      ),
+    );
+    if (yes == true) setState(() => _periods.removeAt(index));
+  }
+
+  void _toggleBreak(SeasonTimetablePeriod period) {
+    setState(() {
+      period.isBreak = !period.isBreak;
+      if (period.isBreak && period.label.isEmpty) period.label = 'Break';
+      if (!period.isBreak && period.label == 'Break') period.label = '';
+    });
+  }
+
+  Future<void> _save() async {
+    for (final period in _periods) {
+      final invalid = _validateTimeRange(period.startTime, period.endTime);
+      if (invalid != null) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(invalid)));
+        return;
+      }
+    }
+    if (_hasOverlap) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Warning: Period times overlap. Saving is allowed.')));
+    }
+    setState(() => _saving = true);
+    try {
+      await _repository.saveSeason(widget.season.toLowerCase(), _periods);
+      if (!mounted) return;
+      setState(() { _editing = false; _saving = false; });
+      await _load();
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Time table saved.')));
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not save timetable: $error')));
+    }
+  }
+
+  Future<Uint8List> _pdfBytes(List<SeasonTimetablePeriod> periods) {
+    final settings = context.read<SchoolSettingsProvider>();
+    return SeasonTimetablePdfService.build(
+      season: widget.season,
+      periods: periods,
+      schoolName: settings.settings?.schoolName ?? '',
+      schoolAddress: settings.settings?.schoolAddress ?? '',
+      schoolPhone: settings.schoolPhone,
+      logoBytes: settings.schoolLogoBytes,
+    );
+  }
+
+  Future<void> _print() async {
+    try {
+      await PdfOutputService.preview(
+        await _pdfBytes(_copyPeriods()),
+        '$_fileStem.pdf',
+        format: PdfPageFormat.a4.landscape,
+      );
+    } catch (error) {
+      _showError('Could not print timetable: $error');
+    }
+  }
+
+  Future<void> _downloadPdf() async {
+    try {
+      final result = await PdfOutputService.download(await _pdfBytes(_copyPeriods()), '$_fileStem.pdf');
+      if (!mounted) return;
+      if (result == null) return;
+      PdfOutputService.showSavedSnackBar(context, result);
+    } catch (error) {
+      _showError('Could not save PDF: $error');
+    }
+  }
+
+  Future<void> _saveImage() async {
+    try {
+      final bytes = await _pdfBytes(_copyPeriods());
+      final raster = await Printing.raster(bytes, dpi: 300).first;
+      final png = await raster.toPng();
+      final directory = Directory(await DatabaseHelper().getExportDirectory());
+      if (!await directory.exists()) await directory.create(recursive: true);
+      final desired = '${directory.path}${Platform.pathSeparator}$_fileStem.png';
+      final path = _uniquePath(desired);
+      await File(path).writeAsBytes(png, flush: true);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Saved image: $path')));
+    } catch (error) {
+      _showError('Could not save PNG image: $error');
+    }
+  }
+
+  String _uniquePath(String desired) {
+    if (!File(desired).existsSync()) return desired;
+    final file = File(desired);
+    var index = 1;
+    var candidate = '${file.parent.path}${Platform.pathSeparator}${_fileStem}_$index.png';
+    while (File(candidate).existsSync()) {
+      index++;
+      candidate = '${file.parent.path}${Platform.pathSeparator}${_fileStem}_$index.png';
+    }
+    return candidate;
+  }
+
+  void _showError(String message) {
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message), backgroundColor: Colors.red));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return WillPopScope(
+      onWillPop: _confirmDiscard,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(_seasonTitle),
+          leading: IconButton(onPressed: _onBack, icon: const Icon(Icons.arrow_back)),
+          actions: [
+            if (!_editing) TextButton.icon(
+              onPressed: _loading ? null : () => setState(() => _editing = true),
+              icon: const Icon(Icons.edit), label: const Text('Edit'),
+            ),
+          ],
+        ),
+        body: _loading
+            ? const Center(child: CircularProgressIndicator())
+            : _loadError != null
+                ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [Text(_loadError!), const SizedBox(height: 12), ElevatedButton(onPressed: _load, child: const Text('Retry'))]))
+                : Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (_editing) _editToolbar(),
+                        if (_hasOverlap) Container(
+                          padding: const EdgeInsets.all(10),
+                          margin: const EdgeInsets.only(bottom: 10),
+                          color: _orange,
+                          child: const Text('Warning: Some period times overlap. You may still save the timetable.'),
+                        ),
+                        Expanded(child: _buildTable()),
+                        const SizedBox(height: 10),
+                        _actionButtons(),
+                      ],
+                    ),
+                  ),
+      ),
+    );
+  }
+
+  Widget _editToolbar() => Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: Wrap(spacing: 10, runSpacing: 8, children: [
+      FilledButton.icon(onPressed: _saving ? null : _save, icon: const Icon(Icons.save), label: Text(_saving ? 'Saving…' : 'Save')),
+      OutlinedButton(onPressed: _saving ? null : () => setState(() {
+        _periods = _savedPeriods.map((period) => SeasonTimetablePeriod(
+          id: period.id,
+          sortOrder: period.sortOrder,
+          startTime: period.startTime,
+          endTime: period.endTime,
+          isBreak: period.isBreak,
+          label: period.label,
+          cells: Map<int, String>.from(period.cells),
+        )).toList();
+        _editing = false;
+      }), child: const Text('Cancel')),
+    ]),
+  );
+
+  Widget _buildTable() => Scrollbar(
+    thumbVisibility: true,
+    child: SingleChildScrollView(
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 1250),
+          child: Column(children: [
+            _headerRow(),
+            for (var index = 0; index < _periods.length; index++) _periodRow(_periods[index], index),
+          ]),
+        ),
+      ),
+    ),
+  );
+
+  Widget _headerRow() => Row(children: [
+    _tableCell('Time', width: 170, header: true),
+    for (final day in _days) _tableCell(day, width: 180, header: true),
+  ]);
+
+  Widget _periodRow(SeasonTimetablePeriod period, int index) {
+    final background = period.isBreak ? _orange : index.isEven ? Colors.white : const Color(0xFFF4F7FC);
+    final timeContent = InkWell(
+      onTap: _editing ? () => _editTimes(period) : null,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text('${_displayTime(period.startTime)} - ${_displayTime(period.endTime)}', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w600)),
+          if (_editing) Wrap(spacing: 0, children: [
+            IconButton(tooltip: 'Add period below', visualDensity: VisualDensity.compact, onPressed: () => _addPeriod(index), icon: const Icon(Icons.add, size: 18)),
+            IconButton(tooltip: period.isBreak ? 'Make regular period' : 'Make break', visualDensity: VisualDensity.compact, onPressed: () => _toggleBreak(period), icon: Icon(period.isBreak ? Icons.school : Icons.free_breakfast, size: 18)),
+            IconButton(tooltip: 'Delete period', visualDensity: VisualDensity.compact, onPressed: () => _deletePeriod(index), icon: const Icon(Icons.delete_outline, size: 18, color: Colors.red)),
+          ]),
+        ]),
+      ),
+    );
+    return Row(children: [
+      _tableCellWidget(timeContent, width: 170, background: background),
+      if (period.isBreak)
+        SizedBox(
+          width: 1080,
+          child: InkWell(
+            onTap: _editing ? () => _editCell(period, 1) : null,
+            child: Container(
+              height: 62,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: _orange, border: Border.all(color: Colors.black26, width: 0.5)),
+              child: Text(period.label, style: const TextStyle(fontWeight: FontWeight.bold)),
+            ),
+          ),
+        )
+      else
+        for (var day = 1; day <= 6; day++)
+          _tableCellWidget(
+            InkWell(
+              onTap: _editing ? () => _editCell(period, day) : null,
+              child: Container(
+                height: 62,
+                alignment: Alignment.center,
+                padding: const EdgeInsets.all(6),
+                child: Text(period.cells[day] ?? '', textAlign: TextAlign.center, softWrap: true),
+              ),
+            ),
+            width: 180,
+            background: background,
+          ),
+    ]);
+  }
+
+  Widget _tableCell(String text, {required double width, bool header = false}) => _tableCellWidget(
+    Container(height: 42, alignment: Alignment.center, child: Text(text, style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white))),
+    width: width,
+    background: header ? _royalBlue : Colors.white,
+  );
+
+  Widget _tableCellWidget(Widget child, {required double width, required Color background}) => Container(
+    width: width,
+    decoration: BoxDecoration(color: background, border: Border.all(color: Colors.black26, width: 0.5)),
+    child: child,
+  );
+
+  Widget _actionButtons() => Wrap(
+    alignment: WrapAlignment.center,
+    spacing: 12,
+    runSpacing: 8,
+    children: [
+      OutlinedButton.icon(onPressed: _print, icon: const Icon(Icons.print), label: const Text('Print')),
+      OutlinedButton.icon(onPressed: _downloadPdf, icon: const Icon(Icons.picture_as_pdf), label: const Text('Download PDF')),
+      OutlinedButton.icon(onPressed: _saveImage, icon: const Icon(Icons.image_outlined), label: const Text('Save as Image')),
+    ],
+  );
+}

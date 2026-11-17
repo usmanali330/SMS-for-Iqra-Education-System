@@ -2,11 +2,49 @@ import 'package:sqflite/sqflite.dart';
 
 import 'database_constants.dart';
 
-/// Centralized seeding + cleanup system for School ERP.
+/// Database cleanup helpers for School ERP.
 ///
-/// Note: This module does NOT change schema or business logic.
-/// It provides production-grade data cleanup, full reset, and demo seeding.
+/// This module does not change the schema or business logic.
 class DatabaseSeedingSystem {
+  /// Deletes all rows while keeping schema intact (FK-safe order).
+  static Future<void> clearDatabase(Database db) async {
+    await db.transaction((txn) async {
+      await txn.execute('PRAGMA foreign_keys = OFF');
+
+      const tables = [
+        DatabaseConstants.tableResults,
+        DatabaseConstants.tableMarks,
+        DatabaseConstants.tableAttendance,
+        DatabaseConstants.tableTimetable,
+        DatabaseConstants.tableDateSheets,
+        DatabaseConstants.tableGrades,
+        DatabaseConstants.tableExamEligibility,
+        DatabaseConstants.tableWarningLetters,
+        DatabaseConstants.tablePayments,
+        DatabaseConstants.tableSalaryPayouts,
+        DatabaseConstants.tableFees,
+        DatabaseConstants.tableNotifications,
+        DatabaseConstants.tablePromotions,
+        DatabaseConstants.tableExams,
+        DatabaseConstants.tableSubjects,
+        DatabaseConstants.tableStudents,
+        DatabaseConstants.tableTeachers,
+        DatabaseConstants.tableClasses,
+        DatabaseConstants.tableNotices,
+        DatabaseConstants.tableParents,
+        DatabaseConstants.tableEvents,
+        DatabaseConstants.tableUsers,
+        DatabaseConstants.tableSettings,
+      ];
+
+      for (final table in tables) {
+        await txn.delete(table);
+      }
+
+      await txn.execute('PRAGMA foreign_keys = ON');
+    });
+  }
+
   /// Safely clean existing data while keeping schema intact.
   /// - Removes duplicate rows (best-effort based on common unique columns)
   /// - Removes obviously invalid rows (null/empty required fields)
@@ -73,28 +111,36 @@ class DatabaseSeedingSystem {
       // Users: username must not be empty
       await txn.delete(
         DatabaseConstants.tableUsers,
-        where: '${DatabaseConstants.colUserUsername} IS NULL OR TRIM(${DatabaseConstants.colUserUsername}) = ""',
+        where:
+            '${DatabaseConstants.colUserUsername} IS NULL OR TRIM(${DatabaseConstants.colUserUsername}) = ?',
+        whereArgs: [''],
       );
 
       // Teachers: name must not be empty
       await txn.delete(
         DatabaseConstants.tableTeachers,
-        where: '${DatabaseConstants.colTeacherName} IS NULL OR TRIM(${DatabaseConstants.colTeacherName}) = ""',
+        where:
+            '${DatabaseConstants.colTeacherName} IS NULL OR TRIM(${DatabaseConstants.colTeacherName}) = ?',
+        whereArgs: [''],
       );
 
       // Parents: father_name must exist
       await txn.delete(
         DatabaseConstants.tableParents,
-        where: '${DatabaseConstants.colParentFatherName} IS NULL OR TRIM(${DatabaseConstants.colParentFatherName}) = ""',
+        where:
+            '${DatabaseConstants.colParentFatherName} IS NULL OR TRIM(${DatabaseConstants.colParentFatherName}) = ?',
+        whereArgs: [''],
       );
 
       // Students: first_name, last_name and parent_id/class_id should exist
       await txn.delete(
         DatabaseConstants.tableStudents,
-        where: '(${DatabaseConstants.colStudentFirstName} IS NULL OR TRIM(${DatabaseConstants.colStudentFirstName}) = "") '
-            'OR (${DatabaseConstants.colStudentLastName} IS NULL OR TRIM(${DatabaseConstants.colStudentLastName}) = "") '
+        where:
+            '(${DatabaseConstants.colStudentFirstName} IS NULL OR TRIM(${DatabaseConstants.colStudentFirstName}) = ?) '
+            'OR (${DatabaseConstants.colStudentLastName} IS NULL OR TRIM(${DatabaseConstants.colStudentLastName}) = ?) '
             'OR ${DatabaseConstants.colStudentParentId} IS NULL '
             'OR ${DatabaseConstants.colStudentClassId} IS NULL',
+        whereArgs: ['', ''],
       );
 
       // 3) Orphan cleanup (best-effort)
@@ -206,8 +252,7 @@ class DatabaseSeedingSystem {
     ''');
   }
 
-  /// Drop and recreate ALL tables (schema kept intact by reusing onCreate SQL)
-  /// and then let the provided seeder repopulate.
+  /// Drop all tables without changing their definitions or database version.
   ///
   /// Because onCreate SQL lives in DatabaseHelper, DatabaseHelper should call this.
   static Future<void> resetSchemaOnly(Database db) async {
@@ -246,4 +291,3 @@ class DatabaseSeedingSystem {
     });
   }
 }
-

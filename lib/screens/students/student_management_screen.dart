@@ -144,14 +144,30 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
               _detail('Roll No', student.rollNo),
               _detail('Class', provider.classLabel(student)),
               _detail('Father', student.fatherName),
-              _detail('Mother', student.motherName),
               _detail('Gender', student.gender),
               _detail('DOB', student.dateOfBirth),
+              _detail('Date of Birth (in Word)', student.dateOfBirthWords),
               _detail('Blood Group', student.bloodGroup),
-              _detail('Phone', student.phone),
+              _detail('Mobile No', student.mobileNo),
               _detail('Email', student.email),
-              _detail('Address', student.address),
-              _detail('Admission Date', student.admissionDate),
+              _detail('WhatsApp No', student.whatsappNo),
+              _detail('Date of Registration', student.admissionDate),
+              _detail('Student Form-B', student.formB),
+              _detail('Cast', student.studentCast),
+              _detail('Religion', student.religion),
+              _detail('Nationality', student.nationality),
+              _detail('Name of Father / Guardian / Spouse', student.guardianName),
+              _detail('Alive or Dead', student.fatherAliveStatus),
+              _detail('Father Occupation', student.fatherOccupation),
+              _detail('Father NIC', student.fatherNic),
+              _detail('No dependents', student.dependentsCount?.toString()),
+              _detail('Mohalla', student.mohalla),
+              _detail('Village', student.village),
+              _detail('Post Office', student.postOffice),
+              _detail('Tehsil', student.tehsil),
+              _detail('District', student.district),
+              _detail('Zip Code', student.zipCode),
+              _detail('Postal Address', student.address),
               _detail('Fee Status', student.feeStatus),
               _detail('Status', provider.statusLabel(student)),
             ],
@@ -514,7 +530,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
 
             final search = CustomTextField(
               controller: _searchController,
-              hint: 'Search name, ID, admission, roll, parent...',
+              hint: 'Search name, ID, admission, roll, mobile, parent...',
               prefixIcon: Icons.search,
             );
             final classFilter = CustomDropdown<int?>(
@@ -607,11 +623,11 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
   Widget _buildTable(StudentProvider provider, List<StudentModel> students) {
     final isMobile = ResponsiveSize.isMobile(context);
     final columns = isMobile
-        ? ['ID', 'Name', 'Class', 'Status']
-        : ['ID', 'Name', 'Class', 'Roll', 'Parent', 'Fee', 'Status'];
+        ? ['ID', 'Name', 'Class', 'Mobile', 'Status']
+        : ['ID', 'Name', 'Class', 'Roll', 'Parent', 'Mobile', 'Fee', 'Status'];
     final widths = isMobile
-        ? [100.0, 200.0, 130.0, 90.0]
-        : [100.0, 180.0, 140.0, 70.0, 150.0, 90.0, 90.0];
+        ? [100.0, 180.0, 120.0, 120.0, 90.0]
+        : [100.0, 170.0, 130.0, 70.0, 130.0, 120.0, 90.0, 90.0];
 
     return Container(
       decoration: BoxDecoration(
@@ -625,7 +641,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
             scrollDirection: Axis.horizontal,
             child: ConstrainedBox(
               constraints: BoxConstraints(
-                minWidth: isMobile ? 520 : constraints.maxWidth,
+                 minWidth: isMobile ? 610 : constraints.maxWidth,
               ),
               child: Column(
                 children: [
@@ -648,6 +664,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                               student.studentId ?? student.admissionNo ?? '-',
                               provider.fullName(student),
                               provider.classLabel(student),
+                              student.mobileNo ?? '-',
                               provider.statusLabel(student),
                             ]
                           : [
@@ -656,6 +673,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                               provider.classLabel(student),
                               student.rollNo ?? '-',
                               student.fatherName ?? '-',
+                              student.mobileNo ?? '-',
                               student.feeStatus ?? '-',
                               provider.statusLabel(student),
                             ];

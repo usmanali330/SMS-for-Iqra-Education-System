@@ -7,7 +7,6 @@ import 'package:path_provider/path_provider.dart';
 import 'accounting_schema.dart';
 import 'database_constants.dart';
 import 'migrations.dart';
-import 'database_seeder_enhanced.dart';
 import 'database_seeding_system.dart';
 
 class DatabaseHelper {
@@ -172,8 +171,26 @@ class DatabaseHelper {
         ${DatabaseConstants.colStudentDOB} TEXT,
         ${DatabaseConstants.colStudentBloodGroup} TEXT,
         ${DatabaseConstants.colStudentPhone} TEXT,
+        ${DatabaseConstants.colStudentMobileNo} TEXT,
         ${DatabaseConstants.colStudentEmail} TEXT,
         ${DatabaseConstants.colStudentAddress} TEXT,
+        ${DatabaseConstants.colStudentDobWords} TEXT,
+        ${DatabaseConstants.colStudentFormB} TEXT,
+        ${DatabaseConstants.colStudentCast} TEXT,
+        ${DatabaseConstants.colStudentReligion} TEXT,
+        ${DatabaseConstants.colStudentNationality} TEXT,
+        ${DatabaseConstants.colStudentWhatsappNo} TEXT,
+        ${DatabaseConstants.colStudentGuardianName} TEXT,
+        ${DatabaseConstants.colStudentFatherAliveStatus} TEXT,
+        ${DatabaseConstants.colStudentFatherOccupation} TEXT,
+        ${DatabaseConstants.colStudentFatherNic} TEXT,
+        ${DatabaseConstants.colStudentDependentsCount} INTEGER,
+        ${DatabaseConstants.colStudentMohalla} TEXT,
+        ${DatabaseConstants.colStudentVillage} TEXT,
+        ${DatabaseConstants.colStudentPostOffice} TEXT,
+        ${DatabaseConstants.colStudentTehsil} TEXT,
+        ${DatabaseConstants.colStudentDistrict} TEXT,
+        ${DatabaseConstants.colStudentZipCode} TEXT,
         ${DatabaseConstants.colStudentClassId} INTEGER,
         ${DatabaseConstants.colStudentSectionId} INTEGER,
         ${DatabaseConstants.colStudentParentId} INTEGER,
@@ -342,11 +359,14 @@ class DatabaseHelper {
         ${DatabaseConstants.colTimetableStartTime} TEXT,
         ${DatabaseConstants.colTimetableEndTime} TEXT,
         ${DatabaseConstants.colTimetableRoomNo} TEXT,
+        ${DatabaseConstants.colTimetableSeason} TEXT DEFAULT 'Summer',
         FOREIGN KEY (${DatabaseConstants.colTimetableClassId}) REFERENCES ${DatabaseConstants.tableClasses} (${DatabaseConstants.colId}) ON DELETE CASCADE,
         FOREIGN KEY (${DatabaseConstants.colTimetableSubjectId}) REFERENCES ${DatabaseConstants.tableSubjects} (${DatabaseConstants.colId}) ON DELETE CASCADE,
         FOREIGN KEY (${DatabaseConstants.colTimetableTeacherId}) REFERENCES ${DatabaseConstants.tableTeachers} (${DatabaseConstants.colId}) ON DELETE SET NULL
       )
     ''');
+
+    await _createSeasonTimetableTables(db);
 
     // Fees Table
     await db.execute('''
@@ -358,6 +378,7 @@ class DatabaseHelper {
         ${DatabaseConstants.colFeeDueDate} TEXT,
         ${DatabaseConstants.colFeePaymentDate} TEXT,
         ${DatabaseConstants.colFeePaymentStatus} TEXT,
+        ${DatabaseConstants.colFeeVoucherMonth} TEXT,
         FOREIGN KEY (${DatabaseConstants.colFeeStudentId}) REFERENCES ${DatabaseConstants.tableStudents} (${DatabaseConstants.colId}) ON DELETE CASCADE
       )
     ''');
@@ -598,8 +619,30 @@ class DatabaseHelper {
     );
     await _ensureRelationshipIndexes(db);
 
-    // Seed initial data using enhanced seeder
-    await DatabaseSeederEnhanced.seed(db);
+  }
+
+  Future<void> _createSeasonTimetableTables(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS ${DatabaseConstants.tableSeasonTimetablePeriods} (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        season TEXT NOT NULL,
+        sort_order INTEGER NOT NULL,
+        start_time TEXT NOT NULL,
+        end_time TEXT NOT NULL,
+        is_break INTEGER NOT NULL DEFAULT 0,
+        label TEXT NOT NULL DEFAULT ''
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS ${DatabaseConstants.tableSeasonTimetableCells} (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        period_id INTEGER NOT NULL,
+        day INTEGER NOT NULL,
+        text TEXT NOT NULL DEFAULT '',
+        UNIQUE(period_id, day),
+        FOREIGN KEY (period_id) REFERENCES ${DatabaseConstants.tableSeasonTimetablePeriods}(id) ON DELETE CASCADE
+      )
+    ''');
   }
 
   Future<void> _backupDatabaseFileBeforeMigration(File dbFile) async {
@@ -765,14 +808,14 @@ class DatabaseHelper {
     // 1) Cleanup invalid/duplicate/orphan records without changing schema
     await DatabaseSeedingSystem.clearDatabaseData(db);
     // 2) Clear all rows (schema intact)
-    await DatabaseSeederEnhanced.clearDatabase(db);
+    await DatabaseSeedingSystem.clearDatabase(db);
   }
 
   // Method to reset database (Clear data and recreate schema)
   // - Drops all tables
   // - Recreates schema via _onCreate
   // - Rebuilds indexes (created in _onCreate)
-  // - Restores default settings through seeding
+  // - Leaves all tables empty
   Future<void> resetDatabase() async {
     final db = await database;
     if (db == null) return;
@@ -781,21 +824,8 @@ class DatabaseHelper {
     // Use the raw Database executor (not Transaction) because _onCreate expects Database.
     await DatabaseSeedingSystem.resetSchemaOnly(db);
 
-    // Recreate schema by re-running onCreate logic (includes seeding).
+    // Recreate schema by re-running onCreate logic.
     await _onCreate(db, DatabaseConstants.dbVersion);
-  }
-
-  /// New API: seedDatabase()
-  /// Keeps old seedDemoData() for compatibility.
-  Future<void> seedDatabase({bool force = false}) async {
-    final db = await database;
-    if (db == null) return;
-    await DatabaseSeederEnhanced.seed(db, force: force);
-  }
-
-  // Method to seed demo data (backwards compatible)
-  Future<void> seedDemoData() async {
-    await seedDatabase();
   }
 
   // Method to get database statistics

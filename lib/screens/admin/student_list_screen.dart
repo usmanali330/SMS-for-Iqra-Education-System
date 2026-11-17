@@ -107,7 +107,6 @@ class _StudentListScreenState extends State<StudentListScreen> {
               _detailRow('Class', provider.classLabel(student)),
               _detailRow('Father', student.fatherName),
               _detailRow('Gender', student.gender),
-              _detailRow('Phone', student.phone),
               _detailRow('Email', student.email),
               _detailRow('Fee Status', student.feeStatus),
               _detailRow('Status', provider.statusLabel(student)),

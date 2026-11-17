@@ -9,7 +9,6 @@ import '../../providers/subject_provider.dart';
 import '../../repositories/class_repository.dart';
 import '../../repositories/subject_repository.dart';
 import '../../repositories/teacher_repository.dart';
-import '../../repositories/user_repository.dart';
 import '../../utils/utils.dart';
 import '../../widgets/widgets.dart';
 
@@ -38,14 +37,11 @@ class _TeacherFormScreenState extends State<TeacherFormScreen> {
   final _teacherIdController = TextEditingController();
   final _employeeIdController = TextEditingController();
   final _emailController = TextEditingController();
-  final _usernameController = TextEditingController();
   final _phoneController = TextEditingController();
   final _qualificationController = TextEditingController();
   final _designationController = TextEditingController();
   final _salaryController = TextEditingController();
   final _addressController = TextEditingController();
-  final _passwordController = TextEditingController();
-  final _confirmPasswordController = TextEditingController();
   int _status = 1;
   int? _selectedClassId;
   final Set<int> _selectedSubjectIds = {};
@@ -76,10 +72,6 @@ class _TeacherFormScreenState extends State<TeacherFormScreen> {
         _teacherIdController.text = teacher.teacherId ?? '';
         _employeeIdController.text = teacher.employeeId ?? '';
         _emailController.text = teacher.email ?? '';
-        final account = await UserRepository().getUserByEmail(
-          teacher.email ?? '',
-        );
-        _usernameController.text = account?.username ?? '';
         _phoneController.text = teacher.phone ?? '';
         _qualificationController.text = teacher.qualification ?? '';
         _designationController.text = teacher.designation ?? '';
@@ -113,14 +105,11 @@ class _TeacherFormScreenState extends State<TeacherFormScreen> {
     _teacherIdController.dispose();
     _employeeIdController.dispose();
     _emailController.dispose();
-    _usernameController.dispose();
     _phoneController.dispose();
     _qualificationController.dispose();
     _designationController.dispose();
     _salaryController.dispose();
     _addressController.dispose();
-    _passwordController.dispose();
-    _confirmPasswordController.dispose();
     super.dispose();
   }
 
@@ -147,15 +136,6 @@ class _TeacherFormScreenState extends State<TeacherFormScreen> {
       status: _status,
     );
     final success = await provider.saveTeacher(teacher, isEdit: widget.isEdit);
-    if (success && _passwordController.text.isNotEmpty) {
-      await UserRepository().upsertCredentials(
-        role: 'teacher',
-        username: _usernameController.text,
-        email: _emailController.text,
-        password: _passwordController.text,
-        phone: _phoneController.text.trim(),
-      );
-    }
     if (success) {
       final persisted = await TeacherRepository().getTeacherByEmail(
         _emailController.text,
@@ -271,40 +251,6 @@ class _TeacherFormScreenState extends State<TeacherFormScreen> {
                       validator: (value) =>
                           value == null || !value.isValidEmail()
                           ? 'Enter a valid email'
-                          : null,
-                    ),
-                    CustomTextField(
-                      label: 'Login Username',
-                      controller: _usernameController,
-                      prefixIcon: Icons.account_circle_outlined,
-                      required: true,
-                      validator: (value) =>
-                          value == null || value.trim().length < 3
-                          ? 'Use at least 3 characters'
-                          : null,
-                    ),
-                    CustomTextField(
-                      label: widget.isEdit
-                          ? 'New Password (optional)'
-                          : 'Login Password',
-                      controller: _passwordController,
-                      obscureText: true,
-                      required: !widget.isEdit,
-                      validator: (value) {
-                        if (!widget.isEdit &&
-                            (value == null || value.length < 6)) {
-                          return 'Use at least 6 characters';
-                        }
-                        return null;
-                      },
-                    ),
-                    CustomTextField(
-                      label: 'Confirm Password',
-                      controller: _confirmPasswordController,
-                      obscureText: true,
-                      required: !widget.isEdit,
-                      validator: (value) => value != _passwordController.text
-                          ? 'Passwords do not match'
                           : null,
                     ),
                     CustomTextField(

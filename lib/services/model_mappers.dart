@@ -13,7 +13,6 @@ extension StudentModelMapper on StudentModel {
           ? firstName
           : '$firstName $lastName',
       email: email ?? '',
-      phone: phone ?? '',
       rollNumber: rollNo ?? '',
       className: classLabel.isNotEmpty ? classLabel : (classId?.toString() ?? ''),
       section: '',

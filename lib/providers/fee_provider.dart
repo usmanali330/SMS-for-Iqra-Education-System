@@ -282,6 +282,46 @@ class SchoolFeeProvider with ChangeNotifier {
     }
   }
 
+  Future<int> generateMonthlyVouchers({
+    required String month,
+    required String dueDate,
+    required double amount,
+    int? classId,
+  }) async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+    try {
+      final count = await _repository.generateMonthlyVouchers(
+        month: month,
+        dueDate: dueDate,
+        amount: amount,
+        classId: classId,
+      );
+      await fetchSummary();
+      await fetchAllFees(refresh: true, query: _query, statusFilter: _statusFilter);
+      return count;
+    } catch (e) {
+      _errorMessage = 'Failed to generate vouchers: $e';
+      return 0;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<List<FeeModel>> fetchVouchersByMonth(String month) async {
+    try {
+      final vouchers = await _repository.getVouchersByMonth(month);
+      await _ensureStudentsForFees(vouchers);
+      return vouchers;
+    } catch (e) {
+      _errorMessage = 'Failed to load vouchers: $e';
+      notifyListeners();
+      return [];
+    }
+  }
+
   Future<bool> recordPayment(
     FeeModel fee, {
     String? paymentDate,

@@ -14,7 +14,7 @@ class ExamRepository {
 
   Future<int> getExamCount({String? query}) async {
     final db = await _dbHelper.database;
-    if (db == null) return 3; // Mock count for Web
+    if (db == null) return 0;
     final trimmed = query?.trim();
     if (trimmed == null || trimmed.isEmpty) {
       final result = await db.rawQuery(
@@ -32,14 +32,7 @@ class ExamRepository {
 
   Future<List<ExamModel>> getExamsPage({int limit = 25, int offset = 0, String? query}) async {
     final db = await _dbHelper.database;
-    if (db == null) {
-      // Web Fallback: Mock Data
-      return [
-        ExamModel(id: 1, examName: 'Mid-Term 2023', examType: 'Mid-Term', classId: 1, startDate: '2023-11-01', endDate: '2023-11-15', totalMarks: 100, passingMarks: 40),
-        ExamModel(id: 2, examName: 'Final Exam 2023', examType: 'Final Exam', classId: 1, startDate: '2023-12-01', endDate: '2023-12-15', totalMarks: 100, passingMarks: 40),
-        ExamModel(id: 3, examName: 'Monthly Test Oct', examType: 'Monthly Test', classId: 1, startDate: '2023-10-01', endDate: '2023-10-05', totalMarks: 100, passingMarks: 40),
-      ];
-    }
+    if (db == null) return [];
     final trimmed = query?.trim();
     final List<Map<String, dynamic>> maps;
     if (trimmed == null || trimmed.isEmpty) {
@@ -79,11 +72,7 @@ class ExamRepository {
 
   Future<List<ExamModel>> getExamsByClass(int classId) async {
     final db = await _dbHelper.database;
-    if (db == null) {
-      return [
-        ExamModel(id: 1, examName: 'Mid-Term 2023', examType: 'Mid-Term', classId: classId, startDate: '2023-11-01', endDate: '2023-11-15', totalMarks: 100, passingMarks: 40),
-      ];
-    }
+    if (db == null) return [];
     final List<Map<String, dynamic>> maps = await db.query(
       DatabaseConstants.tableExams,
       where: '${DatabaseConstants.colExamClassId} = ?',

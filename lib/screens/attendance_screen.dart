@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
-import '../providers/providers.dart';
 import '../providers/attendance_provider.dart';
 import '../providers/class_provider.dart';
 import '../providers/student_provider.dart';
@@ -48,16 +47,13 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final user = context.watch<UserProvider>().currentUser;
-    final isAdmin = user?.role == 'Admin';
-
     if (!_loaded) {
       return const Center(child: LoadingWidget());
     }
 
     return Scaffold(
       appBar: const CustomAppBar(title: 'Attendance'),
-      body: isAdmin ? _buildAdminView(context) : _buildTeacherDashboard(context),
+      body: _buildAdminView(context),
     );
   }
 
@@ -191,99 +187,4 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     );
   }
 
-  Widget _buildTeacherDashboard(BuildContext context) {
-    final classProvider = context.watch<ClassProvider>();
-    final classes = classProvider.classes.take(6).toList();
-
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const ModuleHeader(
-            title: 'Teacher Attendance Dashboard',
-            subtitle: 'Manage today\'s attendance for your assigned classes.',
-            showBackButton: false,
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          InfoCard(
-            label: 'Current Date',
-            value: DateTimeHelper.formatDate(DateTime.now()),
-            icon: Icons.calendar_today,
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          if (classes.isEmpty)
-            const EmptyState(
-              icon: Icons.class_,
-              title: 'No classes',
-              message: 'No classes found in the database',
-            )
-          else
-            ...classes.map((cls) {
-              final count = classProvider.studentCountFor(cls.id);
-              return Card(
-                margin: const EdgeInsets.only(bottom: AppSpacing.md),
-                child: Padding(
-                  padding: const EdgeInsets.all(AppSpacing.lg),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            classProvider.classLabel(cls),
-                            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          _buildStatusBadge('Pending', Colors.orange),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      _buildDetailRow('Total Students', '$count'),
-                      const SizedBox(height: 16),
-                      PrimaryButton(
-                        label: 'Mark Attendance',
-                        onPressed: () => context.go('/teacher-attendance'),
-                        width: ResponsiveSize.isMobile(context) ? double.infinity : 200,
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            }),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildStatusBadge(String label, Color color) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color.withValues(alpha: 0.5)),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.bold),
-      ),
-    );
-  }
-
-  Widget _buildDetailRow(String label, String value) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12, fontWeight: FontWeight.w500),
-        ),
-        const SizedBox(height: 4),
-        Text(value, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-      ],
-    );
-  }
 }

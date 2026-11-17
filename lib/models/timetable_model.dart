@@ -9,6 +9,7 @@ class TimetableModel {
   final String startTime;
   final String endTime;
   final String? roomNo;
+  final String season;
 
   TimetableModel({
     this.id,
@@ -19,6 +20,7 @@ class TimetableModel {
     required this.startTime,
     required this.endTime,
     this.roomNo,
+    this.season = 'Summer',
   });
 
   TimetableModel copyWith({
@@ -30,6 +32,7 @@ class TimetableModel {
     String? startTime,
     String? endTime,
     String? roomNo,
+    String? season,
   }) {
     return TimetableModel(
       id: id ?? this.id,
@@ -40,6 +43,7 @@ class TimetableModel {
       startTime: startTime ?? this.startTime,
       endTime: endTime ?? this.endTime,
       roomNo: roomNo ?? this.roomNo,
+      season: season ?? this.season,
     );
   }
 
@@ -53,6 +57,7 @@ class TimetableModel {
       'start_time': startTime,
       'end_time': endTime,
       'room_no': roomNo,
+      'season': season,
     };
   }
 
@@ -66,6 +71,7 @@ class TimetableModel {
       startTime: map['start_time'] ?? '',
       endTime: map['end_time'] ?? '',
       roomNo: map['room_no'],
+      season: map['season'] ?? 'Summer',
     );
   }
 

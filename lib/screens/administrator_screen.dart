@@ -44,6 +44,18 @@ class AdministratorScreen extends StatelessWidget {
         route: '/students/add?from=administrator',
       ),
       (
+        icon: Icons.card_membership_rounded,
+        title: 'BIRTH CERTIFICATE',
+        description: 'Create and print a student birth certificate.',
+        route: '/administrator/birth-certificate',
+      ),
+      (
+        icon: Icons.workspace_premium_rounded,
+        title: 'EXPERIENCE CERTIFICATE',
+        description: 'Create and print a staff experience certificate.',
+        route: '/administrator/experience-certificate',
+      ),
+      (
         icon: Icons.format_list_bulleted_rounded,
         title: 'All Students',
         description: 'View, add, edit and delete student records.',

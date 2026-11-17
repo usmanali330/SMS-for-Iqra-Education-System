@@ -6,9 +6,6 @@ import '../../models/student_due_summary.dart';
 import '../../providers/accounting_provider.dart';
 import '../../providers/notification_provider.dart';
 import '../../providers/student_provider.dart';
-import '../../repositories/parent_repository.dart';
-import '../../repositories/student_repository.dart';
-import '../../repositories/user_repository.dart';
 import '../../themes/app_theme.dart';
 import '../../utils/utils.dart';
 import '../../widgets/widgets.dart';
@@ -220,13 +217,8 @@ class _WarningLetterScreenState extends State<WarningLetterScreen> {
 
     final accounting = context.read<AccountingProvider>();
     final notificationProvider = context.read<NotificationProvider>();
-    final studentRepository = StudentRepository();
-    final parentRepository = ParentRepository();
-    final userRepository = UserRepository();
     var savedWarnings = 0;
     var failedWarnings = 0;
-    final targetTokens = <String>{};
-
     try {
       for (final summary in selected) {
         final saved = await accounting.saveWarningLetter(
@@ -242,26 +234,6 @@ class _WarningLetterScreenState extends State<WarningLetterScreen> {
           failedWarnings++;
         }
 
-        final student = await studentRepository.getStudentById(
-          summary.studentId,
-        );
-        if (student?.email != null && student!.email!.trim().isNotEmpty) {
-          final user = await userRepository.getUserByEmail(student.email!);
-          if (user?.id != null) targetTokens.add('user:${user!.id}');
-        }
-        if (student?.parentId != null) {
-          final parent = await parentRepository.getParentById(
-            student!.parentId!,
-          );
-          if (parent?.email != null && parent!.email!.trim().isNotEmpty) {
-            final parentUser = await userRepository.getUserByEmail(
-              parent.email!,
-            );
-            if (parentUser?.id != null) {
-              targetTokens.add('user:${parentUser!.id}');
-            }
-          }
-        }
       }
 
       final notificationOk = await notificationProvider.addNotification(
@@ -270,9 +242,7 @@ class _WarningLetterScreenState extends State<WarningLetterScreen> {
           title: _subjectController.text.trim(),
           description: _contentController.text.trim(),
           category: _categoryController.text.trim(),
-          targetUsers: targetTokens.isEmpty
-              ? selected.map((s) => 'student:${s.studentId}').join(',')
-              : targetTokens.join(','),
+          targetUsers: selected.map((s) => 'student:${s.studentId}').join(','),
           priority: _priority,
           expiryDate: null,
           createdBy: 'School Administration',

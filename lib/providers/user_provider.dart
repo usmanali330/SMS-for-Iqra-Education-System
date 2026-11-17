@@ -46,9 +46,6 @@ class UserProvider with ChangeNotifier {
     context.read<LibraryProvider>().clear();
     context.read<SchoolSettingsProvider>().clear();
     context.read<AdminProvider>().clear();
-    context.read<TeacherPortalProvider>().clear();
-    context.read<StudentPortalProvider>().clear();
-    context.read<ParentPortalProvider>().clear();
     context.read<NotificationProvider>().clear();
     context.read<StudentProvider>().clear();
     

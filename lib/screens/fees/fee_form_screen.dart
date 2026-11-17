@@ -87,6 +87,7 @@ class _FeeFormScreenState extends State<FeeFormScreen> {
       dueDate: _dueDate?.toIso8601String().split('T').first,
       paymentDate: _existing?.paymentDate,
       paymentStatus: _status ?? 'Pending',
+      voucherMonth: _existing?.voucherMonth,
     );
     final success = await provider.saveFee(fee, isEdit: widget.isEdit);
     if (!mounted) return;

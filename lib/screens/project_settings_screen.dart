@@ -244,17 +244,13 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
 
     try {
       switch (action) {
-        case 'seed':
-          await dbHelper.seedDemoData();
-          message = "Demo data seeded successfully!";
-          break;
         case 'clear':
           await dbHelper.clearDatabase();
           message = "Database cleared successfully!";
           break;
         case 'reset':
           await dbHelper.resetDatabase();
-          message = "Database reset and seeded successfully!";
+          message = "Database reset successfully!";
           break;
         case 'backup':
           String path = await dbHelper.backupDatabase();
@@ -580,12 +576,6 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
                         icon: Icons.settings_backup_restore_rounded,
                         color: Colors.purple,
                         onTap: () => _handleDbAction('restore'),
-                      ),
-                      _buildToolButton(
-                        label: 'Seed Demo Data',
-                        icon: Icons.data_array_rounded,
-                        color: Colors.blue,
-                        onTap: () => _handleDbAction('seed'),
                       ),
                       _buildToolButton(
                         label: 'Clear Database',

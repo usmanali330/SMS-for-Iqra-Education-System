@@ -2,9 +2,14 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../models/fee_model.dart';
+import '../../providers/providers.dart' hide NoticeProvider, TimetableProvider;
 import '../../providers/fee_provider.dart';
+import '../../providers/student_provider.dart';
+import '../../services/fee_voucher_pdf_service.dart';
+import '../../services/pdf_output_service.dart';
 import '../../themes/app_theme.dart';
 import '../../utils/utils.dart';
 import '../../widgets/pagination_footer.dart';
@@ -122,6 +127,191 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
     );
   }
 
+  Future<void> _generateBulkVouchers() async {
+    final studentProvider = context.read<StudentProvider>();
+    await studentProvider.fetchSummary();
+    if (!mounted) return;
+    final amountController = TextEditingController();
+    var month = DateTime(DateTime.now().year, DateTime.now().month + 1);
+    var dueDate = DateTime(month.year, month.month, 10);
+    int? classId;
+    final result = await showDialog<int>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('Generate Monthly Vouchers'),
+          content: SizedBox(
+            width: 420,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Voucher Month'),
+                  subtitle: Text(DateFormat('MMMM yyyy').format(month)),
+                  trailing: const Icon(Icons.calendar_month),
+                  onTap: () async {
+                    final picked = await showDatePicker(
+                      context: context,
+                      initialDate: month,
+                      firstDate: DateTime(2020),
+                      lastDate: DateTime(2100),
+                    );
+                    if (picked != null) {
+                      setDialogState(() {
+                        month = DateTime(picked.year, picked.month);
+                        dueDate = DateTime(month.year, month.month, 10);
+                      });
+                    }
+                  },
+                ),
+                DropdownButtonFormField<int?>(
+                  value: classId,
+                  decoration: const InputDecoration(labelText: 'Class'),
+                  items: [
+                    const DropdownMenuItem<int?>(
+                      value: null,
+                      child: Text('All classes'),
+                    ),
+                    ...studentProvider.classes.where((c) => c.id != null).map(
+                      (c) => DropdownMenuItem<int?>(
+                        value: c.id,
+                        child: Text(c.className),
+                      ),
+                    ),
+                  ],
+                  onChanged: (value) => setDialogState(() => classId = value),
+                ),
+                TextField(
+                  controller: amountController,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    labelText: 'Tuition Fee Amount',
+                    prefixText: '₹ ',
+                  ),
+                ),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Due Date'),
+                  subtitle: Text(DateFormat('dd MMM yyyy').format(dueDate)),
+                  trailing: const Icon(Icons.event),
+                  onTap: () async {
+                    final picked = await showDatePicker(
+                      context: context,
+                      initialDate: dueDate,
+                      firstDate: DateTime(2020),
+                      lastDate: DateTime(2100),
+                    );
+                    if (picked != null) setDialogState(() => dueDate = picked);
+                  },
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () async {
+                final amount = double.tryParse(amountController.text.trim());
+                if (amount == null || amount <= 0) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Enter a valid voucher amount')),
+                  );
+                  return;
+                }
+                final created = await context.read<SchoolFeeProvider>().generateMonthlyVouchers(
+                  month: DateFormat('yyyy-MM').format(month),
+                  dueDate: DateFormat('yyyy-MM-dd').format(dueDate),
+                  amount: amount,
+                  classId: classId,
+                );
+                if (dialogContext.mounted) Navigator.pop(dialogContext, created);
+              },
+              child: const Text('Generate'),
+            ),
+          ],
+        ),
+      ),
+    );
+    amountController.dispose();
+    if (result == null || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('$result new voucher(s) generated')),
+    );
+    _fetchFees();
+  }
+
+  Future<void> _printMonthlyVouchers() async {
+    final monthController = TextEditingController(
+      text: DateFormat('yyyy-MM').format(
+        DateTime(DateTime.now().year, DateTime.now().month + 1),
+      ),
+    );
+    final month = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Print Monthly Vouchers'),
+        content: TextField(
+          controller: monthController,
+          decoration: const InputDecoration(
+            labelText: 'Voucher Month',
+            hintText: 'YYYY-MM',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, monthController.text.trim()),
+            child: const Text('Continue'),
+          ),
+        ],
+      ),
+    );
+    monthController.dispose();
+    if (month == null || !RegExp(r'^\d{4}-\d{2}$').hasMatch(month) || !mounted) {
+      return;
+    }
+    final feeProvider = context.read<SchoolFeeProvider>();
+    final vouchers = await feeProvider.fetchVouchersByMonth(month);
+    if (!mounted) return;
+    if (vouchers.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No vouchers found for that month')),
+      );
+      return;
+    }
+    final students = context.read<StudentProvider>();
+    final records = vouchers.map((fee) {
+      final student = feeProvider.studentFor(fee.studentId);
+      return FeeVoucherPdfRecord(
+        studentName: student == null
+            ? feeProvider.studentName(fee.studentId)
+            : students.fullName(student),
+        admissionNo: feeProvider.admissionNumber(fee.studentId),
+        className: student == null ? '-' : students.classLabel(student),
+        mobileNo: student?.mobileNo ?? '-',
+        voucherMonth: fee.voucherMonth ?? month,
+        dueDate: fee.dueDate ?? '-',
+        amount: fee.amount.toStringAsFixed(2),
+        voucherNumber: 'V-${fee.id}',
+      );
+    }).toList();
+    final settings = context.read<SchoolSettingsProvider>();
+    final bytes = await FeeVoucherPdfService.build(
+      schoolName: settings.schoolName,
+      vouchers: records,
+      logoBytes: settings.schoolLogoBytes,
+    );
+    if (!mounted) return;
+    await PdfOutputService.previewThenDownload(bytes, 'Fee_Vouchers_$month.pdf');
+  }
+
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<SchoolFeeProvider>();
@@ -176,6 +366,16 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
                       label: 'Assign Fee',
                       icon: Icons.add,
                       onPressed: () => context.go('/fees/add'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: _generateBulkVouchers,
+                      icon: const Icon(Icons.playlist_add),
+                      label: const Text('Bulk Vouchers'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: _printMonthlyVouchers,
+                      icon: const Icon(Icons.print),
+                      label: const Text('Print Vouchers'),
                     ),
                     OutlinedButton.icon(
                       onPressed: _fetchFees,

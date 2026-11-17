@@ -601,7 +601,6 @@ class Student {
   final String id;
   final String name;
   final String email;
-  final String phone;
   final String rollNumber;
   final String className;
   final String section;
@@ -609,7 +608,6 @@ class Student {
   final int? sectionId;
   final String? parentName;
   final String? parentPhone;
-  final String? parentEmail;
   final String? bloodGroup;
   final String? gender;
   final DateTime? dateOfBirth;
@@ -617,7 +615,6 @@ class Student {
   final String? address;
   final String? guardianName;
   final String? guardianContact;
-  final String? guardianEmail;
   final String? emergencyContact;
   final double attendancePercentage;
   final double gpa;
@@ -627,7 +624,6 @@ class Student {
     required this.id,
     required this.name,
     required this.email,
-    required this.phone,
     required this.rollNumber,
     required this.className,
     required this.section,
@@ -635,7 +631,6 @@ class Student {
     this.sectionId,
     this.parentName,
     this.parentPhone,
-    this.parentEmail,
     this.bloodGroup,
     this.gender,
     this.dateOfBirth,
@@ -643,7 +638,6 @@ class Student {
     this.address,
     this.guardianName,
     this.guardianContact,
-    this.guardianEmail,
     this.emergencyContact,
     this.attendancePercentage = 0.0,
     this.gpa = 0.0,
@@ -655,7 +649,6 @@ class Student {
       id: json['id'] ?? '',
       name: json['name'] ?? '',
       email: json['email'] ?? '',
-      phone: json['phone'] ?? '',
       rollNumber: json['rollNumber'] ?? '',
       className: json['className'] ?? '',
       section: json['section'] ?? '',
@@ -663,7 +656,6 @@ class Student {
       sectionId: json['sectionId'],
       parentName: json['parentName'],
       parentPhone: json['parentPhone'],
-      parentEmail: json['parentEmail'],
       bloodGroup: json['bloodGroup'],
       gender: json['gender'],
       dateOfBirth: json['dateOfBirth'] != null
@@ -675,7 +667,6 @@ class Student {
       address: json['address'],
       guardianName: json['guardianName'],
       guardianContact: json['guardianContact'],
-      guardianEmail: json['guardianEmail'],
       emergencyContact: json['emergencyContact'],
       attendancePercentage: (json['attendancePercentage'] ?? 0.0).toDouble(),
       gpa: (json['gpa'] ?? 0.0).toDouble(),
@@ -688,7 +679,6 @@ class Student {
       'id': id,
       'name': name,
       'email': email,
-      'phone': phone,
       'rollNumber': rollNumber,
       'className': className,
       'section': section,
@@ -696,7 +686,6 @@ class Student {
       'sectionId': sectionId,
       'parentName': parentName,
       'parentPhone': parentPhone,
-      'parentEmail': parentEmail,
       'bloodGroup': bloodGroup,
       'gender': gender,
       'dateOfBirth': dateOfBirth?.toIso8601String(),
@@ -704,7 +693,6 @@ class Student {
       'address': address,
       'guardianName': guardianName,
       'guardianContact': guardianContact,
-      'guardianEmail': guardianEmail,
       'emergencyContact': emergencyContact,
       'attendancePercentage': attendancePercentage,
       'gpa': gpa,

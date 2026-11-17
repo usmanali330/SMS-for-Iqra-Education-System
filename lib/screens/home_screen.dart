@@ -21,9 +21,7 @@ class _HomeScreenState extends State<HomeScreen> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   final LayerLink _profileMenuLink = LayerLink();
 
-  List<({String title, IconData icon, String route})> _getFilteredNavItems(
-    String? role,
-  ) {
+  List<({String title, IconData icon, String route})> _getFilteredNavItems() {
     final List<({String title, IconData icon, String route})> allItems = [
       (title: 'Dashboard', icon: Icons.home_rounded, route: '/'),
       (
@@ -70,107 +68,6 @@ class _HomeScreenState extends State<HomeScreen> {
       (title: 'Settings', icon: Icons.settings_rounded, route: '/settings'),
     ];
 
-    // Teacher Portal - Limited access
-    if (role == 'Teacher') {
-      return allItems.where((item) {
-        return [
-          'Dashboard',
-          'Attendance',
-          'Timetable',
-          'Notifications',
-          'Reminders',
-          'Examination',
-        ].contains(item.title);
-      }).toList();
-    }
-
-    // Student Portal - View only access
-    if (role == 'Student') {
-      return [
-        (
-          title: 'Dashboard',
-          icon: Icons.home_rounded,
-          route: '/student-dashboard',
-        ),
-        (
-          title: 'Timetable',
-          icon: Icons.calendar_today_rounded,
-          route: '/student-timetable',
-        ),
-        (title: 'Grades', icon: Icons.grade_rounded, route: '/student-grades'),
-        (
-          title: 'Attendance',
-          icon: Icons.how_to_reg_rounded,
-          route: '/student-attendance',
-        ),
-        (
-          title: 'Notifications',
-          icon: Icons.notifications_active_rounded,
-          route: '/notification',
-        ),
-        (title: 'Reminders', icon: Icons.schedule_rounded, route: '/reminder'),
-        (
-          title: 'Notices',
-          icon: Icons.notifications_rounded,
-          route: '/student-notices',
-        ),
-        (
-          title: 'Profile',
-          icon: Icons.person_rounded,
-          route: '/student-profile',
-        ),
-      ];
-    }
-
-    // Parent Portal - Child monitoring access
-    if (role == 'Parent') {
-      return [
-        (
-          title: 'Dashboard',
-          icon: Icons.home_rounded,
-          route: '/parent-dashboard',
-        ),
-        (
-          title: 'Attendance',
-          icon: Icons.how_to_reg_rounded,
-          route: '/parent-attendance',
-        ),
-        (title: 'Grades', icon: Icons.grade_rounded, route: '/parent-grades'),
-        (
-          title: 'Fees',
-          icon: Icons.account_balance_wallet_rounded,
-          route: '/parent-fees',
-        ),
-        (
-          title: 'Report Cards',
-          icon: Icons.assignment_rounded,
-          route: '/parent-reports',
-        ),
-        (
-          title: 'Notifications',
-          icon: Icons.notifications_active_rounded,
-          route: '/notification',
-        ),
-        (title: 'Reminders', icon: Icons.schedule_rounded, route: '/reminder'),
-        (
-          title: 'Notices',
-          icon: Icons.notifications_rounded,
-          route: '/parent-notices',
-        ),
-        (
-          title: 'Timetable',
-          icon: Icons.calendar_today_rounded,
-          route: '/parent-timetable',
-        ),
-        (
-          title: 'Profile',
-          icon: Icons.person_rounded,
-          route: '/parent-profile',
-        ),
-      ];
-    }
-
-    // Admin Portal - Full access (default)
     return allItems;
   }
 
@@ -199,7 +96,7 @@ class _HomeScreenState extends State<HomeScreen> {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
-    final navItems = _getFilteredNavItems(user.role);
+    final navItems = _getFilteredNavItems();
     final selectedIndex = _getSelectedIndex(context, navItems);
 
     return Scaffold(

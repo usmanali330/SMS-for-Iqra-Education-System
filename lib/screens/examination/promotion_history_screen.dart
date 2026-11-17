@@ -49,8 +49,8 @@ class _PromotionHistoryScreenState extends State<PromotionHistoryScreen> {
                 ),
                 CustomDropdown<String>(
                   label: 'Current Class',
-                  value: '10th',
-                  items: const ['10th', '9th'],
+                  value: null,
+                  items: const [],
                   itemLabelBuilder: (v) => v,
                   onChanged: (v) {},
                 ),
@@ -91,18 +91,7 @@ class _PromotionHistoryScreenState extends State<PromotionHistoryScreen> {
               DataColumn(label: Text('Promotion Date')),
               DataColumn(label: Text('Status')),
             ],
-            rows: List.generate(2, (index) {
-              return DataRow(
-                cells: [
-                  DataCell(Text(index == 0 ? '1001' : '1002')),
-                  DataCell(Text(index == 0 ? 'John Doe' : 'Jane Smith')),
-                  DataCell(Text('9th')),
-                  DataCell(Text('10th')),
-                  DataCell(Text('2024-03-15')),
-                  DataCell(Text('Promoted')),
-                ],
-              );
-            }),
+            rows: const [],
           ),
         ),
       ),

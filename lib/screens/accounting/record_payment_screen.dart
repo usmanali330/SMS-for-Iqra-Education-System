@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/accounting_provider.dart';
 import '../../providers/fee_provider.dart';
 import '../../providers/student_provider.dart';
+import '../../providers/providers.dart' hide NoticeProvider, TimetableProvider;
+import '../../utils/pdf_helper.dart';
+import '../../services/pdf_output_service.dart';
 import '../../themes/app_theme.dart';
 import '../../utils/utils.dart';
 import '../../widgets/widgets.dart';
@@ -99,6 +103,7 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
     final feeProvider = context.read<SchoolFeeProvider>();
     final studentProvider = context.read<StudentProvider>();
     final amount = double.parse(_amountController.text);
+    final previousFinance = accounting.selectedStudentFinance;
     final result = await accounting.recordPaymentByIdentifier(
       identifier: _studentIdController.text.trim(),
       amount: amount,
@@ -123,6 +128,43 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
           content: Text(result.message ?? 'Payment recorded successfully'),
         ),
       );
+      final student = accounting.lookedUpStudent;
+      if (student != null) {
+        final settings = context.read<SchoolSettingsProvider>();
+        final remaining = accounting.selectedStudentFinance?.totalDue ??
+            (previousFinance?.totalDue ?? amount) - amount;
+        final now = DateTime.now();
+        final receipt = await PdfHelper.generateFeeReceipt(
+          receiptNumber: 'RCPT-${now.millisecondsSinceEpoch}',
+          studentName: studentProvider.fullName(student),
+          className: studentProvider.classLabel(student),
+          fatherName: student.fatherName ?? '-',
+          studentId: student.studentId,
+          admissionNo: student.admissionNo,
+          rollNo: student.rollNo,
+          month: DateFormat('MMMM yyyy').format(now),
+          feeType: 'Fee Collection',
+          monthFee: previousFinance?.totalDue ?? amount,
+          previousDues: 0,
+          totalDues: previousFinance?.totalDue ?? amount,
+          received: amount,
+          remainingDues: remaining < 0 ? 0 : remaining,
+          dueDate: null,
+          paymentDate: DateFormat('yyyy-MM-dd').format(now),
+          paymentStatus: remaining > 0 ? 'Partial' : 'Paid',
+          paymentMethod: _selectedPaymentMethod,
+          date: DateFormat('dd MMM yyyy').format(now),
+          receivedBy: 'Admin',
+          schoolName: settings.schoolName,
+          schoolAddress: settings.schoolAddress,
+          schoolPhone: settings.schoolPhone,
+          logoBytes: settings.schoolLogoBytes,
+        );
+        await PdfOutputService.previewThenDownload(
+          receipt,
+          'Fee_Receipt_${student.admissionNo ?? student.id}.pdf',
+        );
+      }
       _amountController.clear();
       _referenceController.clear();
       _remarksController.clear();
