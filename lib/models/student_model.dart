@@ -221,7 +221,7 @@ class StudentModel {
       dateOfBirthWords: map['date_of_birth_words'],
       bloodGroup: map['blood_group'],
       email: map['student_email'] ?? map['email'],
-      mobileNo: map['mobile_no'] ?? map['student_phone'],
+      mobileNo: map['mobile_no'],
       formB: map['student_form_b'],
       studentCast: map['student_cast'],
       religion: map['religion'],
