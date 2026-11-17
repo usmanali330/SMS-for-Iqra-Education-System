@@ -71,6 +71,15 @@
 - Provider and screen error state/snackbars in the reviewed admin workflows now show short retry guidance instead of interpolating exception text. Diagnostic `debugPrint` messages remain available to developers and are not shown in the UI.
 - The legacy class-management screen, placeholder screen file, and legacy timetable screen remain in place because deletion was prohibited or their active use was uncertain.
 
+## Verification status
+
+- `git diff --check` completed successfully at the phase boundaries.
+- `flutter analyze`, `flutter test`, and `flutter build windows --release` each ran for three minutes without emitting output. Each was interrupted with Ctrl+C and exited with code 1. No command completed, so no clean analysis, passing test suite, or successful build is claimed.
+- The added `test/integration_migration_test.dart` exercises version 13→14→15 migration behavior, promotion column preservation, clean unique indexes, and duplicate-index skipping in an in-memory SQLite database. It could not be executed in this environment.
+- Repository/service transaction tests for vouchers, fee collection, marks/positions, roll assignment, delete blocking, and teacher clash detection were not added. The current repositories construct a singleton `DatabaseHelper` internally and do not expose a test database injection point; changing that dependency structure would exceed a narrow test-only change. These flows remain unverified by automated tests.
+- Full route-by-route UI loading and A→J client flows were not run because the Flutter commands did not complete. Use `docs/TEST_CHECKLIST.md` on the client's PC.
+- Existing unused/legacy files not deleted: `lib/screens/examination/class_management_screen.dart`, `lib/screens/placeholder_screen.dart`, `lib/screens/timetable_screen.dart`, and `lib/screens/admin/student_list_screen.dart`. The first class-management screen and student list have no active router/menu reference; the legacy timetable screen is not the Summer/Winter editor. They remain to honor the no-delete rule and avoid removing uncertain code.
+
 ## Delete and edit rules
 
 - Block deletion of classes, subjects, exams, timetables, and teachers while dependent records exist; give a message naming the dependent records.
