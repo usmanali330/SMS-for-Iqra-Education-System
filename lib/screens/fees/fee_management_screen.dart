@@ -321,7 +321,7 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
     return Scaffold(
       appBar: const CustomAppBar(title: 'Fee Management'),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppSpacing.lg),
+        padding: const EdgeInsets.all(AppSpacing.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -330,18 +330,18 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
               subtitle: 'Fee records management',
               showBackButton: false,
             ),
-            const SizedBox(height: AppSpacing.lg),
+            const SizedBox(height: AppSpacing.md),
             Card(
               child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.lg),
+                padding: const EdgeInsets.all(AppSpacing.md),
                 child: Wrap(
-                  spacing: AppSpacing.md,
-                  runSpacing: AppSpacing.md,
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.sm,
                   children: [
                     SizedBox(
                       width: ResponsiveSize.isMobile(context)
                           ? double.infinity
-                          : 280,
+                          : 240,
                       child: CustomTextField(
                         controller: _searchController,
                         hint: 'Search student or fee type...',
@@ -351,7 +351,7 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
                     SizedBox(
                       width: ResponsiveSize.isMobile(context)
                           ? double.infinity
-                          : 160,
+                          : 140,
                       child: CustomDropdown<String?>(
                         label: 'Status',
                         value: _statusFilter,
@@ -367,21 +367,32 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
                       label: 'Assign Fee',
                       icon: Icons.add,
                       onPressed: () => context.go('/fees/add'),
+                      width: 150,
+                      height: AppTokens.primaryButtonHeight,
                     ),
-                    OutlinedButton.icon(
-                      onPressed: _generateBulkVouchers,
-                      icon: const Icon(Icons.playlist_add),
-                      label: const Text('Bulk Vouchers'),
+                    SizedBox(
+                      height: AppTokens.primaryButtonHeight,
+                      child: OutlinedButton.icon(
+                        onPressed: _generateBulkVouchers,
+                        icon: const Icon(Icons.playlist_add),
+                        label: const Text('Bulk Vouchers'),
+                      ),
                     ),
-                    OutlinedButton.icon(
-                      onPressed: _printMonthlyVouchers,
-                      icon: const Icon(Icons.print),
-                      label: const Text('Print Vouchers'),
+                    SizedBox(
+                      height: AppTokens.primaryButtonHeight,
+                      child: OutlinedButton.icon(
+                        onPressed: _printMonthlyVouchers,
+                        icon: const Icon(Icons.print),
+                        label: const Text('Print Vouchers'),
+                      ),
                     ),
-                    OutlinedButton.icon(
-                      onPressed: _fetchFees,
-                      icon: const Icon(Icons.refresh),
-                      label: const Text('Refresh'),
+                    SizedBox(
+                      height: AppTokens.primaryButtonHeight,
+                      child: OutlinedButton.icon(
+                        onPressed: _fetchFees,
+                        icon: const Icon(Icons.refresh),
+                        label: const Text('Refresh'),
+                      ),
                     ),
                   ],
                 ),
