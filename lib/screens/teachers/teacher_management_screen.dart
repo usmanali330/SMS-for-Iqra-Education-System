@@ -97,7 +97,7 @@ class _TeacherManagementScreenState extends State<TeacherManagementScreen> {
             widget.fromAdministrator ? () => context.go('/administrator') : null,
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppSpacing.lg),
+        padding: const EdgeInsets.all(AppSpacing.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -107,14 +107,14 @@ class _TeacherManagementScreenState extends State<TeacherManagementScreen> {
                   '${provider.loadedTeachers} of ${provider.totalTeachers} faculty · ${provider.activeTeachers} active',
               showBackButton: false,
             ),
-          const SizedBox(height: AppSpacing.lg),
+          const SizedBox(height: AppSpacing.md),
           Card(
             child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.lg),
+              padding: const EdgeInsets.all(AppSpacing.md),
               child: _buildToolbar(),
             ),
           ),
-          const SizedBox(height: AppSpacing.lg),
+          const SizedBox(height: AppSpacing.md),
           if (provider.isLoading)
             const Center(child: Padding(padding: EdgeInsets.all(AppTokens.space32), child: CircularProgressIndicator()))
           else if (provider.errorMessage != null)
@@ -137,7 +137,7 @@ class _TeacherManagementScreenState extends State<TeacherManagementScreen> {
   }
 
   Widget _buildToolbar() {
-    const controlHeight = 52.0;
+    const controlHeight = AppTokens.primaryButtonHeight;
     const mobileBreakpoint = 640.0;
     const desktopBreakpoint = 1024.0;
 
@@ -169,7 +169,7 @@ class _TeacherManagementScreenState extends State<TeacherManagementScreen> {
       label: 'Add Teacher',
       icon: Icons.person_add,
       onPressed: openTeacherForm,
-      width: 148,
+      width: 160,
       height: controlHeight,
     );
     Widget refreshButton({double? width}) => SizedBox(
@@ -189,7 +189,7 @@ class _TeacherManagementScreenState extends State<TeacherManagementScreen> {
         ),
       ),
     );
-    final refresh = refreshButton(width: 126);
+    final refresh = refreshButton(width: 120);
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -223,10 +223,10 @@ class _TeacherManagementScreenState extends State<TeacherManagementScreen> {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  SizedBox(width: 190, child: status),
-                  const SizedBox(width: AppSpacing.md),
+                  Expanded(flex: 2, child: status),
+                  const SizedBox(width: AppSpacing.sm),
                   add,
-                  const SizedBox(width: AppSpacing.md),
+                  const SizedBox(width: AppSpacing.sm),
                   refresh,
                 ],
               ),
@@ -237,12 +237,12 @@ class _TeacherManagementScreenState extends State<TeacherManagementScreen> {
         return Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            Expanded(flex: 5, child: search),
-            const SizedBox(width: AppSpacing.md),
-            SizedBox(width: 190, child: status),
-            const SizedBox(width: AppSpacing.md),
+            Expanded(flex: 4, child: search),
+            const SizedBox(width: AppSpacing.sm),
+            SizedBox(width: 160, child: status),
+            const SizedBox(width: AppSpacing.sm),
             add,
-            const SizedBox(width: AppSpacing.md),
+            const SizedBox(width: AppSpacing.sm),
             refresh,
           ],
         );
