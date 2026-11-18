@@ -6,6 +6,7 @@ import '../widgets/pagination_footer.dart';
 import '../widgets/widgets.dart';
 import '../providers/providers.dart';
 import '../themes/app_theme.dart';
+import '../themes/app_tokens.dart';
 
 class NotificationScreen extends StatefulWidget {
   const NotificationScreen({super.key});
@@ -420,12 +421,12 @@ class _NotificationScreenState extends State<NotificationScreen> {
                             Stack(
                               children: [
                                 Container(
-                                  padding: const EdgeInsets.all(10),
+                                  padding: const EdgeInsets.all(AppTokens.space8),
                                   decoration: BoxDecoration(
                                     color: theme.colorScheme.primary.withValues(
                                       alpha: 0.1,
                                     ),
-                                    borderRadius: BorderRadius.circular(10),
+                                    borderRadius: BorderRadius.circular(AppTokens.radius10),
                                   ),
                                   child: Icon(
                                     Icons.notifications_active_outlined,
@@ -435,8 +436,8 @@ class _NotificationScreenState extends State<NotificationScreen> {
                                 ),
                                 if (isUnread)
                                   Positioned(
-                                    right: 6,
-                                    top: 6,
+                                    right: AppTokens.space4,
+                                    top: AppTokens.space4,
                                     child: Container(
                                       width: 8,
                                       height: 8,
@@ -487,8 +488,8 @@ class _NotificationScreenState extends State<NotificationScreen> {
                                       const SizedBox(width: AppSpacing.sm),
                                       Container(
                                         padding: const EdgeInsets.symmetric(
-                                          horizontal: 8,
-                                          vertical: 4,
+                                          horizontal: AppTokens.space8,
+                                          vertical: AppTokens.space4,
                                         ),
                                         decoration: BoxDecoration(
                                           color: theme
@@ -511,7 +512,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
                                       ),
                                     ],
                                   ),
-                                  const SizedBox(height: 8),
+                                  const SizedBox(height: AppTokens.space8),
                                   Text(
                                     notification.description,
                                     style: theme.textTheme.bodyMedium?.copyWith(
@@ -519,7 +520,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
                                       height: 1.5,
                                     ),
                                   ),
-                                  const SizedBox(height: 12),
+                                  const SizedBox(height: AppTokens.space12),
                                   Row(
                                     children: [
                                       Icon(
@@ -530,7 +531,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
                                             .onSurfaceVariant
                                             .withValues(alpha: 0.7),
                                       ),
-                                      const SizedBox(width: 4),
+                                      const SizedBox(width: AppTokens.space4),
                                       Text(
                                         DateFormat(
                                           'MMM dd, yyyy HH:mm',
@@ -549,7 +550,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
                                         size: 12,
                                         color: theme.colorScheme.primary,
                                       ),
-                                      const SizedBox(width: 4),
+                                      const SizedBox(width: AppTokens.space4),
                                       Text(
                                         notification.category,
                                         style: theme.textTheme.labelSmall
@@ -564,17 +565,17 @@ class _NotificationScreenState extends State<NotificationScreen> {
                                         const SizedBox(width: AppSpacing.md),
                                         Container(
                                           padding: const EdgeInsets.symmetric(
-                                            horizontal: 6,
-                                            vertical: 2,
+                                            horizontal: AppTokens.space4,
+                                            vertical: AppTokens.space4,
                                           ),
                                           decoration: BoxDecoration(
                                             color:
                                                 notification.priority ==
                                                     'Urgent'
-                                                ? Colors.red.withValues(
+                                                ? AppTokens.error.withValues(
                                                     alpha: 0.1,
                                                   )
-                                                : Colors.orange.withValues(
+                                                : AppTokens.orange.withValues(
                                                     alpha: 0.1,
                                                   ),
                                             borderRadius: BorderRadius.circular(
@@ -588,8 +589,8 @@ class _NotificationScreenState extends State<NotificationScreen> {
                                                   color:
                                                       notification.priority ==
                                                           'Urgent'
-                                                      ? Colors.red
-                                                      : Colors.orange,
+                                                      ? AppTokens.error
+                                                      : AppTokens.orange,
                                                   fontWeight: FontWeight.bold,
                                                 ),
                                           ),

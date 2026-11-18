@@ -5,6 +5,7 @@ import '../../themes/app_theme.dart';
 import '../../utils/utils.dart';
 import '../../widgets/widgets.dart';
 import '../../providers/providers.dart';
+import '../themes/app_tokens.dart';
 
 class LibraryBooksScreen extends StatefulWidget {
   final bool fromAdministrator;
@@ -381,7 +382,7 @@ class _LibraryBooksScreenState extends State<LibraryBooksScreen>
                   child: Container(
                     decoration: BoxDecoration(
                       color: Theme.of(context).cardColor,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(AppTokens.radius12),
                       border: Border.all(
                         color: Theme.of(context).dividerColor,
                       ),
@@ -567,7 +568,7 @@ class _LibraryBooksScreenState extends State<LibraryBooksScreen>
                           ),
                         ),
                         if (fine > 0) ...[
-                          const SizedBox(width: 8),
+                          const SizedBox(width: AppTokens.space8),
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                             decoration: BoxDecoration(
@@ -578,7 +579,7 @@ class _LibraryBooksScreenState extends State<LibraryBooksScreen>
                               'Fine: \$${fine.toStringAsFixed(2)}',
                               style: const TextStyle(
                                 color: AppTheme.errorRed,
-                                fontSize: 12,
+                                fontSize: AppTokens.font12,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
@@ -646,7 +647,7 @@ class _LibraryBooksScreenState extends State<LibraryBooksScreen>
                 ),
                 trailing: issue.fine > 0
                     ? Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        padding: const EdgeInsets.symmetric(horizontal: AppTokens.space8, vertical: AppTokens.space4),
                         decoration: BoxDecoration(
                           color: AppTheme.errorRed.withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(4),
@@ -661,7 +662,7 @@ class _LibraryBooksScreenState extends State<LibraryBooksScreen>
                       )
                     : const Text(
                         'No Fine',
-                        style: TextStyle(color: Colors.green, fontWeight: FontWeight.bold),
+                        style: TextStyle(color: AppTokens.success, fontWeight: FontWeight.bold),
                       ),
               ),
             );
@@ -695,7 +696,7 @@ class _LibraryBooksScreenState extends State<LibraryBooksScreen>
             ],
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppTokens.space8),
         GestureDetector(
           onTap: () async {
             final picked = await showDatePicker(

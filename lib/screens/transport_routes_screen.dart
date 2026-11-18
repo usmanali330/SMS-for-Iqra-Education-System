@@ -5,6 +5,7 @@ import '../../utils/utils.dart';
 import '../../widgets/widgets.dart';
 import '../../providers/providers.dart';
 import '../../providers/student_provider.dart';
+import '../themes/app_tokens.dart';
 
 class TransportRoutesScreen extends StatefulWidget {
   final bool fromAdministrator;
@@ -367,7 +368,7 @@ class _TransportRoutesScreenState extends State<TransportRoutesScreen>
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
                         colors: vehicle.status == 'active'
-                            ? [AppTheme.primaryBlue, Colors.green]
+                            ? [AppTheme.primaryBlue, AppTokens.success]
                             : [AppTheme.secondaryGray, AppTheme.errorRed],
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
@@ -376,7 +377,7 @@ class _TransportRoutesScreenState extends State<TransportRoutesScreen>
                     ),
                     child: Icon(
                       Icons.directions_bus_rounded,
-                      color: Colors.white,
+                      color: AppTokens.white,
                       size: 28,
                     ),
                   ),
@@ -407,13 +408,13 @@ class _TransportRoutesScreenState extends State<TransportRoutesScreen>
                           Icon(
                             vehicle.status == 'active' ? Icons.check_circle : Icons.cancel,
                             size: 16,
-                            color: vehicle.status == 'active' ? Colors.green : Colors.red,
+                            color: vehicle.status == 'active' ? AppTokens.success : AppTokens.error,
                           ),
                           const SizedBox(width: AppSpacing.xs),
                           Text(
                             vehicle.status.toUpperCase(),
                             style: TextStyle(
-                              color: vehicle.status == 'active' ? Colors.green : Colors.red,
+                              color: vehicle.status == 'active' ? AppTokens.success : AppTokens.error,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -482,18 +483,18 @@ class _TransportRoutesScreenState extends State<TransportRoutesScreen>
               ),
               child: ExpansionTile(
                 leading: Container(
-                  padding: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.all(AppTokens.space12),
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
-                      colors: [AppTheme.primaryBlue, Colors.deepPurple],
+                      colors: [AppTheme.primaryBlue, AppTokens.royalBlue],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(AppTokens.radius12),
                   ),
                   child: const Icon(
                     Icons.directions_bus_rounded,
-                    color: Colors.white,
+                    color: AppTokens.white,
                     size: 28,
                   ),
                 ),
@@ -506,23 +507,23 @@ class _TransportRoutesScreenState extends State<TransportRoutesScreen>
                 subtitle: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const SizedBox(height: 4),
+                    const SizedBox(height: AppTokens.space4),
                     Text('${vehicle.vehicleNumber} • ${vehicle.route}'),
                     Text('Driver: ${vehicle.driverName}'),
                   ],
                 ),
                 trailing: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  padding: const EdgeInsets.symmetric(horizontal: AppTokens.space12, vertical: AppTokens.space4),
                   decoration: BoxDecoration(
                     color: AppTheme.primaryBlue.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(20),
+                    borderRadius: BorderRadius.circular(AppTokens.radius16),
                   ),
                   child: Text(
                     '${students.length} Students',
                     style: const TextStyle(
                       color: AppTheme.primaryBlue,
                       fontWeight: FontWeight.bold,
-                      fontSize: 12,
+                      fontSize: AppTokens.font12,
                     ),
                   ),
                 ),
@@ -540,7 +541,7 @@ class _TransportRoutesScreenState extends State<TransportRoutesScreen>
                           label: const Text('Assign Student'),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppTheme.primaryBlue,
-                            foregroundColor: Colors.white,
+                            foregroundColor: AppTokens.white,
                             padding: const EdgeInsets.symmetric(
                               horizontal: AppSpacing.md,
                               vertical: AppSpacing.sm,
@@ -566,7 +567,7 @@ class _TransportRoutesScreenState extends State<TransportRoutesScreen>
                             'No students assigned',
                             style: TextStyle(
                               color: AppTheme.textSecondary,
-                              fontSize: 14,
+                              fontSize: AppTokens.font14,
                             ),
                           ),
                           const SizedBox(height: AppSpacing.sm),
@@ -574,7 +575,7 @@ class _TransportRoutesScreenState extends State<TransportRoutesScreen>
                             'Click "Assign Student" to add students',
                             style: TextStyle(
                               color: AppTheme.textMuted,
-                              fontSize: 12,
+                              fontSize: AppTokens.font12,
                             ),
                           ),
                         ],
@@ -596,20 +597,20 @@ class _TransportRoutesScreenState extends State<TransportRoutesScreen>
                           'Since: ${assignment.startDate.toString().split(' ')[0]}',
                         ),
                         trailing: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          padding: const EdgeInsets.symmetric(horizontal: AppTokens.space8, vertical: AppTokens.space4),
                           decoration: BoxDecoration(
                             color: assignment.status == 'active'
-                                ? Colors.green.withValues(alpha: 0.1)
-                                : Colors.orange.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(12),
+                                ? AppTokens.success.withValues(alpha: 0.1)
+                                : AppTokens.orange.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(AppTokens.radius12),
                           ),
                           child: Text(
                             assignment.status.toUpperCase(),
                             style: TextStyle(
                               color: assignment.status == 'active'
-                                  ? Colors.green
-                                  : Colors.orange,
-                              fontSize: 10,
+                                  ? AppTokens.success
+                                  : AppTokens.orange,
+                              fontSize: AppTokens.font12,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
@@ -772,7 +773,7 @@ class _TransportRoutesScreenState extends State<TransportRoutesScreen>
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppTokens.space16),
                 if (availableStudents.isEmpty)
                   const Text(
                     'No students available to assign.\nAll students are already assigned or no students exist.',
@@ -836,7 +837,7 @@ class _TransportRoutesScreenState extends State<TransportRoutesScreen>
                           ScaffoldMessenger.of(this.context).showSnackBar(
                             const SnackBar(
                               content: Text('Student assigned successfully!'),
-                              backgroundColor: Colors.green,
+                              backgroundColor: AppTokens.success,
                             ),
                           );
                         }
@@ -845,7 +846,7 @@ class _TransportRoutesScreenState extends State<TransportRoutesScreen>
                           ScaffoldMessenger.of(this.context).showSnackBar(
                             SnackBar(
                               content: const Text('Could not assign student. Please try again.'),
-                              backgroundColor: Colors.red,
+                              backgroundColor: AppTokens.error,
                             ),
                           );
                         }
@@ -853,7 +854,7 @@ class _TransportRoutesScreenState extends State<TransportRoutesScreen>
                     },
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppTheme.primaryBlue,
-                foregroundColor: Colors.white,
+                foregroundColor: AppTokens.white,
               ),
               child: const Text('Assign'),
             ),

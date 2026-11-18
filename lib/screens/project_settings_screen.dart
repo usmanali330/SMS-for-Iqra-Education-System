@@ -9,6 +9,7 @@ import '../../utils/utils.dart';
 import '../../widgets/widgets.dart';
 import '../../providers/providers.dart';
 import '../../database/database_helper.dart';
+import '../themes/app_tokens.dart';
 
 class ProjectSettingsScreen extends StatefulWidget {
   const ProjectSettingsScreen({super.key});
@@ -117,7 +118,7 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Logo selected successfully!'),
-            backgroundColor: Colors.green,
+            backgroundColor: AppTokens.success,
           ),
         );
       }
@@ -126,7 +127,7 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: const Text('Could not select the image. Please try again.'),
-          backgroundColor: Colors.red,
+          backgroundColor: AppTokens.error,
         ),
       );
       debugPrint('File picker error: $e');
@@ -155,7 +156,7 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Stamp selected successfully!'),
-            backgroundColor: Colors.green,
+            backgroundColor: AppTokens.success,
           ),
         );
       }
@@ -164,7 +165,7 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: const Text('Could not select the image. Please try again.'),
-          backgroundColor: Colors.red,
+          backgroundColor: AppTokens.error,
         ),
       );
       debugPrint('File picker error: $e');
@@ -367,22 +368,22 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
             Container(
               padding: const EdgeInsets.all(AppSpacing.md),
               decoration: BoxDecoration(
-                color: Colors.orange.withValues(alpha: 0.1),
+                color: AppTokens.orange.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(AppRadius.md),
-                border: Border.all(color: Colors.orange.withValues(alpha: 0.3)),
+                border: Border.all(color: AppTokens.orange.withValues(alpha: 0.3)),
               ),
               child: Row(
                 children: [
                   const Icon(
                     Icons.info_outline,
-                    color: Colors.orange,
+                    color: AppTokens.orange,
                     size: 20,
                   ),
                   const SizedBox(width: AppSpacing.sm),
                   const Expanded(
                     child: Text(
                       'File picker is not supported on Windows desktop. Use mobile or web version to upload logo/stamp.',
-                      style: TextStyle(color: Colors.orange, fontSize: 12),
+                      style: TextStyle(color: AppTokens.orange, fontSize: AppTokens.font12),
                     ),
                   ),
                 ],
@@ -556,37 +557,37 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
                       _buildToolButton(
                         label: 'Open DB Folder',
                         icon: Icons.folder_open_rounded,
-                        color: Colors.blueGrey,
+                        color: AppTokens.mutedText,
                         onTap: () => _handleDbAction('open_folder'),
                       ),
                       _buildToolButton(
                         label: 'Backup Database',
                         icon: Icons.backup_rounded,
-                        color: Colors.green,
+                        color: AppTokens.success,
                         onTap: () => _handleDbAction('backup'),
                       ),
                       _buildToolButton(
                         label: 'Export Database',
                         icon: Icons.ios_share_rounded,
-                        color: Colors.teal,
+                        color: AppTokens.corporateBlue,
                         onTap: () => _handleDbAction('export'),
                       ),
                       _buildToolButton(
                         label: 'Restore Database',
                         icon: Icons.settings_backup_restore_rounded,
-                        color: Colors.purple,
+                        color: AppTokens.royalBlue,
                         onTap: () => _handleDbAction('restore'),
                       ),
                       _buildToolButton(
                         label: 'Clear Database',
                         icon: Icons.delete_sweep_rounded,
-                        color: Colors.orange,
+                        color: AppTokens.orange,
                         onTap: () => _handleDbAction('clear'),
                       ),
                       _buildToolButton(
                         label: 'Reset Database',
                         icon: Icons.restart_alt_rounded,
-                        color: Colors.red,
+                        color: AppTokens.error,
                         onTap: () => _handleDbAction('reset'),
                       ),
                     ],
@@ -613,7 +614,7 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
             style: TextStyle(
               color: Theme.of(context).colorScheme.onSurfaceVariant,
               fontFamily: 'monospace',
-              fontSize: 12,
+              fontSize: AppTokens.font12,
             ),
           ),
         ),
@@ -674,7 +675,7 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text('School Logo', style: theme.textTheme.labelLarge),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppTokens.space8),
         InkWell(
           onTap: _pickLogo,
           borderRadius: BorderRadius.circular(AppRadius.md),
@@ -696,7 +697,7 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
                   height: 48,
                   decoration: BoxDecoration(
                     color: theme.colorScheme.primary.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(AppTokens.radius10),
                   ),
                   clipBehavior: Clip.antiAlias,
                   child: _selectedLogoBytes != null
@@ -763,7 +764,7 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text('School Stamp', style: theme.textTheme.labelLarge),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppTokens.space8),
         InkWell(
           onTap: _pickStamp,
           borderRadius: BorderRadius.circular(AppRadius.md),
@@ -785,7 +786,7 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
                   height: 48,
                   decoration: BoxDecoration(
                     color: theme.colorScheme.primary.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(AppTokens.radius10),
                   ),
                   clipBehavior: Clip.antiAlias,
                   child: _selectedStampBytes != null

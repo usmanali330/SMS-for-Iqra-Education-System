@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../../utils/utils.dart';
 import '../../widgets/widgets.dart';
 import '../../providers/providers.dart';
+import '../themes/app_tokens.dart';
 
 class ReminderScreen extends StatefulWidget {
   const ReminderScreen({super.key});
@@ -274,20 +275,20 @@ class _ReminderScreenState extends State<ReminderScreen> {
                               ),
                               Container(
                                 padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 4,
+                                  horizontal: AppTokens.space12,
+                                  vertical: AppTokens.space4,
                                 ),
                                 decoration: BoxDecoration(
                                   color: theme.colorScheme.primary.withValues(
                                     alpha: 0.1,
                                   ),
-                                  borderRadius: BorderRadius.circular(20),
+                                  borderRadius: BorderRadius.circular(AppTokens.radius16),
                                 ),
                                 child: Text(
                                   reminder.assignedUser,
                                   style: TextStyle(
                                     color: theme.colorScheme.primary,
-                                    fontSize: 12,
+                                    fontSize: AppTokens.font12,
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
@@ -332,14 +333,14 @@ class _ReminderScreenState extends State<ReminderScreen> {
                               ),
                             ],
                           ),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: AppTokens.space8),
                           Text(
                             reminder.description,
                             style: theme.textTheme.bodyMedium?.copyWith(
                               color: theme.colorScheme.onSurfaceVariant,
                             ),
                           ),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: AppTokens.space12),
                           Row(
                             children: [
                               Icon(
@@ -347,12 +348,12 @@ class _ReminderScreenState extends State<ReminderScreen> {
                                 size: 16,
                                 color: theme.colorScheme.primary,
                               ),
-                              const SizedBox(width: 8),
+                              const SizedBox(width: AppTokens.space8),
                               Text(
                                 'Remind at: ${reminder.reminderDate} ${reminder.reminderTime}',
                                 style: TextStyle(
                                   color: theme.colorScheme.primary,
-                                  fontSize: 12,
+                                  fontSize: AppTokens.font12,
                                 ),
                               ),
                             ],
@@ -388,12 +389,12 @@ class _ReminderScreenState extends State<ReminderScreen> {
             ],
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppTokens.space8),
         GestureDetector(
           onTap: _selectDateTime,
           child: Container(
             height: 48,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: const EdgeInsets.symmetric(horizontal: AppTokens.space16),
             decoration: BoxDecoration(
               color:
                   theme.inputDecorationTheme.fillColor ??
@@ -408,7 +409,7 @@ class _ReminderScreenState extends State<ReminderScreen> {
                   size: 18,
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: AppTokens.space12),
                 Text(
                   _selectedDateTime == null
                       ? 'dd/mm/yyyy --:-- --'
