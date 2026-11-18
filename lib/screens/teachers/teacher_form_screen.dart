@@ -11,6 +11,7 @@ import '../../repositories/subject_repository.dart';
 import '../../repositories/teacher_repository.dart';
 import '../../utils/utils.dart';
 import '../../widgets/widgets.dart';
+import '../../themes/app_tokens.dart';
 
 class TeacherFormScreen extends StatefulWidget {
   final int? teacherId;
@@ -372,7 +373,7 @@ class _TeacherFormScreenState extends State<TeacherFormScreen> {
                   onPressed: () => context.go(_returnRoute),
                   child: const Text('Cancel'),
                 ),
-                const SizedBox(width: 16),
+                const SizedBox(width: AppTokens.space16),
                 PrimaryButton(
                   label: widget.isEdit ? 'Update' : 'Save',
                   onPressed: _submit,

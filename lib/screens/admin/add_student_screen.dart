@@ -4,6 +4,7 @@ import '../../themes/app_theme.dart';
 import '../../utils/utils.dart';
 import '../../widgets/widgets.dart';
 import '../../providers/providers.dart';
+import '../../themes/app_tokens.dart';
 
 class AddStudentScreen extends StatefulWidget {
   const AddStudentScreen({super.key});
@@ -111,7 +112,7 @@ class _AddStudentScreenState extends State<AddStudentScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Student admission successful!'),
-            backgroundColor: Colors.green,
+            backgroundColor: AppTokens.success,
           ),
         );
         Navigator.of(context).pop();

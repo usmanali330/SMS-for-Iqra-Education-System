@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../../models/student_model.dart';
 import '../../providers/student_provider.dart';
 import '../../repositories/student_repository.dart';
+import '../../themes/app_tokens.dart';
 
 class StudentFormScreen extends StatefulWidget {
   final int? studentId;
@@ -445,17 +446,17 @@ class _StudentFormScreenState extends State<StudentFormScreen> {
 
   Widget _section(String title, List<Widget> fields) {
     return Card(
-      margin: const EdgeInsets.only(bottom: 18),
+      margin: const EdgeInsets.only(bottom: AppTokens.space16),
       child: Padding(
-        padding: const EdgeInsets.all(18),
+        padding: const EdgeInsets.all(AppTokens.space16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(title, style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppTokens.space16),
             ...fields.map(
               (field) => Padding(
-                padding: const EdgeInsets.only(bottom: 14),
+                padding: const EdgeInsets.only(bottom: AppTokens.space12),
                 child: field,
               ),
             ),
@@ -480,7 +481,7 @@ class _StudentFormScreenState extends State<StudentFormScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(_loadError!),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppTokens.space12),
               ElevatedButton(onPressed: _loadForm, child: const Text('Retry')),
             ],
           ),
@@ -495,7 +496,7 @@ class _StudentFormScreenState extends State<StudentFormScreen> {
       body: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.all(AppTokens.space16),
           children: [
             _section('Student Profile', [
               _textField('Admission No', _admissionNoController, required: true),
@@ -620,9 +621,9 @@ class _StudentFormScreenState extends State<StudentFormScreen> {
               _textField('District', _districtController),
               _textField('Zip Code', _zipCodeController),
             ]),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppTokens.space8),
             SizedBox(
-              height: 52,
+              height: AppTokens.fullWidthButtonHeight,
               child: ElevatedButton(
                 onPressed: _isSaving ? null : _submit,
                 child: _isSaving

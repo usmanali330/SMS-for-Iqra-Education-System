@@ -6,6 +6,7 @@ import '../../providers/student_provider.dart';
 import '../../themes/app_theme.dart';
 import '../../utils/utils.dart';
 import '../../widgets/widgets.dart';
+import '../../themes/app_tokens.dart';
 
 class StudentListScreen extends StatefulWidget {
   const StudentListScreen({super.key});
@@ -125,7 +126,7 @@ class _StudentListScreenState extends State<StudentListScreen> {
 
   Widget _detailRow(String label, String? value) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: AppTokens.space8),
       child: RichText(
         text: TextSpan(
           style: DefaultTextStyle.of(context).style,
@@ -223,7 +224,7 @@ class _StudentListScreenState extends State<StudentListScreen> {
     return Container(
       decoration: BoxDecoration(
         color: AppTheme.white,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppTokens.radius12),
         border: Border.all(color: AppTheme.border),
       ),
       child: LayoutBuilder(

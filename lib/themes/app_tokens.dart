@@ -30,6 +30,13 @@ class AppTokens {
   static const double space24 = 24;
   static const double space32 = 32;
   static const double fieldLabelGap = 6;
+  static const double font12 = 12;
+  static const double font13 = 13;
+  static const double font14 = 14;
+  static const double font15 = 15;
+  static const double font18 = 18;
+  static const double font22 = 22;
+  static const double font28 = 28;
 
   static const double radius10 = 10;
   static const double radius12 = 12;

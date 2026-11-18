@@ -9,6 +9,7 @@ import '../../themes/app_theme.dart';
 import '../../utils/utils.dart';
 import '../../widgets/pagination_footer.dart';
 import '../../widgets/widgets.dart';
+import '../../themes/app_tokens.dart';
 
 class TeacherManagementScreen extends StatefulWidget {
   final bool fromAdministrator;
@@ -115,7 +116,7 @@ class _TeacherManagementScreenState extends State<TeacherManagementScreen> {
           ),
           const SizedBox(height: AppSpacing.lg),
           if (provider.isLoading)
-            const Center(child: Padding(padding: EdgeInsets.all(32), child: CircularProgressIndicator()))
+            const Center(child: Padding(padding: EdgeInsets.all(AppTokens.space32), child: CircularProgressIndicator()))
           else if (provider.errorMessage != null)
             Text(provider.errorMessage!, style: const TextStyle(color: AppTheme.errorRed))
           else ...[
@@ -183,7 +184,7 @@ class _TeacherManagementScreenState extends State<TeacherManagementScreen> {
         ),
         style: OutlinedButton.styleFrom(
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(AppTokens.radius12),
           ),
         ),
       ),
@@ -257,7 +258,7 @@ class _TeacherManagementScreenState extends State<TeacherManagementScreen> {
     return Container(
       decoration: BoxDecoration(
         color: AppTheme.white,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppTokens.radius12),
         border: Border.all(color: AppTheme.border),
       ),
       child: SingleChildScrollView(

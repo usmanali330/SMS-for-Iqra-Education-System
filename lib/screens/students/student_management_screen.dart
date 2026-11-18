@@ -9,6 +9,7 @@ import '../../themes/app_theme.dart';
 import '../../utils/utils.dart';
 import '../../widgets/pagination_footer.dart';
 import '../../widgets/widgets.dart';
+import '../../themes/app_tokens.dart';
 
 class StudentManagementScreen extends StatefulWidget {
   final bool fromAdministrator;
@@ -192,7 +193,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
 
   Widget _detail(String label, String? value) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: AppTokens.space8),
       child: RichText(
         text: TextSpan(
           style: DefaultTextStyle.of(context).style,
@@ -292,20 +293,20 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
         color: AppTheme.white,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppTokens.radius12),
         border: Border.all(color: AppTheme.border),
       ),
       child: Row(
         children: [
           Icon(icon, color: AppTheme.primaryBlue),
-          const SizedBox(width: 12),
+          const SizedBox(width: AppTokens.space12),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 value,
                 style: const TextStyle(
-                  fontSize: 22,
+                  fontSize: AppTokens.font22,
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -406,7 +407,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
         style: OutlinedButton.styleFrom(
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(AppTokens.radius12),
           ),
         ),
       ),
@@ -632,7 +633,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
     return Container(
       decoration: BoxDecoration(
         color: AppTheme.white,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppTokens.radius12),
         border: Border.all(color: AppTheme.border),
       ),
       child: LayoutBuilder(
