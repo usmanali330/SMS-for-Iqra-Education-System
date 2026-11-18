@@ -11,6 +11,7 @@ import '../../services/pdf_output_service.dart';
 import '../../themes/app_theme.dart';
 import '../../utils/utils.dart';
 import '../../widgets/widgets.dart';
+import '../../themes/app_tokens.dart';
 
 class RecordPaymentScreen extends StatefulWidget {
   const RecordPaymentScreen({super.key});
@@ -349,12 +350,12 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
         ? AppTheme.textSecondary
         : _lookupMessageIsError
         ? AppTheme.errorRed
-        : Colors.green;
+        : AppTokens.success;
     return Row(
       children: [
         if (_isLookingUp)
           const SizedBox(
-            width: 16,
+            width: AppTokens.space16,
             height: 16,
             child: CircularProgressIndicator(strokeWidth: 2),
           )
@@ -387,7 +388,7 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
         color: AppTheme.primaryBlue.withValues(alpha: 0.05),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(AppTokens.radius10),
         border: Border.all(color: AppTheme.primaryBlue.withValues(alpha: 0.2)),
       ),
       child: Column(
@@ -395,18 +396,18 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
         children: [
           Text(
             studentProvider.fullName(student),
-            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: AppTokens.font15),
           ),
           Text('Class: ${studentProvider.classLabel(student)}'),
           if (finance != null) ...[
-            const SizedBox(height: 8),
+            const SizedBox(height: AppTokens.space8),
             Text(
               'Outstanding balance: ₹${finance.totalDue.toStringAsFixed(0)}',
             ),
             if (finance.pendingFees.isNotEmpty)
               Text(
                 'Oldest due: ${finance.pendingFees.first.dueDate ?? '-'}',
-                style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+                style: TextStyle(color: AppTokens.mutedText, fontSize: AppTokens.font12),
               ),
           ],
         ],

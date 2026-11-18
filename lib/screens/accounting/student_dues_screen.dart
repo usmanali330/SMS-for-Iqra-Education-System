@@ -9,6 +9,7 @@ import '../../providers/student_provider.dart';
 import '../../themes/app_theme.dart';
 import '../../utils/utils.dart';
 import '../../widgets/widgets.dart';
+import '../../themes/app_tokens.dart';
 
 class StudentDuesScreen extends StatefulWidget {
   const StudentDuesScreen({super.key});
@@ -128,7 +129,7 @@ class _StudentDuesScreenState extends State<StudentDuesScreen> {
             ),
             const SizedBox(height: AppSpacing.lg),
             if (feeProvider.isLoading || accounting.isLoading)
-              const Center(child: Padding(padding: EdgeInsets.all(32), child: CircularProgressIndicator()))
+              const Center(child: Padding(padding: EdgeInsets.all(AppTokens.space32), child: CircularProgressIndicator()))
             else if (dues.isEmpty)
               const EmptyState(
                 icon: Icons.check_circle_outline,
@@ -139,7 +140,7 @@ class _StudentDuesScreenState extends State<StudentDuesScreen> {
               Container(
                 decoration: BoxDecoration(
                   color: AppTheme.white,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(AppTokens.radius12),
                   border: Border.all(color: AppTheme.border),
                 ),
                 child: Column(

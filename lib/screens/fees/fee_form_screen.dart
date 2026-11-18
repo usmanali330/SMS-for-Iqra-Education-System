@@ -7,6 +7,7 @@ import '../../providers/student_provider.dart';
 import '../../repositories/fee_repository.dart';
 import '../../utils/utils.dart';
 import '../../widgets/widgets.dart';
+import '../../themes/app_tokens.dart';
 
 class FeeFormScreen extends StatefulWidget {
   final int? feeId;
@@ -175,7 +176,7 @@ class _FeeFormScreenState extends State<FeeFormScreen> {
                 OutlinedButton(
                     onPressed: () => context.go(_returnRoute),
                     child: const Text('Cancel')),
-                const SizedBox(width: 16),
+                const SizedBox(width: AppTokens.space16),
                 PrimaryButton(
                     label: widget.isEdit ? 'Update' : 'Save',
                     onPressed: _submit),

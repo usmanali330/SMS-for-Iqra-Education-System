@@ -14,6 +14,7 @@ import '../../themes/app_theme.dart';
 import '../../utils/utils.dart';
 import '../../widgets/pagination_footer.dart';
 import '../../widgets/widgets.dart';
+import '../../themes/app_tokens.dart';
 
 class FeeManagementScreen extends StatefulWidget {
   const FeeManagementScreen({super.key});
@@ -390,7 +391,7 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
             if (provider.isLoading)
               const Center(
                 child: Padding(
-                  padding: EdgeInsets.all(32),
+                  padding: EdgeInsets.all(AppTokens.space32),
                   child: CircularProgressIndicator(),
                 ),
               )
@@ -444,7 +445,7 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
     return Container(
       decoration: BoxDecoration(
         color: AppTheme.white,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppTokens.radius12),
         border: Border.all(color: AppTheme.border),
       ),
       child: SingleChildScrollView(
