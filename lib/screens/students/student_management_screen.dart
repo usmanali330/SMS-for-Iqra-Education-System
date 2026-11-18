@@ -223,7 +223,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
             : null,
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppSpacing.lg),
+        padding: const EdgeInsets.all(AppSpacing.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -234,11 +234,11 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                   : '${provider.loadedStudents} of ${provider.totalStudents} students · ${provider.activeStudents} active',
               showBackButton: false,
             ),
-            const SizedBox(height: AppSpacing.lg),
+            const SizedBox(height: AppSpacing.md),
             _buildStats(provider),
-            const SizedBox(height: AppSpacing.lg),
+            const SizedBox(height: AppSpacing.md),
             _buildToolbar(provider),
-            const SizedBox(height: AppSpacing.lg),
+            const SizedBox(height: AppSpacing.md),
             if (hasLoadError) _buildErrorState(provider.errorMessage!),
             if (provider.isLoading && students.isEmpty)
               const Center(
@@ -267,30 +267,57 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
   }
 
   Widget _buildStats(StudentProvider provider) {
-    return Wrap(
-      spacing: AppSpacing.md,
-      runSpacing: AppSpacing.md,
-      children: [
-        _statCard('Total', '${provider.totalStudents}', Icons.groups_rounded),
-        _statCard(
-          'Active',
-          '${provider.activeStudents}',
-          Icons.check_circle_outline,
-        ),
-        _statCard(
-          'Inactive',
-          '${provider.totalStudents - provider.activeStudents}',
-          Icons.pause_circle_outline,
-        ),
-        _statCard('Classes', '${provider.classes.length}', Icons.class_rounded),
-      ],
+    final cards = [
+      _statCard('Total', '${provider.totalStudents}', Icons.groups_rounded),
+      _statCard(
+        'Active',
+        '${provider.activeStudents}',
+        Icons.check_circle_outline,
+      ),
+      _statCard(
+        'Inactive',
+        '${provider.totalStudents - provider.activeStudents}',
+        Icons.pause_circle_outline,
+      ),
+      _statCard('Classes', '${provider.classes.length}', Icons.class_rounded),
+    ];
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth >= 800) {
+          return Row(
+            children: [
+              for (var i = 0; i < cards.length; i++) ...[
+                if (i > 0) const SizedBox(width: AppSpacing.sm),
+                Expanded(child: cards[i]),
+              ],
+            ],
+          );
+        }
+        if (constraints.maxWidth < 600) {
+          return Column(
+            children: [
+              for (var i = 0; i < cards.length; i++) ...[
+                if (i > 0) const SizedBox(height: AppSpacing.sm),
+                SizedBox(width: double.infinity, child: cards[i]),
+              ],
+            ],
+          );
+        }
+        final cardWidth = (constraints.maxWidth - AppSpacing.sm) / 2;
+        return Wrap(
+          spacing: AppSpacing.sm,
+          runSpacing: AppSpacing.sm,
+          children: cards
+              .map((card) => SizedBox(width: cardWidth, child: card))
+              .toList(),
+        );
+      },
     );
   }
 
   Widget _statCard(String label, String value, IconData icon) {
     return Container(
-      width: ResponsiveSize.isMobile(context) ? double.infinity : 180,
-      padding: const EdgeInsets.all(AppSpacing.lg),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
       decoration: BoxDecoration(
         color: AppTheme.white,
         borderRadius: BorderRadius.circular(AppTokens.radius12),
@@ -325,7 +352,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
     return Card(
       margin: const EdgeInsets.only(bottom: AppSpacing.md),
       child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
+        padding: const EdgeInsets.all(AppSpacing.md),
         child: LayoutBuilder(
           builder: (context, constraints) {
             final isNarrow = constraints.maxWidth < 620;
@@ -440,16 +467,16 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
     required Widget refresh,
   }) {
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Expanded(flex: 5, child: search),
-        const SizedBox(width: AppSpacing.md),
-        SizedBox(width: 180, child: classFilter),
-        const SizedBox(width: AppSpacing.md),
-        SizedBox(width: 160, child: statusFilter),
-        const SizedBox(width: AppSpacing.md),
+        Expanded(flex: 4, child: search),
+        const SizedBox(width: AppSpacing.sm),
+        SizedBox(width: 150, child: classFilter),
+        const SizedBox(width: AppSpacing.sm),
+        SizedBox(width: 140, child: statusFilter),
+        const SizedBox(width: AppSpacing.sm),
         add,
-        const SizedBox(width: AppSpacing.md),
+        const SizedBox(width: AppSpacing.sm),
         refresh,
       ],
     );
@@ -465,8 +492,8 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
   }) {
     final halfWidth = (maxWidth - AppSpacing.md) / 2;
     return Wrap(
-      spacing: AppSpacing.md,
-      runSpacing: AppSpacing.md,
+      spacing: AppSpacing.sm,
+      runSpacing: AppSpacing.sm,
       crossAxisAlignment: WrapCrossAlignment.end,
       children: [
         SizedBox(width: maxWidth, child: search),
@@ -521,11 +548,11 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
   Widget _buildToolbar(StudentProvider provider) {
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
+        padding: const EdgeInsets.all(AppSpacing.md),
         child: LayoutBuilder(
           builder: (context, constraints) {
             final width = constraints.maxWidth;
-            const controlHeight = 52.0;
+            const controlHeight = AppTokens.primaryButtonHeight;
             const mobileBreakpoint = 640.0;
             const desktopBreakpoint = 900.0;
 
@@ -572,7 +599,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
               icon: Icons.person_add_rounded,
               onPressed: _isOpeningAddStudent ? null : _openAddStudent,
               isLoading: _isOpeningAddStudent,
-              width: 148,
+              width: 160,
               height: controlHeight,
             );
 
@@ -586,7 +613,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                       ? null
                       : _fetchStudents,
                 );
-            final refresh = refreshButton(buttonWidth: 118);
+            final refresh = refreshButton(buttonWidth: 120);
 
             if (width < mobileBreakpoint) {
               return _toolbarStack(
