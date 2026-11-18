@@ -8,6 +8,7 @@ import '../providers/notice_provider.dart';
 import '../providers/student_provider.dart';
 import '../providers/teacher_provider.dart';
 import '../themes/app_theme.dart';
+import '../themes/app_tokens.dart';
 import '../utils/utils.dart';
 import '../widgets/widgets.dart';
 import '../services/pdf_service.dart';
@@ -26,7 +27,7 @@ class DashboardScreen extends StatelessWidget {
     final String schoolName = schoolSettings?.schoolName ?? 'EDUCORE';
     final padding = ResponsiveSize.isMobile(context)
         ? AppSpacing.lg
-        : AppSpacing.xl;
+        : AppTokens.desktopPagePadding;
 
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
@@ -288,10 +289,10 @@ class DashboardScreen extends StatelessWidget {
     return Container(
       height: 220,
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(18, 18, 18, 12),
+      padding: const EdgeInsets.fromLTRB(AppTokens.space16, AppTokens.space16, AppTokens.space16, AppTokens.space12),
       decoration: BoxDecoration(
         gradient: AppTheme.surfaceGradient,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(AppTokens.radius12),
         border: Border.all(color: AppTheme.border),
       ),
       child: Row(
@@ -300,7 +301,7 @@ class DashboardScreen extends StatelessWidget {
             .map(
               (bar) => Expanded(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  padding: const EdgeInsets.symmetric(horizontal: AppTokens.space8),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
@@ -319,7 +320,7 @@ class DashboardScreen extends StatelessWidget {
                                 child: DecoratedBox(
                                   decoration: BoxDecoration(
                                     color: bar.color,
-                                    borderRadius: BorderRadius.circular(8),
+                                    borderRadius: BorderRadius.circular(AppTokens.radius10),
                                   ),
                                 ),
                               );
@@ -400,7 +401,7 @@ class DashboardScreen extends StatelessWidget {
             child: Container(
               decoration: BoxDecoration(
                 color: Theme.of(context).cardColor,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(AppTokens.radius12),
                 border: Border.all(color: Theme.of(context).dividerColor),
               ),
               child: Column(
@@ -466,7 +467,7 @@ class DashboardScreen extends StatelessWidget {
                   title,
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
-                    fontSize: 13,
+                    fontSize: AppTokens.font13,
                     color: theme.colorScheme.onSurface,
                   ),
                 ),
@@ -474,7 +475,7 @@ class DashboardScreen extends StatelessWidget {
                   time,
                   style: TextStyle(
                     color: theme.colorScheme.onSurface.withValues(alpha: 0.62),
-                    fontSize: 11,
+                    fontSize: AppTokens.font12,
                   ),
                 ),
               ],

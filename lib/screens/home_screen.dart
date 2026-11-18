@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
 import '../themes/app_theme.dart';
+import '../themes/app_tokens.dart';
 import '../utils/utils.dart';
 import '../providers/providers.dart';
 
@@ -193,13 +194,13 @@ class _HomeScreenState extends State<HomeScreen> {
           _buildSidebarHeader(isCollapsed),
           Expanded(
             child: ListView.builder(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              padding: const EdgeInsets.symmetric(horizontal: AppTokens.space16, vertical: AppTokens.space12),
               itemCount: navItems.length,
               itemBuilder: (context, index) {
                 final isSelected = selectedIndex == index;
                 final item = navItems[index];
                 return Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
+                padding: const EdgeInsets.only(bottom: AppTokens.space8),
                   child: Material(
                     color: Colors.transparent,
                     child: InkWell(
@@ -209,19 +210,19 @@ class _HomeScreenState extends State<HomeScreen> {
                           Navigator.pop(context);
                         }
                       },
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(AppTokens.radius12),
                       child: AnimatedContainer(
                         duration: const Duration(milliseconds: 200),
                         padding: EdgeInsets.symmetric(
-                          horizontal: isCollapsed ? 0 : 16,
-                          vertical: 12,
+                          horizontal: isCollapsed ? 0 : AppTokens.space16,
+                          vertical: AppTokens.space12,
                         ),
                         decoration: BoxDecoration(
                           gradient: isSelected
                               ? AppTheme.primaryGradient
                               : null,
                           color: isSelected ? null : Colors.transparent,
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(AppTokens.radius12),
                           boxShadow: isSelected
                               ? [
                                   BoxShadow(
@@ -241,13 +242,13 @@ class _HomeScreenState extends State<HomeScreen> {
                           children: [
                             Icon(
                               item.icon,
-                              size: 22,
+                              size: 24,
                               color: isSelected
                                   ? AppTheme.white
                                   : AppTheme.textSecondary,
                             ),
                             if (!isCollapsed) ...[
-                              const SizedBox(width: 14),
+                              const SizedBox(width: AppTokens.space12),
                               Expanded(
                                 child: Text(
                                   item.title,
@@ -261,7 +262,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                         fontWeight: isSelected
                                             ? FontWeight.w700
                                             : FontWeight.w500,
-                                        fontSize: 14,
+                                        fontSize: AppTokens.font14,
                                       ),
                                 ),
                               ),
@@ -293,12 +294,12 @@ class _HomeScreenState extends State<HomeScreen> {
         : 'Management System';
 
     return Container(
-      height: 90,
-      padding: EdgeInsets.symmetric(horizontal: isCollapsed ? 0 : 24),
+      height: 80,
+      padding: EdgeInsets.symmetric(horizontal: isCollapsed ? 0 : AppTokens.space24),
       alignment: Alignment.center,
       decoration: BoxDecoration(
         border: Border(
-          bottom: BorderSide(color: theme.dividerColor, width: 0.5),
+          bottom: BorderSide(color: theme.dividerColor, width: 1),
         ),
       ),
       child: isCollapsed
@@ -306,7 +307,7 @@ class _HomeScreenState extends State<HomeScreen> {
           : Row(
               children: [
                 _buildLogoMark(logoBytes, size: 44, iconSize: 24),
-                const SizedBox(width: 12),
+                const SizedBox(width: AppTokens.space12),
                 Expanded(
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -317,8 +318,8 @@ class _HomeScreenState extends State<HomeScreen> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w900,
+                          fontSize: AppTokens.font18,
+                          fontWeight: FontWeight.w700,
                           color: isDark
                               ? theme.colorScheme.primary
                               : AppTheme.primaryBlueDark,
@@ -327,7 +328,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       Text(
                         schoolSubtitle,
                         style: TextStyle(
-                          fontSize: 11,
+                          fontSize: AppTokens.font12,
                           fontWeight: FontWeight.w600,
                           color: theme.textTheme.bodySmall?.color,
                         ),
@@ -341,19 +342,19 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildSidebarFooter(bool isCollapsed) {
-    if (isCollapsed) return const SizedBox(height: 20);
+    if (isCollapsed) return const SizedBox(height: AppTokens.space24);
     return Container(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(AppTokens.space24),
       decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: AppTheme.border, width: 0.5)),
+        border: Border(top: BorderSide(color: AppTheme.border, width: 1)),
       ),
       child: Column(
         children: [
           Container(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(AppTokens.space12),
             decoration: BoxDecoration(
               color: AppTheme.primaryBlueLight.withValues(alpha: 0.7),
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(AppTokens.radius10),
             ),
             child: Row(
               children: [
@@ -362,7 +363,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   size: 20,
                   color: AppTheme.textSecondary,
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: AppTokens.space12),
                 Text(
                   'Help Center',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
@@ -394,7 +395,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return Container(
       height: 80,
-      padding: const EdgeInsets.symmetric(horizontal: 24),
+      padding: const EdgeInsets.symmetric(horizontal: AppTokens.space24),
       decoration: BoxDecoration(
         color: theme.colorScheme.surface.withValues(alpha: 0.96),
         border: Border(
@@ -405,7 +406,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
+            color: AppTokens.royalBlue.withValues(alpha: 0.02),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -452,7 +453,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 }
               },
             ),
-          const SizedBox(width: 16),
+          const SizedBox(width: AppTokens.space16),
           if (!isMobile)
             Text(
               schoolName,
@@ -473,15 +474,15 @@ class _HomeScreenState extends State<HomeScreen> {
                 onPressed: () => themeProvider.toggleTheme(),
                 tooltip: 'Toggle Theme',
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppTokens.space12),
               _buildNotificationButton(context),
-              const SizedBox(width: 20),
+              const SizedBox(width: AppTokens.space24),
               Container(
                 height: 40,
                 width: 1,
                 color: theme.dividerColor.withValues(alpha: 0.8),
               ),
-              const SizedBox(width: 20),
+              const SizedBox(width: AppTokens.space24),
               _buildProfileSection(
                 context,
                 isMobile,
@@ -505,7 +506,7 @@ class _HomeScreenState extends State<HomeScreen> {
         Container(
           decoration: BoxDecoration(
             color: theme.colorScheme.onSurface.withValues(alpha: 0.06),
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(AppTokens.radius10),
           ),
           child: IconButton(
             icon: Icon(
@@ -523,12 +524,12 @@ class _HomeScreenState extends State<HomeScreen> {
             top: 6,
             child: Container(
               constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+              padding: const EdgeInsets.symmetric(horizontal: AppTokens.space8, vertical: AppTokens.space4),
               decoration: BoxDecoration(
                 color: AppTheme.danger,
                 shape: unreadCount < 10 ? BoxShape.circle : BoxShape.rectangle,
                 borderRadius: unreadCount >= 10
-                    ? BorderRadius.circular(8)
+                    ? BorderRadius.circular(AppTokens.radius10)
                     : null,
                 border: Border.all(
                   color: theme.colorScheme.surface,
@@ -539,9 +540,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 unreadCount > 99 ? '99+' : unreadCount.toString(),
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: Colors.white,
-                  fontSize: unreadCount < 10 ? 9 : 8,
-                  fontWeight: FontWeight.bold,
+                  color: AppTokens.white,
+                  fontSize: AppTokens.font12,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ),
@@ -563,7 +564,7 @@ class _HomeScreenState extends State<HomeScreen> {
         Container(
           decoration: BoxDecoration(
             color: theme.colorScheme.onSurface.withValues(alpha: 0.06),
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(AppTokens.radius10),
           ),
           child: IconButton(
             icon: Icon(icon, color: theme.colorScheme.onSurface, size: 20),
@@ -596,13 +597,13 @@ class _HomeScreenState extends State<HomeScreen> {
     final theme = Theme.of(context);
     return Material(
       elevation: 12,
-      shadowColor: Colors.black26,
-      borderRadius: BorderRadius.circular(12),
+      shadowColor: AppTokens.royalBlue.withValues(alpha: 0.16),
+            borderRadius: BorderRadius.circular(AppTokens.radius12),
       color: theme.cardColor,
       child: Container(
         width: 210,
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppTokens.radius12),
           border: Border.all(color: theme.dividerColor.withValues(alpha: 0.6)),
         ),
         child: Column(
@@ -663,7 +664,7 @@ class _HomeScreenState extends State<HomeScreen> {
       link: _profileMenuLink,
       child: InkWell(
         onTap: () => setState(() => _showProfileMenu = !_showProfileMenu),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppTokens.radius12),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -677,7 +678,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     user?.name ?? 'Guest',
                     style: TextStyle(
                       fontWeight: FontWeight.w700,
-                      fontSize: 14,
+                      fontSize: AppTokens.font14,
                       color: foregroundColor,
                     ),
                     maxLines: 1,
@@ -687,7 +688,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     user?.role ?? 'Unauthorized',
                     style: TextStyle(
                       color: mutedColor,
-                      fontSize: 11,
+                      fontSize: AppTokens.font12,
                       fontWeight: FontWeight.w500,
                     ),
                     maxLines: 1,
@@ -695,9 +696,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ],
               ),
-            const SizedBox(width: 12),
+            const SizedBox(width: AppTokens.space12),
             Container(
-              padding: const EdgeInsets.all(2),
+              padding: const EdgeInsets.all(AppTokens.space4),
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 border: Border.all(
@@ -712,7 +713,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
             if (!isMobile) ...[
-              const SizedBox(width: 4),
+              const SizedBox(width: AppTokens.space4),
               Icon(
                 Icons.keyboard_arrow_down_rounded,
                 size: 18,
@@ -736,11 +737,11 @@ class _HomeScreenState extends State<HomeScreen> {
       decoration: BoxDecoration(
         gradient: logoBytes == null ? AppTheme.primaryGradient : null,
         color: logoBytes == null ? null : AppTheme.white,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(AppTokens.radius10),
       ),
       clipBehavior: Clip.antiAlias,
       child: logoBytes == null
-          ? Icon(Icons.school, color: Colors.white, size: iconSize)
+          ? Icon(Icons.school, color: AppTokens.white, size: iconSize)
           : Image.memory(logoBytes, fit: BoxFit.cover),
     );
   }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../utils/utils.dart';
+import '../themes/app_tokens.dart';
 import '../widgets/widgets.dart';
 
 class AccountingScreen extends StatelessWidget {
@@ -11,7 +12,7 @@ class AccountingScreen extends StatelessWidget {
     return Scaffold(
       appBar: const CustomAppBar(title: 'Accounting Management'),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppSpacing.lg),
+        padding: const EdgeInsets.all(AppTokens.desktopPagePadding),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

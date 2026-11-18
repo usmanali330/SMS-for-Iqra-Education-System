@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../utils/utils.dart';
+import '../themes/app_tokens.dart';
 import '../widgets/widgets.dart';
 
 class AdministratorScreen extends StatelessWidget {
@@ -10,7 +11,7 @@ class AdministratorScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(AppTokens.desktopPagePadding),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -19,7 +20,7 @@ class AdministratorScreen extends StatelessWidget {
             subtitle:
                 'Manage school staff, students, and academic configurations.',
           ),
-          const SizedBox(height: 32),
+          const SizedBox(height: AppTokens.space32),
           _buildGrid(context),
         ],
       ),
