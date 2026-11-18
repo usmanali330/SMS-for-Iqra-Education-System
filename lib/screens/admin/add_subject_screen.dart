@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../utils/utils.dart';
 import '../../widgets/widgets.dart';
+import '../../themes/app_tokens.dart';
 
 class AddSubjectScreen extends StatefulWidget {
   const AddSubjectScreen({super.key});
@@ -36,7 +37,7 @@ class _AddSubjectScreenState extends State<AddSubjectScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Subject added successfully!'),
-            backgroundColor: Colors.green,
+            backgroundColor: AppTokens.success,
           ),
         );
         context.go('/administrator');

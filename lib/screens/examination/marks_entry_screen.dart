@@ -16,6 +16,7 @@ import '../../repositories/student_repository.dart';
 import '../../themes/app_theme.dart';
 import '../../utils/utils.dart';
 import '../../widgets/widgets.dart';
+import '../../themes/app_tokens.dart';
 
 class MarksEntryScreen extends StatefulWidget {
   const MarksEntryScreen({super.key});
@@ -738,7 +739,7 @@ class _MarksEntryScreenState extends State<MarksEntryScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
-        backgroundColor: isError ? AppTheme.errorRed : Colors.green,
+        backgroundColor: isError ? AppTheme.errorRed : AppTokens.success,
       ),
     );
   }
@@ -1652,7 +1653,7 @@ class _MarksEntryScreenState extends State<MarksEntryScreen> {
               ? AppTheme.warning
               : AppTheme.border,
         ),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppTokens.radius12),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1778,8 +1779,8 @@ class _MarksEntryScreenState extends State<MarksEntryScreen> {
           hintText: '0',
           errorText: validation,
           contentPadding: const EdgeInsets.symmetric(
-            horizontal: 12,
-            vertical: 12,
+            horizontal: AppTokens.space12,
+            vertical: AppTokens.space12,
           ),
         ),
         onChanged: (_) => setState(() {}),

@@ -8,6 +8,7 @@ import '../../utils/utils.dart';
 import '../../widgets/pagination_footer.dart';
 import '../../widgets/widgets.dart';
 import '../../themes/app_theme.dart';
+import '../../themes/app_tokens.dart';
 
 class SubjectManagementScreen extends StatefulWidget {
   const SubjectManagementScreen({super.key});
@@ -102,7 +103,7 @@ class _SubjectManagementScreenState extends State<SubjectManagementScreen> {
     return Container(
       decoration: BoxDecoration(
         color: AppTheme.white,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppTokens.radius12),
         border: Border.all(color: AppTheme.border),
       ),
       child: SingleChildScrollView(

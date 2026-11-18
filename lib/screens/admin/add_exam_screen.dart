@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import '../../themes/app_theme.dart';
 import '../../utils/utils.dart';
 import '../../widgets/widgets.dart';
+import '../../themes/app_tokens.dart';
 
 class AddExamScreen extends StatefulWidget {
   const AddExamScreen({super.key});
@@ -28,7 +29,7 @@ class _AddExamScreenState extends State<AddExamScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Exam schedule created!'),
-            backgroundColor: Colors.green,
+            backgroundColor: AppTokens.success,
           ),
         );
         context.go('/administrator');
@@ -94,7 +95,7 @@ class _AddExamScreenState extends State<AddExamScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(label, style: Theme.of(context).textTheme.labelLarge),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppTokens.space8),
         InkWell(
           onTap: () async {
             final d = await showDatePicker(
@@ -106,15 +107,15 @@ class _AddExamScreenState extends State<AddExamScreen> {
             if (d != null) onSelect(d);
           },
           child: Container(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(AppTokens.space12),
             decoration: BoxDecoration(
               border: Border.all(color: AppTheme.mediumGray),
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(AppTokens.radius10),
             ),
             child: Row(
               children: [
                 const Icon(Icons.calendar_today, size: 20),
-                const SizedBox(width: 10),
+                const SizedBox(width: AppTokens.space8),
                 Text(
                   date == null
                       ? 'Select Date'

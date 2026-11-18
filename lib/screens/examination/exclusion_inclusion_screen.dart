@@ -7,6 +7,7 @@ import '../../providers/student_provider.dart';
 import '../../providers/class_provider.dart';
 import '../../utils/utils.dart';
 import '../../widgets/widgets.dart';
+import '../../themes/app_tokens.dart';
 
 class ExclusionInclusionScreen extends StatefulWidget {
   final bool isExclusion;
@@ -252,8 +253,8 @@ class _ExclusionInclusionScreenState extends State<ExclusionInclusionScreen> {
           ElevatedButton(
             onPressed: () => _toggleEligibility(eligibility, student.id!),
             style: ElevatedButton.styleFrom(
-              backgroundColor: widget.isExclusion ? Colors.red : Colors.green,
-              foregroundColor: Colors.white,
+              backgroundColor: widget.isExclusion ? AppTokens.error : AppTokens.success,
+              foregroundColor: AppTokens.white,
             ),
             child: Text(widget.isExclusion ? 'Exclude' : 'Include'),
           ),

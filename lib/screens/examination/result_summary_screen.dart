@@ -5,6 +5,7 @@ import '../../widgets/widgets.dart';
 import '../../themes/app_colors.dart';
 import '../../providers/exam_provider.dart';
 import '../../models/result_model.dart';
+import '../../themes/app_tokens.dart';
 
 class ResultSummaryScreen extends StatefulWidget {
   const ResultSummaryScreen({super.key});
@@ -81,7 +82,7 @@ class _ResultSummaryScreenState extends State<ResultSummaryScreen> {
 
     return Card(
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: AppTokens.space16, vertical: AppTokens.space8),
         child: DropdownButtonHideUnderline(
           child: DropdownButton<int>(
             key: ValueKey('result-summary-exam-$safeSelectedExamId-${examsById.keys.join(",")}'),
@@ -179,14 +180,14 @@ class _ResultSummaryScreenState extends State<ResultSummaryScreen> {
     return Container(
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppTokens.radius12),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(AppTokens.space16),
             child: Text(
               'Detailed Student Performance',
               style: Theme.of(context).textTheme.titleLarge,
@@ -254,7 +255,7 @@ class _ResultSummaryScreenState extends State<ResultSummaryScreen> {
       itemBuilder: (context, index) {
         final r = results[index];
         return Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(AppTokens.space16),
           child: Column(
             children: [
               Row(
@@ -265,23 +266,23 @@ class _ResultSummaryScreenState extends State<ResultSummaryScreen> {
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    padding: const EdgeInsets.symmetric(horizontal: AppTokens.space8, vertical: AppTokens.space4),
                     decoration: BoxDecoration(
                       color: (r.resultStatus ?? 'Pass') == 'Pass' ? AppColors.success.withValues(alpha: 0.1) : AppColors.error.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(4),
+                      borderRadius: BorderRadius.circular(AppTokens.radius10),
                     ),
                     child: Text(
                       r.resultStatus ?? 'N/A',
                       style: TextStyle(
                         color: (r.resultStatus ?? 'Pass') == 'Pass' ? AppColors.success : AppColors.error,
                         fontWeight: FontWeight.bold,
-                        fontSize: 12,
+                        fontSize: AppTokens.font12,
                       ),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppTokens.space12),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -306,7 +307,7 @@ class _ResultSummaryScreenState extends State<ResultSummaryScreen> {
       case 'C':
         return AppColors.warning;
       case 'D':
-        return Colors.orange;
+        return AppTokens.orange;
       case 'F':
         return AppColors.error;
       default:
@@ -320,7 +321,7 @@ class _ResultSummaryScreenState extends State<ResultSummaryScreen> {
       children: [
         Text(
           label,
-          style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+          style: const TextStyle(fontSize: AppTokens.font12, color: AppColors.textSecondary),
         ),
         const SizedBox(height: 2),
         Text(

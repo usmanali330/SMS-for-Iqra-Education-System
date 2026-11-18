@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import '../../utils/utils.dart';
 import '../../widgets/widgets.dart';
 import '../../themes/app_theme.dart';
+import '../../themes/app_tokens.dart';
 
 class AddResultScreen extends StatefulWidget {
   const AddResultScreen({super.key});
@@ -199,7 +200,7 @@ class _AddResultScreenState extends State<AddResultScreen> {
           OutlinedButton(
             onPressed: () => context.go('/administrator'),
             style: OutlinedButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
+              padding: const EdgeInsets.symmetric(horizontal: AppTokens.space32, vertical: AppTokens.space16),
             ),
             child: const Text('Cancel'),
           ),

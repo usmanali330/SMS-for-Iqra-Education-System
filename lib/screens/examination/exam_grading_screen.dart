@@ -5,6 +5,7 @@ import '../../models/grade_model.dart';
 import '../../utils/utils.dart';
 import '../../widgets/widgets.dart';
 import '../../themes/app_theme.dart';
+import '../../themes/app_tokens.dart';
 
 class ExamGradingScreen extends StatefulWidget {
   const ExamGradingScreen({super.key});
@@ -69,7 +70,7 @@ class _ExamGradingScreenState extends State<ExamGradingScreen> {
         return Container(
           decoration: BoxDecoration(
             color: AppTheme.white,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AppTokens.radius12),
             border: Border.all(color: AppTheme.border),
           ),
           child: SingleChildScrollView(

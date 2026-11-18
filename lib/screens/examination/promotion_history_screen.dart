@@ -7,6 +7,7 @@ import '../../providers/promotion_provider.dart';
 import '../../providers/student_provider.dart';
 import '../../utils/utils.dart';
 import '../../widgets/widgets.dart';
+import '../../themes/app_tokens.dart';
 
 class PromotionHistoryScreen extends StatefulWidget {
   const PromotionHistoryScreen({super.key});
@@ -133,7 +134,7 @@ class _PromotionHistoryScreenState extends State<PromotionHistoryScreen> {
     return Container(
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppTokens.radius12),
         border: Border.all(color: Theme.of(context).dividerColor),
       ),
       child: SingleChildScrollView(

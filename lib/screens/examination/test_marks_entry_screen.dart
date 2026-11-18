@@ -7,6 +7,7 @@ import '../../providers/student_provider.dart';
 import '../../models/marks_model.dart';
 import '../../utils/utils.dart';
 import '../../widgets/widgets.dart';
+import '../../themes/app_tokens.dart';
 
 class TestMarksEntryScreen extends StatefulWidget {
   const TestMarksEntryScreen({super.key});
@@ -220,8 +221,8 @@ class _TestMarksEntryScreenState extends State<TestMarksEntryScreen> {
         return Container(
           decoration: BoxDecoration(
             color: Theme.of(context).cardColor,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: Colors.grey.withValues(alpha: 0.2)),
+            borderRadius: BorderRadius.circular(AppTokens.radius12),
+            border: Border.all(color: AppTokens.mutedText.withValues(alpha: 0.2)),
           ),
           child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
@@ -247,7 +248,7 @@ class _TestMarksEntryScreenState extends State<TestMarksEntryScreen> {
                           child: TextFormField(
                             controller: _marksControllers[student.id],
                             keyboardType: TextInputType.number,
-                            decoration: const InputDecoration(contentPadding: EdgeInsets.symmetric(vertical: 8)),
+                            decoration: const InputDecoration(contentPadding: EdgeInsets.symmetric(vertical: AppTokens.space8)),
                           ),
                         ),
                       ),
@@ -256,7 +257,7 @@ class _TestMarksEntryScreenState extends State<TestMarksEntryScreen> {
                           width: 150,
                           child: TextFormField(
                             controller: _remarksControllers[student.id],
-                            decoration: const InputDecoration(hintText: 'Notes', contentPadding: EdgeInsets.symmetric(vertical: 8)),
+                            decoration: const InputDecoration(hintText: 'Notes', contentPadding: EdgeInsets.symmetric(vertical: AppTokens.space8)),
                           ),
                         ),
                       ),

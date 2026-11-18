@@ -5,6 +5,7 @@ import '../../models/exam_model.dart';
 import '../../utils/utils.dart';
 import '../../widgets/widgets.dart';
 import '../../themes/app_theme.dart';
+import '../../themes/app_tokens.dart';
 
 class MonthlyTestScreen extends StatefulWidget {
   const MonthlyTestScreen({super.key});
@@ -72,7 +73,7 @@ class _MonthlyTestScreenState extends State<MonthlyTestScreen> {
         return Container(
           decoration: BoxDecoration(
             color: AppTheme.white,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AppTokens.radius12),
             border: Border.all(color: AppTheme.border),
           ),
           child: Column(
@@ -112,7 +113,7 @@ class _MonthlyTestScreenState extends State<MonthlyTestScreen> {
                                 padding: EdgeInsets.zero,
                                 constraints: const BoxConstraints(),
                               ),
-                              const SizedBox(width: 8),
+                              const SizedBox(width: AppTokens.space8),
                               IconButton(
                                 icon: const Icon(Icons.delete_outline, size: 18, color: AppTheme.danger),
                                 tooltip: 'Delete',

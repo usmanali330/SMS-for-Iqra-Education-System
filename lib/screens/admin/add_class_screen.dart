@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../utils/utils.dart';
 import '../../widgets/widgets.dart';
+import '../../themes/app_tokens.dart';
 
 class AddClassScreen extends StatefulWidget {
   const AddClassScreen({super.key});
@@ -44,7 +45,7 @@ class _AddClassScreenState extends State<AddClassScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Class added successfully!'),
-            backgroundColor: Colors.green,
+            backgroundColor: AppTokens.success,
           ),
         );
         Navigator.of(context).pop();

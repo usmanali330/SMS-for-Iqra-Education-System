@@ -7,6 +7,7 @@ import '../../models/result_model.dart';
 import '../../utils/utils.dart';
 import '../../widgets/widgets.dart';
 import '../../themes/app_colors.dart';
+import '../../themes/app_tokens.dart';
 
 class ExaminationDashboardScreen extends StatefulWidget {
   const ExaminationDashboardScreen({super.key});
@@ -172,7 +173,7 @@ class _ExaminationDashboardScreenState extends State<ExaminationDashboardScreen>
                             examResults.length;
                         return Expanded(
                           child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            padding: const EdgeInsets.symmetric(horizontal: AppTokens.space8),
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.end,
                               children: [
@@ -194,7 +195,7 @@ class _ExaminationDashboardScreenState extends State<ExaminationDashboardScreen>
                                     ),
                                   ),
                                 ),
-                                const SizedBox(height: 8),
+                                const SizedBox(height: AppTokens.space8),
                                 Text(
                                   'Exam ${entry.$2.key}',
                                   style: const TextStyle(
@@ -239,7 +240,7 @@ class _ExaminationDashboardScreenState extends State<ExaminationDashboardScreen>
               final count = distribution[g] ?? 0;
               final pct = count / total;
               return Padding(
-                padding: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.only(bottom: AppTokens.space12),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -250,7 +251,7 @@ class _ExaminationDashboardScreenState extends State<ExaminationDashboardScreen>
                         Text('$count (${(pct * 100).toStringAsFixed(0)}%)'),
                       ],
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: AppTokens.space4),
                     LinearProgressIndicator(
                       value: pct,
                       backgroundColor: AppColors.borderLight,
@@ -274,7 +275,7 @@ class _ExaminationDashboardScreenState extends State<ExaminationDashboardScreen>
       case 'A': return AppColors.success.withValues(alpha: 0.8);
       case 'B': return AppColors.primary;
       case 'C': return AppColors.warning;
-      case 'D': return Colors.orange;
+      case 'D': return AppTokens.orange;
       case 'F': return AppColors.error;
       default: return AppColors.textMuted;
     }

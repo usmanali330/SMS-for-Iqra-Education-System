@@ -8,6 +8,7 @@ import '../../providers/class_provider.dart';
 import '../../providers/teacher_provider.dart';
 import '../../utils/utils.dart';
 import '../../widgets/widgets.dart';
+import '../../themes/app_tokens.dart';
 
 class AssociateSubjectScreen extends StatefulWidget {
   const AssociateSubjectScreen({super.key});
@@ -119,7 +120,7 @@ class _AssociateSubjectScreenState extends State<AssociateSubjectScreen> {
                 onPressed: () => _showMappingDialog(context, subject),
               ),
               IconButton(
-                icon: const Icon(Icons.delete, size: 20, color: Colors.red),
+                icon: const Icon(Icons.delete, size: 20, color: AppTokens.error),
                 onPressed: () => _deleteMapping(subject),
               ),
             ],
@@ -146,7 +147,7 @@ class _AssociateSubjectScreenState extends State<AssociateSubjectScreen> {
           TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            style: TextButton.styleFrom(foregroundColor: AppTokens.error),
             child: const Text('Delete'),
           ),
         ],

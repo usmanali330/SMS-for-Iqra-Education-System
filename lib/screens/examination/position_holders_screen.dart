@@ -10,6 +10,7 @@ import '../../utils/utils.dart';
 import '../../widgets/widgets.dart';
 import '../../themes/app_colors.dart';
 import '../../themes/app_theme.dart';
+import '../../themes/app_tokens.dart';
 
 class PositionHoldersScreen extends StatefulWidget {
   const PositionHoldersScreen({super.key});
@@ -155,7 +156,7 @@ class _PositionHoldersScreenState extends State<PositionHoldersScreen> {
         '2nd Position',
         studentProvider.fullNameById(toppers[1].studentId),
         '${toppers[1].percentage.toStringAsFixed(1)}%',
-        Colors.grey.shade400,
+        AppTokens.border,
       ));
     }
     
@@ -164,7 +165,7 @@ class _PositionHoldersScreenState extends State<PositionHoldersScreen> {
       '1st Position',
       studentProvider.fullNameById(toppers[0].studentId),
       '${toppers[0].percentage.toStringAsFixed(1)}%',
-      Colors.amber,
+      AppTokens.warning,
       isWinner: true,
     ));
 
@@ -174,7 +175,7 @@ class _PositionHoldersScreenState extends State<PositionHoldersScreen> {
         '3rd Position',
         studentProvider.fullNameById(toppers[2].studentId),
         '${toppers[2].percentage.toStringAsFixed(1)}%',
-        Colors.brown.shade300,
+        AppTokens.text,
       ));
     }
 
@@ -188,7 +189,7 @@ class _PositionHoldersScreenState extends State<PositionHoldersScreen> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: widgets.map((w) => Expanded(child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4),
+        padding: const EdgeInsets.symmetric(horizontal: AppTokens.space4),
         child: w,
       ))).toList(),
     );
@@ -206,12 +207,12 @@ class _PositionHoldersScreenState extends State<PositionHoldersScreen> {
         child: Column(
           children: [
             Icon(Icons.emoji_events, color: color, size: isWinner ? 64 : 48),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppTokens.space8),
             Text(
               pos,
               style: TextStyle(fontWeight: FontWeight.bold, color: color),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppTokens.space12),
             Text(
               name,
               textAlign: TextAlign.center,
@@ -231,7 +232,7 @@ class _PositionHoldersScreenState extends State<PositionHoldersScreen> {
     return Container(
       decoration: BoxDecoration(
         color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppTokens.radius12),
         border: Border.all(color: AppTheme.border),
       ),
       child: Column(
@@ -241,7 +242,7 @@ class _PositionHoldersScreenState extends State<PositionHoldersScreen> {
             padding: EdgeInsets.all(AppSpacing.md),
             child: Text(
               'Complete Class Rankings',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTokens.font15),
             ),
           ),
           SingleChildScrollView(

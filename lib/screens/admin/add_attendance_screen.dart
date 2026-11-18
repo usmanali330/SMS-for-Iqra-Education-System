@@ -6,6 +6,7 @@ import '../../providers/attendance_provider.dart';
 import '../../providers/class_provider.dart';
 import '../../utils/utils.dart';
 import '../../widgets/widgets.dart';
+import '../../themes/app_tokens.dart';
 
 class AddAttendanceScreen extends StatefulWidget {
   const AddAttendanceScreen({super.key});
@@ -62,7 +63,7 @@ class _AddAttendanceScreenState extends State<AddAttendanceScreen> {
               ? 'Attendance saved successfully'
               : provider.errorMessage ?? 'Save failed',
         ),
-        backgroundColor: success ? Colors.green : null,
+        backgroundColor: success ? AppTokens.success : null,
       ),
     );
     if (success) context.go('/administrator');
@@ -121,7 +122,7 @@ class _AddAttendanceScreenState extends State<AddAttendanceScreen> {
           if (attendanceProvider.isLoading)
             const Center(
               child: Padding(
-                padding: EdgeInsets.all(32),
+                padding: EdgeInsets.all(AppTokens.space32),
                 child: CircularProgressIndicator(),
               ),
             )

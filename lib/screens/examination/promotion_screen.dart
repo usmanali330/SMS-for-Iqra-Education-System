@@ -8,6 +8,7 @@ import '../../providers/promotion_provider.dart';
 import '../../utils/utils.dart';
 import '../../widgets/widgets.dart';
 import '../../themes/app_theme.dart';
+import '../../themes/app_tokens.dart';
 
 class PromotionScreen extends StatefulWidget {
   const PromotionScreen({super.key});
@@ -133,14 +134,14 @@ class _PromotionScreenState extends State<PromotionScreen> {
     return Container(
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppTokens.radius12),
         border: Border.all(color: AppTheme.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(AppTokens.space16),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -226,7 +227,7 @@ class _PromotionScreenState extends State<PromotionScreen> {
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
         color: AppTheme.primaryBlue.withValues(alpha: 0.05),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppTokens.radius12),
         border: Border.all(color: AppTheme.primaryBlue.withValues(alpha: 0.1)),
       ),
       child: Column(
@@ -242,7 +243,7 @@ class _PromotionScreenState extends State<PromotionScreen> {
                   style: TextStyle(
                     color: AppTheme.primaryBlue,
                     fontWeight: FontWeight.w500,
-                    fontSize: 13,
+                    fontSize: AppTokens.font13,
                   ),
                 ),
               ),

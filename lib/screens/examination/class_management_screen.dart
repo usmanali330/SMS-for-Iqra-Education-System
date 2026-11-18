@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../utils/utils.dart';
 import '../../widgets/widgets.dart';
+import '../../themes/app_tokens.dart';
 
 class ClassManagementScreen extends StatefulWidget {
   const ClassManagementScreen({super.key});
@@ -76,7 +77,7 @@ class _ClassManagementScreenState extends State<ClassManagementScreen> {
                         icon: const Icon(
                           Icons.delete,
                           size: 20,
-                          color: Colors.red,
+                          color: AppTokens.error,
                         ),
                         onPressed: () {},
                       ),
