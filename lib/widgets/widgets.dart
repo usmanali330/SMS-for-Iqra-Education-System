@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter/services.dart';
 import '../themes/app_theme.dart';
+import '../themes/app_tokens.dart';
 
 // Export new widgets
 export 'reminder_widget.dart';
@@ -23,7 +24,7 @@ class LoadingWidget extends StatelessWidget {
         width: size,
         child: CircularProgressIndicator(
           valueColor: AlwaysStoppedAnimation<Color>(
-            color ?? AppTheme.primaryBlue,
+            color ?? AppTokens.corporateBlue,
           ),
           strokeWidth: 3.0,
         ),
@@ -125,56 +126,13 @@ class GradientButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: width ?? double.infinity,
+    return PrimaryButton(
+      label: label,
+      onPressed: onPressed,
+      isLoading: isLoading,
+      width: width,
       height: height,
-      decoration: BoxDecoration(
-        gradient: AppTheme.primaryGradient,
-        borderRadius: BorderRadius.circular(14),
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.primaryBlue.withValues(alpha: 0.25),
-            blurRadius: 16,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: isLoading ? null : onPressed,
-          borderRadius: BorderRadius.circular(14),
-          child: Center(
-            child: isLoading
-                ? const SizedBox(
-                    height: 24,
-                    width: 24,
-                    child: CircularProgressIndicator(
-                      color: Colors.white,
-                      strokeWidth: 2.5,
-                    ),
-                  )
-                : Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      if (icon != null) ...[
-                        Icon(icon, color: Colors.white, size: 20),
-                        const SizedBox(width: 10),
-                      ],
-                      Text(
-                        label,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 15,
-                          letterSpacing: 0.2,
-                        ),
-                      ),
-                    ],
-                  ),
-          ),
-        ),
-      ),
+      icon: icon,
     );
   }
 }
@@ -194,7 +152,7 @@ class PrimaryButton extends StatelessWidget {
     this.onPressed,
     this.isLoading = false,
     this.width,
-    this.height = 52,
+    this.height = AppTokens.primaryButtonHeight,
     this.icon,
     this.color,
     super.key,
@@ -202,77 +160,153 @@ class PrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool isGradient = color == null;
     final double? resolvedWidth =
-        width != null && width!.isFinite ? width : null;
+        width != null && width!.isFinite && width! >= 120 ? width : null;
 
-    return Container(
-      width: resolvedWidth,
-      height: height,
-      decoration: BoxDecoration(
-        gradient: isGradient ? AppTheme.primaryGradient : null,
-        color: color,
-        borderRadius: BorderRadius.circular(14),
-        boxShadow: isGradient
-            ? [
-                BoxShadow(
-                  color: AppTheme.primaryBlue.withValues(alpha: 0.2),
-                  blurRadius: 12,
-                  offset: const Offset(0, 6),
-                ),
-              ]
-            : null,
-      ),
-      child: ElevatedButton(
-        onPressed: isLoading ? null : onPressed,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: Colors.transparent,
-          shadowColor: Colors.transparent,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-          ),
-          padding: EdgeInsets.symmetric(
-            horizontal: resolvedWidth != null && resolvedWidth <= 120 ? 10 : 20,
-          ),
+    final button = ElevatedButton(
+      onPressed: isLoading ? null : onPressed,
+      style: ElevatedButton.styleFrom(
+        backgroundColor: color ?? AppTokens.orange,
+        foregroundColor: AppTokens.white,
+        disabledBackgroundColor: AppTokens.disabledFill,
+        disabledForegroundColor: AppTokens.mutedText,
+        minimumSize: Size(120, height),
+        padding: const EdgeInsets.symmetric(horizontal: AppTokens.space24),
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppTokens.radius12),
         ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (isLoading)
-              const SizedBox(
-                height: 22,
-                width: 22,
-                child: CircularProgressIndicator(
-                  color: Colors.white,
-                  strokeWidth: 2.5,
-                ),
-              )
-            else ...[
-              if (icon != null) ...[
-                Icon(icon, color: Colors.white, size: 18),
-                const SizedBox(width: 6),
-              ],
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  softWrap: false,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 15,
+      ),
+      child: isLoading
+          ? const SizedBox(
+              height: 20,
+              width: 20,
+              child: CircularProgressIndicator(strokeWidth: 2.5, color: AppTokens.white),
+            )
+          : Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (icon != null) ...[
+                  Icon(icon, color: AppTokens.white, size: 20),
+                  const SizedBox(width: AppTokens.space8),
+                ],
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    softWrap: false,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: AppTokens.white,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 15,
+                    ),
                   ),
                 ),
-              ),
-            ],
-          ],
-        ),
-      ),
+              ],
+            ),
     );
+    return SizedBox(width: resolvedWidth, height: height, child: button);
   }
+}
+
+class SecondaryButton extends StatelessWidget {
+  final String label;
+  final VoidCallback? onPressed;
+  final double height;
+  final double? width;
+
+  const SecondaryButton({super.key, required this.label, required this.onPressed, this.height = AppTokens.primaryButtonHeight, this.width});
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: width,
+    height: height,
+    child: OutlinedButton(onPressed: onPressed, child: Text(label)),
+  );
+}
+
+class ToolButton extends StatelessWidget {
+  final String label;
+  final VoidCallback? onPressed;
+  final IconData? icon;
+  final double height;
+  final double? width;
+
+  const ToolButton({super.key, required this.label, required this.onPressed, this.icon, this.height = AppTokens.primaryButtonHeight, this.width});
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: width,
+    height: height,
+    child: FilledButton(
+      onPressed: onPressed,
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        if (icon != null) ...[Icon(icon, size: 20), const SizedBox(width: AppTokens.space8)],
+        Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis)),
+      ]),
+    ),
+  );
+}
+
+class DangerButton extends StatelessWidget {
+  final String label;
+  final VoidCallback? onPressed;
+  final double height;
+  final double? width;
+
+  const DangerButton({super.key, required this.label, required this.onPressed, this.height = AppTokens.primaryButtonHeight, this.width});
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: width,
+    height: height,
+    child: ElevatedButton(
+      onPressed: onPressed,
+      style: ElevatedButton.styleFrom(
+        backgroundColor: AppTokens.error,
+        foregroundColor: AppTokens.white,
+        disabledBackgroundColor: AppTokens.disabledFill,
+        disabledForegroundColor: AppTokens.mutedText,
+        minimumSize: Size(120, height),
+        elevation: 0,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppTokens.radius12)),
+      ),
+      child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+    ),
+  );
+}
+
+class CompactButton extends StatelessWidget {
+  final String label;
+  final VoidCallback? onPressed;
+  final bool danger;
+
+  const CompactButton({super.key, required this.label, required this.onPressed, this.danger = false});
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: AppTokens.compactButtonHeight,
+    child: danger
+        ? DangerButton(label: label, onPressed: onPressed, height: AppTokens.compactButtonHeight)
+        : ElevatedButton(
+            onPressed: onPressed,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTokens.orange,
+              foregroundColor: AppTokens.white,
+              disabledBackgroundColor: AppTokens.disabledFill,
+              disabledForegroundColor: AppTokens.mutedText,
+              minimumSize: const Size(0, AppTokens.compactButtonHeight),
+              padding: const EdgeInsets.symmetric(horizontal: AppTokens.space12),
+              elevation: 0,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppTokens.radius10)),
+              textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+            ),
+            child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+          ),
+  );
 }
 
 // Feature Card (Alias for ModuleGridItem)
@@ -351,7 +385,7 @@ class _CustomTextFieldState extends State<CustomTextField> {
                   text: widget.label!,
                   style: theme.textTheme.titleMedium?.copyWith(
                     color: _isFocused
-                        ? AppTheme.primaryBlue
+                        ? AppTokens.corporateBlue
                         : AppTheme.textSecondary,
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
@@ -361,14 +395,14 @@ class _CustomTextFieldState extends State<CustomTextField> {
                   const TextSpan(
                     text: ' *',
                     style: TextStyle(
-                      color: AppTheme.errorRed,
+                      color: AppTokens.orange,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
               ],
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppTokens.fieldLabelGap),
         ],
         Focus(
           onFocusChange: (hasFocus) => setState(() => _isFocused = hasFocus),
@@ -386,19 +420,16 @@ class _CustomTextFieldState extends State<CustomTextField> {
             enabled: widget.enabled,
             readOnly: widget.readOnly,
             onTap: widget.onTap,
-            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+            style: Theme.of(context).textTheme.bodyLarge,
             decoration: InputDecoration(
               hintText: widget.hint,
-              hintStyle: TextStyle(
-                color: AppTheme.textMuted.withValues(alpha: 0.6),
-                fontSize: 14,
-              ),
+              hintStyle: Theme.of(context).inputDecorationTheme.hintStyle,
               prefixIcon: widget.prefixIcon != null
                   ? Icon(
                       widget.prefixIcon,
                       size: 20,
                       color: _isFocused
-                          ? AppTheme.primaryBlue
+                          ? AppTokens.corporateBlue
                           : AppTheme.textMuted,
                     )
                   : null,
@@ -425,8 +456,8 @@ class _CustomTextFieldState extends State<CustomTextField> {
                           )
                         : null),
               fillColor: widget.enabled
-                  ? theme.colorScheme.surface
-                  : theme.colorScheme.onSurface.withValues(alpha: 0.03),
+                  ? AppTokens.inputFill
+                  : AppTokens.disabledFill,
             ),
           ),
         ),
@@ -478,14 +509,14 @@ class CustomDatePicker extends StatelessWidget {
                   const TextSpan(
                     text: ' *',
                     style: TextStyle(
-                      color: AppTheme.errorRed,
+                      color: AppTokens.orange,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
               ],
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppTokens.fieldLabelGap),
         ],
         InkWell(
           onTap: () async {
@@ -500,7 +531,7 @@ class CustomDatePicker extends StatelessWidget {
                     colorScheme: isDark
                         ? theme.colorScheme
                         : theme.colorScheme.copyWith(
-                            primary: AppTheme.primaryBlue,
+                            primary: AppTokens.corporateBlue,
                           ),
                   ),
                   child: child!,
@@ -510,26 +541,26 @@ class CustomDatePicker extends StatelessWidget {
             if (date != null) onDateSelected(date);
           },
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+            padding: const EdgeInsets.symmetric(horizontal: AppTokens.space16, vertical: AppTokens.space12),
             decoration: BoxDecoration(
-              color: theme.colorScheme.surface,
-              border: Border.all(color: theme.dividerColor),
-              borderRadius: BorderRadius.circular(12),
+              color: AppTokens.inputFill,
+              border: Border.all(color: AppTokens.border, width: 1.5),
+              borderRadius: BorderRadius.circular(AppTokens.radius12),
             ),
             child: Row(
               children: [
                 Icon(
                   Icons.calendar_today_outlined,
-                  size: 18,
+                  size: 20,
                   color: AppTheme.textMuted,
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: AppTokens.space8),
                 Text(
                   selectedDate == null
                       ? 'Select Date'
                       : "${selectedDate!.day.toString().padLeft(2, '0')}/${selectedDate!.month.toString().padLeft(2, '0')}/${selectedDate!.year}",
                   style: TextStyle(
-                    fontSize: 15,
+                    fontSize: 14,
                     fontWeight: FontWeight.w600,
                     color: selectedDate == null
                         ? AppTheme.textMuted
@@ -669,14 +700,14 @@ class CustomDropdown<T> extends StatelessWidget {
                   const TextSpan(
                     text: ' *',
                     style: TextStyle(
-                      color: AppTheme.errorRed,
+                      color: AppTokens.orange,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
               ],
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppTokens.fieldLabelGap),
         ],
         DropdownButtonFormField<T>(
           key: ValueKey<Object?>(
@@ -710,8 +741,8 @@ class CustomDropdown<T> extends StatelessWidget {
           decoration: InputDecoration(
             hintText: hint,
             contentPadding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 16,
+              horizontal: AppTokens.space16,
+              vertical: AppTokens.space12,
             ),
           ),
           dropdownColor: Theme.of(context).colorScheme.surface,
@@ -745,31 +776,29 @@ class _ModuleGridItemState extends State<ModuleGridItem> {
   @override
   Widget build(BuildContext context) {
     return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 132),
+      constraints: const BoxConstraints(minHeight: 184),
       child: Card(
-        elevation: 0,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
-          side: BorderSide(color: Theme.of(context).dividerColor),
-        ),
+        elevation: 1,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppTokens.radius16), side: const BorderSide(color: AppTokens.border)),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: widget.onTap,
-          borderRadius: BorderRadius.circular(18),
-          hoverColor: AppTheme.primaryBlue.withValues(alpha: 0.04),
-          focusColor: AppTheme.primaryBlue.withValues(alpha: 0.06),
-          splashColor: AppTheme.primaryBlue.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(AppTokens.radius16),
+          hoverColor: AppTokens.lightTint,
+          focusColor: AppTokens.lightTint,
+          splashColor: AppTokens.corporateBlue.withValues(alpha: 0.08),
           child: Padding(
-            padding: const EdgeInsets.all(16.0),
+            padding: const EdgeInsets.all(AppTokens.cardPadding),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Container(
-                  padding: const EdgeInsets.all(10),
+                  width: 40,
+                  height: 40,
                   decoration: BoxDecoration(
-                    color: AppTheme.primaryBlue.withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(10),
+                    color: AppTokens.lightTint,
+                    borderRadius: BorderRadius.circular(AppTokens.radius10),
                   ),
                   child: Icon(
                     widget.icon,
@@ -777,24 +806,23 @@ class _ModuleGridItemState extends State<ModuleGridItem> {
                     size: 24,
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppTokens.space12),
                 Text(
                   widget.title,
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
                     letterSpacing: -0.3,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: AppTokens.space8),
                 Text(
                   widget.description,
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    fontSize: 12,
-                    height: 1.3,
-                    fontWeight: FontWeight.w500,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w400,
                   ),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
@@ -864,19 +892,19 @@ class ModuleHeader extends StatelessWidget {
                         },
                     icon: const Icon(
                       Icons.arrow_back_ios_new_rounded,
-                      size: 18,
+                    size: 20,
                     ),
                     style: IconButton.styleFrom(
                       backgroundColor: theme.colorScheme.onSurface.withValues(
                         alpha: 0.05,
                       ),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(AppTokens.radius10),
                       ),
                     ),
                   ),
                 ),
-                const SizedBox(width: 16),
+                const SizedBox(width: AppTokens.space16),
               ],
               Expanded(
                 child: Column(
@@ -887,7 +915,7 @@ class ModuleHeader extends StatelessWidget {
                       style: theme.textTheme.displaySmall?.copyWith(
                         fontWeight: FontWeight.w900,
                         letterSpacing: -1,
-                        fontSize: isMobile ? 20 : (isTablet ? 22 : 24),
+                        fontSize: isMobile ? 18 : (isTablet ? 22 : 28),
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -902,14 +930,14 @@ class ModuleHeader extends StatelessWidget {
                 ),
               ),
               if (!isMobile && actions != null) ...[
-                const SizedBox(width: 16),
-                Row(children: actions!),
+                const SizedBox(width: AppTokens.space16),
+                Wrap(spacing: AppTokens.space12, runSpacing: AppTokens.space8, alignment: WrapAlignment.end, children: actions!),
               ],
             ],
           ),
           if (isMobile && actions != null) ...[
             const SizedBox(height: 16),
-            Wrap(spacing: 8, runSpacing: 8, children: actions!),
+            Wrap(spacing: AppTokens.space12, runSpacing: AppTokens.space8, children: actions!),
           ],
         ],
       ),
@@ -943,9 +971,7 @@ class DataTableHeader extends StatelessWidget {
         vertical: isMobile ? 12 : 16,
       ),
       decoration: BoxDecoration(
-        color: Theme.of(context).brightness == Brightness.dark
-            ? Theme.of(context).colorScheme.surface.withValues(alpha: 0.5)
-            : const Color(0xFFF8FAFC),
+            color: AppTokens.royalBlue,
         border: Border(
           bottom: BorderSide(color: Theme.of(context).dividerColor),
         ),
@@ -962,15 +988,16 @@ class DataTableHeader extends StatelessWidget {
                     vertical: 4,
                   ),
                   decoration: BoxDecoration(
-                    color: AppTheme.primaryBlue.withValues(alpha: 0.05),
-                    borderRadius: BorderRadius.circular(4),
+                    color: AppTokens.corporateBlue,
+                    borderRadius: BorderRadius.circular(AppTokens.radius10),
                   ),
                   child: Text(
                     col.toUpperCase(),
                     style: Theme.of(context).textTheme.labelSmall?.copyWith(
                       letterSpacing: 0.5,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 14,
+                      color: AppTokens.white,
                     ),
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -988,9 +1015,10 @@ class DataTableHeader extends StatelessWidget {
                   width: width,
                   child: Text(
                     col.toUpperCase(),
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      letterSpacing: 1,
-                      fontWeight: FontWeight.w800,
+                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                      letterSpacing: 0,
+                      fontWeight: FontWeight.w700,
+                      color: AppTokens.white,
                     ),
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -1033,13 +1061,13 @@ class DataTableRow extends StatelessWidget {
         IconButton(
           icon: const Icon(
             Icons.check_circle_outline,
-            size: 18,
+            size: 20,
             color: AppTheme.success,
           ),
           tooltip: 'Mark as paid',
           onPressed: onMarkPaid,
           padding: EdgeInsets.zero,
-          constraints: const BoxConstraints(),
+          constraints: const BoxConstraints.tightFor(width: AppTokens.compactIconButtonSize, height: AppTokens.compactIconButtonSize),
         ),
       );
     }
@@ -1048,13 +1076,13 @@ class DataTableRow extends StatelessWidget {
         IconButton(
           icon: const Icon(
             Icons.edit_outlined,
-            size: 18,
-            color: AppTheme.primaryBlue,
+            size: 20,
+            color: AppTokens.royalBlue,
           ),
           tooltip: 'Edit',
           onPressed: onEdit,
           padding: EdgeInsets.zero,
-          constraints: const BoxConstraints(),
+          constraints: const BoxConstraints.tightFor(width: AppTokens.compactIconButtonSize, height: AppTokens.compactIconButtonSize),
         ),
       );
     }
@@ -1063,13 +1091,13 @@ class DataTableRow extends StatelessWidget {
         IconButton(
           icon: const Icon(
             Icons.delete_outline,
-            size: 18,
+            size: 20,
             color: AppTheme.danger,
           ),
           tooltip: 'Delete',
           onPressed: onDelete,
           padding: EdgeInsets.zero,
-          constraints: const BoxConstraints(),
+          constraints: const BoxConstraints.tightFor(width: AppTokens.compactIconButtonSize, height: AppTokens.compactIconButtonSize),
         ),
       );
     }
@@ -1088,10 +1116,12 @@ class DataTableRow extends StatelessWidget {
 
     return InkWell(
       onTap: onTap,
+      hoverColor: AppTokens.lightTint,
       child: Container(
+        constraints: const BoxConstraints(minHeight: 52),
         padding: EdgeInsets.symmetric(
-          horizontal: isMobile ? 12 : 24,
-          vertical: isMobile ? 12 : 20,
+          horizontal: isMobile ? AppTokens.space12 : AppTokens.space16,
+          vertical: isMobile ? AppTokens.space12 : AppTokens.space16,
         ),
         decoration: BoxDecoration(
           color:
@@ -1099,8 +1129,8 @@ class DataTableRow extends StatelessWidget {
               (isEven
                   ? (isDark
                         ? theme.colorScheme.surface.withValues(alpha: 0.3)
-                        : const Color(0xFFFDFDFD))
-                  : (isDark ? theme.colorScheme.surface : Colors.white)),
+                        : AppTokens.white)
+                  : (isDark ? theme.colorScheme.surface : AppTokens.white)),
           border: Border(
             bottom: BorderSide(
               color: theme.dividerColor.withValues(alpha: 0.5),
@@ -1109,8 +1139,8 @@ class DataTableRow extends StatelessWidget {
         ),
         child: isMobile
             ? Wrap(
-                spacing: 8,
-                runSpacing: 8,
+                spacing: AppTokens.space8,
+                runSpacing: AppTokens.space8,
                 children: values.asMap().entries.map((entry) {
                   final index = entry.key;
                   final val = entry.value;
@@ -1118,8 +1148,8 @@ class DataTableRow extends StatelessWidget {
                   Widget child = Text(
                     val,
                     style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w400,
                       color: Theme.of(context).textTheme.bodyLarge?.color,
                     ),
                     overflow: TextOverflow.ellipsis,
@@ -1133,7 +1163,7 @@ class DataTableRow extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Flexible(child: child),
-                        const SizedBox(width: 4),
+                        const SizedBox(width: AppTokens.space4),
                         ...actionButtons,
                       ],
                     );
@@ -1161,7 +1191,7 @@ class DataTableRow extends StatelessWidget {
                     val,
                     style: TextStyle(
                       fontSize: 14,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w400,
                       color: Theme.of(context).textTheme.bodyLarge?.color,
                     ),
                     overflow: TextOverflow.ellipsis,
@@ -1216,21 +1246,21 @@ class EmptyState extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
-                color: AppTheme.primaryBlue.withValues(alpha: 0.05),
+                color: AppTokens.lightTint,
                 shape: BoxShape.circle,
               ),
               child: Icon(
                 icon,
-                size: 64,
-                color: AppTheme.primaryBlue.withValues(alpha: 0.5),
+                size: 48,
+                color: AppTokens.royalBlue,
               ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: AppTokens.space24),
             Text(
               title,
               style: const TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.w800,
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
                 letterSpacing: -0.5,
               ),
             ),
@@ -1321,37 +1351,34 @@ class _InfoCardState extends State<InfoCard> {
   @override
   Widget build(BuildContext context) {
     final themeColor = widget.color ?? AppTheme.primaryBlue;
-    final isMobile = MediaQuery.of(context).size.width < 600;
 
     return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 96),
+      constraints: const BoxConstraints(minHeight: 144),
       child: Card(
-        elevation: 0,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: Theme.of(context).dividerColor),
-        ),
+        elevation: 1,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppTokens.radius16), side: const BorderSide(color: AppTokens.border)),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: widget.onTap,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppTokens.radius16),
           hoverColor: themeColor.withValues(alpha: 0.04),
           focusColor: themeColor.withValues(alpha: 0.06),
           splashColor: themeColor.withValues(alpha: 0.08),
           child: Padding(
-            padding: EdgeInsets.all(isMobile ? 16 : 24),
+            padding: const EdgeInsets.all(AppTokens.cardPadding),
             child: Row(
               children: [
                 if (widget.icon != null) ...[
                   Container(
-                    padding: const EdgeInsets.all(12),
+                    width: 40,
+                    height: 40,
                     decoration: BoxDecoration(
                       color: themeColor.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(11),
                     ),
                     child: Icon(widget.icon, size: 24, color: themeColor),
                   ),
-                  const SizedBox(width: 20),
+                  const SizedBox(width: AppTokens.space16),
                 ],
                 Expanded(
                   child: Column(
@@ -1365,14 +1392,13 @@ class _InfoCardState extends State<InfoCard> {
                               fontWeight: FontWeight.w800,
                             ),
                       ),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: AppTokens.space8),
                       Text(
                         widget.value,
                         style: Theme.of(context).textTheme.headlineSmall
                             ?.copyWith(
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -0.5,
-                              fontSize: isMobile ? 18 : null,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 22,
                             ),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,

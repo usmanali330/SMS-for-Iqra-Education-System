@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../themes/app_tokens.dart';
 export 'overflow_fix.dart'; // Export overflow prevention utilities
 
 class AppConstants {
@@ -34,42 +35,28 @@ class AppConstants {
 }
 
 class AppSpacing {
-  static const double xs = 4.0;
-  static const double sm = 8.0;
-  static const double md = 12.0;
-  static const double lg = 16.0;
-  static const double xl = 24.0;
-  static const double xxl = 32.0;
-  static const double xxxl = 48.0;
+  static const double xs = AppTokens.space4;
+  static const double sm = AppTokens.space8;
+  static const double md = AppTokens.space12;
+  static const double lg = AppTokens.space16;
+  static const double xl = AppTokens.space24;
+  static const double xxl = AppTokens.space32;
+  static const double xxxl = AppTokens.space32;
 }
 
 class AppRadius {
-  static const double xs = 4.0;
-  static const double sm = 8.0;
-  static const double md = 12.0;
-  static const double lg = 16.0;
-  static const double xl = 20.0;
-  static const double full = 9999.0;
+  static const double xs = AppTokens.radius10;
+  static const double sm = AppTokens.radius10;
+  static const double md = AppTokens.radius12;
+  static const double lg = AppTokens.radius16;
+  static const double xl = AppTokens.radius16;
+  static const double full = AppTokens.radiusFull;
 }
 
 class AppShadows {
-  static const BoxShadow light = BoxShadow(
-    color: Color(0x0D000000),
-    blurRadius: 2,
-    offset: Offset(0, 1),
-  );
-
-  static const BoxShadow medium = BoxShadow(
-    color: Color(0x19000000),
-    blurRadius: 8,
-    offset: Offset(0, 4),
-  );
-
-  static const BoxShadow large = BoxShadow(
-    color: Color(0x26000000),
-    blurRadius: 16,
-    offset: Offset(0, 10),
-  );
+  static const BoxShadow light = AppTokens.shadowLight;
+  static const BoxShadow medium = AppTokens.shadowMedium;
+  static const BoxShadow large = AppTokens.shadowLarge;
 }
 
 // Responsive size helper
