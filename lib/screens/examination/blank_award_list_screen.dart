@@ -79,7 +79,7 @@ class _BlankAwardListScreenState extends State<BlankAwardListScreen> {
       subjectName: subject.subjectName,
       className: context.read<ClassProvider>().classLabel(schoolClass),
       students: students,
-      schoolName: settings.schoolName,
+      schoolName: settings.documentSchoolName,
       schoolAddress: settings.schoolAddress,
       schoolPhone: settings.schoolPhone,
       logoBytes: settings.schoolLogoBytes,
@@ -109,7 +109,8 @@ class _BlankAwardListScreenState extends State<BlankAwardListScreen> {
           children: [
             const ModuleHeader(
               title: 'Blank Award List',
-              subtitle: 'Generate A4 manual marks-entry sheets from SQLite data',
+              subtitle:
+                  'Generate A4 manual marks-entry sheets from SQLite data',
               showBackButton: false,
             ),
             const SizedBox(height: AppSpacing.xl),

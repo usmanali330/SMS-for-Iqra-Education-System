@@ -14,6 +14,7 @@ class SettingsModel {
   final String? logoPath;
   final String? stampPath;
   final int? examPassPercentage;
+  final Map<String, dynamic> configuration;
 
   SettingsModel({
     this.id,
@@ -29,6 +30,7 @@ class SettingsModel {
     this.logoPath,
     this.stampPath,
     this.examPassPercentage,
+    this.configuration = const {},
   });
 
   SettingsModel copyWith({
@@ -45,6 +47,7 @@ class SettingsModel {
     String? logoPath,
     String? stampPath,
     int? examPassPercentage,
+    Map<String, dynamic>? configuration,
   }) {
     return SettingsModel(
       id: id ?? this.id,
@@ -60,6 +63,7 @@ class SettingsModel {
       logoPath: logoPath ?? this.logoPath,
       stampPath: stampPath ?? this.stampPath,
       examPassPercentage: examPassPercentage ?? this.examPassPercentage,
+      configuration: configuration ?? this.configuration,
     );
   }
 
@@ -78,6 +82,7 @@ class SettingsModel {
       'logo_path': logoPath,
       'stamp_path': stampPath,
       'exam_pass_percentage': examPassPercentage,
+      'configuration_json': json.encode(configuration),
     };
   }
 
@@ -96,10 +101,25 @@ class SettingsModel {
       logoPath: map['logo_path'],
       stampPath: map['stamp_path'],
       examPassPercentage: map['exam_pass_percentage'],
+      configuration: _decodeConfiguration(map['configuration_json']),
     );
   }
 
   String toJson() => json.encode(toMap());
 
-  factory SettingsModel.fromJson(String source) => SettingsModel.fromMap(json.decode(source));
+  factory SettingsModel.fromJson(String source) =>
+      SettingsModel.fromMap(json.decode(source));
+}
+
+Map<String, dynamic> _decodeConfiguration(Object? value) {
+  if (value is Map<String, dynamic>) return value;
+  if (value is String && value.isNotEmpty) {
+    try {
+      final decoded = json.decode(value);
+      if (decoded is Map<String, dynamic>) return decoded;
+    } catch (_) {
+      // Ignore malformed optional settings and keep existing columns usable.
+    }
+  }
+  return const {};
 }

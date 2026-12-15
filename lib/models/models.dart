@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'dart:convert';
 import 'settings_model.dart';
 
 // User/Admin model
@@ -478,6 +479,14 @@ class SchoolSettings {
   final int examPassPercentage;
   final Uint8List? logoBytes;
   final Uint8List? stampBytes;
+  final Map<String, dynamic> configuration;
+
+  String get documentSchoolName {
+    final configured = configuration['document_school_name'];
+    return configured is String && configured.trim().isNotEmpty
+        ? configured.trim()
+        : schoolName;
+  }
 
   SchoolSettings({
     required this.id,
@@ -495,6 +504,7 @@ class SchoolSettings {
     required this.examPassPercentage,
     this.logoBytes,
     this.stampBytes,
+    this.configuration = const {},
   });
 
   factory SchoolSettings.fromJson(Map<String, dynamic> json) {
@@ -514,6 +524,7 @@ class SchoolSettings {
       examPassPercentage: json['exam_pass_percentage'] ?? 40,
       logoBytes: json['logo_bytes'],
       stampBytes: json['stamp_bytes'],
+      configuration: _decodeSchoolConfiguration(json['configuration_json']),
     );
   }
 
@@ -532,6 +543,7 @@ class SchoolSettings {
       'logo_path': logoPath,
       'stamp_path': stampPath,
       'exam_pass_percentage': examPassPercentage,
+      'configuration_json': jsonEncode(configuration),
     };
   }
 
@@ -551,6 +563,9 @@ class SchoolSettings {
     int? examPassPercentage,
     Uint8List? logoBytes,
     Uint8List? stampBytes,
+    Map<String, dynamic>? configuration,
+    bool clearLogoPath = false,
+    bool clearStampPath = false,
   }) {
     return SchoolSettings(
       id: id ?? this.id,
@@ -563,11 +578,12 @@ class SchoolSettings {
       schoolMotto: schoolMotto ?? this.schoolMotto,
       registrationNo: registrationNo ?? this.registrationNo,
       academicSession: academicSession ?? this.academicSession,
-      logoPath: logoPath ?? this.logoPath,
-      stampPath: stampPath ?? this.stampPath,
+      logoPath: clearLogoPath ? null : logoPath ?? this.logoPath,
+      stampPath: clearStampPath ? null : stampPath ?? this.stampPath,
       examPassPercentage: examPassPercentage ?? this.examPassPercentage,
       logoBytes: logoBytes ?? this.logoBytes,
       stampBytes: stampBytes ?? this.stampBytes,
+      configuration: configuration ?? this.configuration,
     );
   }
 
@@ -587,6 +603,7 @@ class SchoolSettings {
       logoPath: logoPath,
       stampPath: stampPath,
       examPassPercentage: examPassPercentage,
+      configuration: configuration,
     );
   }
 
@@ -594,6 +611,19 @@ class SchoolSettings {
   SchoolSettings toPortalSettings() {
     return this;
   }
+}
+
+Map<String, dynamic> _decodeSchoolConfiguration(Object? value) {
+  if (value is Map<String, dynamic>) return value;
+  if (value is String && value.isNotEmpty) {
+    try {
+      final decoded = jsonDecode(value);
+      if (decoded is Map<String, dynamic>) return decoded;
+    } catch (_) {
+      // Preserve compatibility if an optional configuration payload is invalid.
+    }
+  }
+  return const {};
 }
 
 // Student Model

@@ -88,7 +88,6 @@ class _AddStudentScreenState extends State<AddStudentScreen> {
     _fatherNameController.dispose();
     _motherNameController.dispose();
     _studentIdController.dispose();
-    _phoneController.dispose();
     _parentContactController.dispose();
     _emailController.dispose();
     _addressController.dispose();

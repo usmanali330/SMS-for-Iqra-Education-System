@@ -47,9 +47,9 @@ class _StudentListScreenState extends State<StudentListScreen> {
   }
 
   void _handleEdit(StudentModel student) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Edit ${_fullName(student)}')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('Edit ${_fullName(student)}')));
   }
 
   Future<void> _handleDelete(StudentModel student) async {
@@ -85,7 +85,9 @@ class _StudentListScreenState extends State<StudentListScreen> {
       SnackBar(
         content: Text(
           success
-              ? provider.lastDeleteArchived ? 'Student marked inactive; history was kept' : 'Student deleted successfully'
+              ? provider.lastDeleteArchived
+                    ? 'Student marked inactive; history was kept'
+                    : 'Student deleted successfully'
               : provider.errorMessage ?? 'Failed to delete student',
         ),
       ),
@@ -234,14 +236,15 @@ class _StudentListScreenState extends State<StudentListScreen> {
               ? ['ID', 'Name', 'Class']
               : ['ID', 'Name', 'Class', 'Parent', 'Status'];
           final widths = isMobile
-              ? [100.0, 220.0, 140.0]
-              : [110.0, 220.0, 160.0, 180.0, 100.0];
+              ? [118.0, 220.0, 132.0]
+              : [142.0, 220.0, 156.0, 174.0, 96.0];
 
           return SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: ConstrainedBox(
               constraints: BoxConstraints(
-                minWidth: isMobile ? 500 : constraints.maxWidth,
+                minWidth: widths.reduce((a, b) => a + b) + 24,
+                maxWidth: constraints.maxWidth,
               ),
               child: Column(
                 children: [

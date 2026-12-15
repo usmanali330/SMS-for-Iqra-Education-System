@@ -123,16 +123,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       Expanded(
                         child: Container(
                           decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [
-                                Theme.of(context).scaffoldBackgroundColor,
-                                AppTheme.primaryBlueLight.withValues(
-                                  alpha: 0.45,
-                                ),
-                              ],
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                            ),
+                            color: Theme.of(context).scaffoldBackgroundColor,
                           ),
                           child: widget.child,
                         ),
@@ -171,7 +162,7 @@ class _HomeScreenState extends State<HomeScreen> {
     bool isCollapsed,
   ) {
     final isTablet = ResponsiveSize.isTablet(context);
-    final sidebarWidth = isCollapsed ? 88.0 : (isTablet ? 240.0 : 280.0);
+    final sidebarWidth = isCollapsed ? 72.0 : (isTablet ? 224.0 : 248.0);
 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 300),
@@ -194,13 +185,16 @@ class _HomeScreenState extends State<HomeScreen> {
           _buildSidebarHeader(isCollapsed),
           Expanded(
             child: ListView.builder(
-              padding: const EdgeInsets.symmetric(horizontal: AppTokens.space16, vertical: AppTokens.space12),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppTokens.space12,
+                vertical: AppTokens.space8,
+              ),
               itemCount: navItems.length,
               itemBuilder: (context, index) {
                 final isSelected = selectedIndex == index;
                 final item = navItems[index];
                 return Padding(
-                padding: const EdgeInsets.only(bottom: AppTokens.space8),
+                  padding: const EdgeInsets.only(bottom: AppTokens.space4),
                   child: Material(
                     color: Colors.transparent,
                     child: InkWell(
@@ -215,14 +209,15 @@ class _HomeScreenState extends State<HomeScreen> {
                         duration: const Duration(milliseconds: 200),
                         padding: EdgeInsets.symmetric(
                           horizontal: isCollapsed ? 0 : AppTokens.space16,
-                          vertical: AppTokens.space12,
+                          vertical: AppTokens.space8,
                         ),
                         decoration: BoxDecoration(
-                          gradient: isSelected
-                              ? AppTheme.primaryGradient
-                              : null,
-                          color: isSelected ? null : Colors.transparent,
-                          borderRadius: BorderRadius.circular(AppTokens.radius12),
+                          color: isSelected
+                              ? Theme.of(context).colorScheme.primary
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(
+                            AppTokens.radius12,
+                          ),
                           boxShadow: isSelected
                               ? [
                                   BoxShadow(
@@ -286,21 +281,18 @@ class _HomeScreenState extends State<HomeScreen> {
     final settingsProvider = context.watch<SchoolSettingsProvider>();
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final schoolSettings = settingsProvider.settings;
     final logoBytes = settingsProvider.schoolLogoBytes;
-    final String schoolName = schoolSettings?.schoolName ?? 'EDUCORE';
-    final String schoolSubtitle = schoolSettings != null
-        ? 'School ERP'
-        : 'Management System';
+    final String schoolName = settingsProvider.schoolName;
+    final String schoolSubtitle = 'Management System';
 
     return Container(
-      height: 80,
-      padding: EdgeInsets.symmetric(horizontal: isCollapsed ? 0 : AppTokens.space24),
+      height: 64,
+      padding: EdgeInsets.symmetric(
+        horizontal: isCollapsed ? 0 : AppTokens.space16,
+      ),
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        border: Border(
-          bottom: BorderSide(color: theme.dividerColor, width: 1),
-        ),
+        border: Border(bottom: BorderSide(color: theme.dividerColor, width: 1)),
       ),
       child: isCollapsed
           ? _buildLogoMark(logoBytes, size: 42, iconSize: 24)
@@ -342,41 +334,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildSidebarFooter(bool isCollapsed) {
-    if (isCollapsed) return const SizedBox(height: AppTokens.space24);
-    return Container(
-      padding: const EdgeInsets.all(AppTokens.space24),
-      decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: AppTheme.border, width: 1)),
-      ),
-      child: Column(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(AppTokens.space12),
-            decoration: BoxDecoration(
-              color: AppTheme.primaryBlueLight.withValues(alpha: 0.7),
-              borderRadius: BorderRadius.circular(AppTokens.radius10),
-            ),
-            child: Row(
-              children: [
-                const Icon(
-                  Icons.help_outline,
-                  size: 20,
-                  color: AppTheme.textSecondary,
-                ),
-                const SizedBox(width: AppTokens.space12),
-                Text(
-                  'Help Center',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: AppTheme.textDark,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
+    return const SizedBox.shrink();
   }
 
   Widget _buildHeader(
@@ -389,13 +347,18 @@ class _HomeScreenState extends State<HomeScreen> {
     final String location = GoRouterState.of(context).uri.path;
     final foregroundColor = theme.colorScheme.onSurface;
     final mutedColor = foregroundColor.withValues(alpha: 0.64);
-    final schoolName = context.watch<SchoolSettingsProvider>().schoolName;
+    final selectedIndex = _getSelectedIndex(context, navItems);
+    final pageTitle = selectedIndex >= 0
+        ? navItems[selectedIndex].title
+        : context.watch<SchoolSettingsProvider>().schoolName;
 
     final bool isSubRoute = !navItems.any((item) => item.route == location);
 
     return Container(
-      height: 80,
-      padding: const EdgeInsets.symmetric(horizontal: AppTokens.space24),
+      height: 64,
+      padding: EdgeInsets.symmetric(
+        horizontal: isMobile ? AppTokens.space8 : AppTokens.space16,
+      ),
       decoration: BoxDecoration(
         color: theme.colorScheme.surface.withValues(alpha: 0.96),
         border: Border(
@@ -453,16 +416,17 @@ class _HomeScreenState extends State<HomeScreen> {
                 }
               },
             ),
-          const SizedBox(width: AppTokens.space16),
-          if (!isMobile)
-            Text(
-              schoolName,
+          SizedBox(width: AppTokens.space8),
+          Flexible(
+            child: Text(
+              pageTitle,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: Theme.of(
                 context,
               ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
             ),
+          ),
           const Spacer(),
           Row(
             children: [
@@ -474,15 +438,17 @@ class _HomeScreenState extends State<HomeScreen> {
                 onPressed: () => themeProvider.toggleTheme(),
                 tooltip: 'Toggle Theme',
               ),
-              const SizedBox(width: AppTokens.space12),
+              SizedBox(width: AppTokens.space4),
               _buildNotificationButton(context),
-              const SizedBox(width: AppTokens.space24),
-              Container(
-                height: 40,
-                width: 1,
-                color: theme.dividerColor.withValues(alpha: 0.8),
-              ),
-              const SizedBox(width: AppTokens.space24),
+              SizedBox(width: isMobile ? AppTokens.space4 : AppTokens.space12),
+              if (!isMobile) ...[
+                Container(
+                  height: 40,
+                  width: 1,
+                  color: theme.dividerColor.withValues(alpha: 0.8),
+                ),
+                const SizedBox(width: AppTokens.space12),
+              ],
               _buildProfileSection(
                 context,
                 isMobile,
@@ -524,7 +490,10 @@ class _HomeScreenState extends State<HomeScreen> {
             top: 6,
             child: Container(
               constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
-              padding: const EdgeInsets.symmetric(horizontal: AppTokens.space8, vertical: AppTokens.space4),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppTokens.space8,
+                vertical: AppTokens.space4,
+              ),
               decoration: BoxDecoration(
                 color: AppTheme.danger,
                 shape: unreadCount < 10 ? BoxShape.circle : BoxShape.rectangle,
@@ -598,7 +567,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return Material(
       elevation: 12,
       shadowColor: AppTokens.royalBlue.withValues(alpha: 0.16),
-            borderRadius: BorderRadius.circular(AppTokens.radius12),
+      borderRadius: BorderRadius.circular(AppTokens.radius12),
       color: theme.cardColor,
       child: Container(
         width: 210,
@@ -741,7 +710,12 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       clipBehavior: Clip.antiAlias,
       child: logoBytes == null
-          ? Icon(Icons.school, color: AppTokens.white, size: iconSize)
+          ? Image.asset(
+              'assets/images/logo.png',
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) =>
+                  Icon(Icons.school, color: AppTokens.white, size: iconSize),
+            )
           : Image.memory(logoBytes, fit: BoxFit.cover),
     );
   }

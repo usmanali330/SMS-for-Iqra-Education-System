@@ -55,3 +55,18 @@ class AttendanceModel {
 
   factory AttendanceModel.fromJson(String source) => AttendanceModel.fromMap(json.decode(source));
 }
+
+class AttendanceDaySummary {
+  final String date;
+  final int presentCount;
+  final int totalCount;
+
+  const AttendanceDaySummary({
+    required this.date,
+    required this.presentCount,
+    required this.totalCount,
+  });
+
+  double get attendanceRate =>
+      totalCount == 0 ? 0 : presentCount / totalCount;
+}

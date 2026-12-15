@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../models/teacher_model.dart';
 import '../../providers/accounting_provider.dart';
+import '../../services/settings_service.dart';
 import '../../themes/app_theme.dart';
 import '../../utils/utils.dart';
 import '../../widgets/widgets.dart';
@@ -45,15 +46,18 @@ class _ManageSalaryRecordsScreenState extends State<ManageSalaryRecordsScreen> {
             TextField(
               controller: amountController,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 labelText: 'Amount',
-                prefixText: '₹ ',
+                prefixText: '${SettingsService().currencySymbol} ',
               ),
             ),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Record Payout'),
@@ -64,7 +68,8 @@ class _ManageSalaryRecordsScreenState extends State<ManageSalaryRecordsScreen> {
 
     if (confirmed != true || !mounted) return;
 
-    final amount = double.tryParse(amountController.text) ?? teacher.salary ?? 0;
+    final amount =
+        double.tryParse(amountController.text) ?? teacher.salary ?? 0;
     final result = await context.read<AccountingProvider>().recordSalaryPayout(
       teacher: teacher,
       amount: amount,
@@ -77,7 +82,9 @@ class _ManageSalaryRecordsScreenState extends State<ManageSalaryRecordsScreen> {
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(result.message ?? (result.success ? 'Payout recorded' : 'Failed')),
+        content: Text(
+          result.message ?? (result.success ? 'Payout recorded' : 'Failed'),
+        ),
         backgroundColor: result.success ? null : AppTheme.errorRed,
       ),
     );
@@ -127,14 +134,17 @@ class _ManageSalaryRecordsScreenState extends State<ManageSalaryRecordsScreen> {
                       shrinkWrap: true,
                       physics: const NeverScrollableScrollPhysics(),
                       itemCount: staff.length,
-                      separatorBuilder: (context, index) => const Divider(height: 1),
+                      separatorBuilder: (context, index) =>
+                          const Divider(height: 1),
                       itemBuilder: (context, index) {
                         final teacher = staff[index];
                         return ListTile(
                           leading: CircleAvatar(
                             backgroundColor: AppTheme.primaryBlue,
                             child: Text(
-                              teacher.name.isNotEmpty ? teacher.name[0].toUpperCase() : '?',
+                              teacher.name.isNotEmpty
+                                  ? teacher.name[0].toUpperCase()
+                                  : '?',
                               style: const TextStyle(color: Colors.white),
                             ),
                           ),
@@ -144,7 +154,9 @@ class _ManageSalaryRecordsScreenState extends State<ManageSalaryRecordsScreen> {
                             'ID: ${teacher.employeeId ?? teacher.teacherId ?? '-'}',
                           ),
                           trailing: Text(
-                            '₹${(teacher.salary ?? 0).toStringAsFixed(0)}',
+                            SettingsService().formatCurrency(
+                              teacher.salary ?? 0,
+                            ),
                             style: const TextStyle(
                               fontWeight: FontWeight.bold,
                               color: AppTheme.primaryBlue,

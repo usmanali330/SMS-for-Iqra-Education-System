@@ -6,6 +6,7 @@ import '../../models/student_due_summary.dart';
 import '../../providers/accounting_provider.dart';
 import '../../providers/notification_provider.dart';
 import '../../providers/student_provider.dart';
+import '../../services/settings_service.dart';
 import '../../themes/app_theme.dart';
 import '../../utils/utils.dart';
 import '../../widgets/widgets.dart';
@@ -108,7 +109,7 @@ class _WarningLetterScreenState extends State<WarningLetterScreen> {
       final summary = selected.first;
       return 'Dear Parent/Guardian of ${summary.studentName},\n\n'
           'This is to inform you that an outstanding fee balance of '
-          'Rs. ${summary.totalDue.toStringAsFixed(0)} remains unpaid. '
+          '${SettingsService().formatCurrency(summary.totalDue)} remains unpaid. '
           '${summary.overdueFeeCount} fee record(s) are critically overdue '
           '(oldest due: ${summary.oldestDueDate ?? 'N/A'}).\n\n'
           'Please settle the dues immediately to avoid further action. '
@@ -167,7 +168,7 @@ class _WarningLetterScreenState extends State<WarningLetterScreen> {
                 const SizedBox(height: AppSpacing.xs),
                 ...selected.map(
                   (summary) => Text(
-                    '• ${summary.studentName} — Rs. ${summary.totalDue.toStringAsFixed(0)} due',
+                    '• ${summary.studentName} — ${SettingsService().formatCurrency(summary.totalDue)} due',
                   ),
                 ),
               ],
@@ -233,7 +234,6 @@ class _WarningLetterScreenState extends State<WarningLetterScreen> {
         } else {
           failedWarnings++;
         }
-
       }
 
       final notificationOk = await notificationProvider.addNotification(
@@ -270,7 +270,9 @@ class _WarningLetterScreenState extends State<WarningLetterScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: const Text('Could not send the warning letter. Please try again.'),
+          content: const Text(
+            'Could not send the warning letter. Please try again.',
+          ),
           backgroundColor: AppTheme.errorRed,
         ),
       );
@@ -369,7 +371,7 @@ class _WarningLetterScreenState extends State<WarningLetterScreen> {
                             ),
                             title: Text(summary.studentName),
                             subtitle: Text(
-                              'Due: Rs. ${summary.totalDue.toStringAsFixed(0)} · '
+                              'Due: ${SettingsService().formatCurrency(summary.totalDue)} · '
                               '${summary.overdueFeeCount} overdue fee(s)',
                             ),
                             onChanged: (value) => _toggleStudent(

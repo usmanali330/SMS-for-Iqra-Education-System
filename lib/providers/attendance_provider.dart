@@ -9,6 +9,7 @@ class AttendanceProvider with ChangeNotifier {
   final StudentRepository _studentRepository = StudentRepository();
 
   List<AttendanceModel> _attendanceList = [];
+  List<AttendanceDaySummary> _recentSchoolSummary = const [];
   List<StudentModel> _classStudents = [];
   bool _isLoading = false;
   String? _errorMessage;
@@ -17,9 +18,19 @@ class AttendanceProvider with ChangeNotifier {
   int _loadToken = 0;
 
   List<AttendanceModel> get attendanceList => _attendanceList;
+  List<AttendanceDaySummary> get recentSchoolSummary => _recentSchoolSummary;
   List<StudentModel> get classStudents => _classStudents;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
+
+  Future<void> loadRecentSchoolSummary() async {
+    try {
+      _recentSchoolSummary = await _repository.getRecentSchoolAttendanceSummary();
+      notifyListeners();
+    } catch (error) {
+      debugPrint('Could not load recent attendance summary: $error');
+    }
+  }
 
   Future<void> loadClassAttendance(String date, int classId) async {
     final token = ++_loadToken;

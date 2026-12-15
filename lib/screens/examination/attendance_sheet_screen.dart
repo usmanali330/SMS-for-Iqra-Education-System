@@ -71,7 +71,7 @@ class _ExamAttendanceSheetScreenState extends State<ExamAttendanceSheetScreen> {
       subjectName: subject.subjectName,
       className: classProvider.classLabel(cls),
       students: _students.cast(),
-      schoolName: settings.schoolName,
+      schoolName: settings.documentSchoolName,
       schoolAddress: settings.schoolAddress,
       schoolPhone: settings.schoolPhone,
       logoBytes: settings.schoolLogoBytes,

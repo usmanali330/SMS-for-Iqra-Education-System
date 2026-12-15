@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 /// Overflow prevention utilities for Flutter widgets
 /// Use these helpers to prevent common overflow errors
 class OverflowFix {
-  
   /// Wrap any widget to prevent overflow
   /// Automatically handles keyboard, text, and layout overflow
   static Widget preventOverflow({
@@ -13,24 +12,22 @@ class OverflowFix {
     EdgeInsets? padding,
   }) {
     Widget wrapped = child;
-    
+
     // Add padding if specified
     if (padding != null) {
       wrapped = Padding(padding: padding, child: wrapped);
     }
-    
+
     // Wrap in SafeArea
     if (safeArea) {
       wrapped = SafeArea(child: wrapped);
     }
-    
+
     // Wrap in SingleChildScrollView for scrollable content
     if (scrollable) {
-      wrapped = SingleChildScrollView(
-        child: wrapped,
-      );
+      wrapped = SingleChildScrollView(child: wrapped);
     }
-    
+
     return wrapped;
   }
 
@@ -60,12 +57,11 @@ class OverflowFix {
   }) {
     final mediaQuery = MediaQuery.of(context);
     final isMobile = mediaQuery.size.width < 600;
-    final isTablet = mediaQuery.size.width >= 600 && mediaQuery.size.width < 1024;
-    
+    final isTablet =
+        mediaQuery.size.width >= 600 && mediaQuery.size.width < 1024;
+
     return Dialog(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       insetPadding: EdgeInsets.symmetric(
         horizontal: isMobile ? 16 : (isTablet ? 32 : 48),
         vertical: isMobile ? 24 : 32,
@@ -116,7 +112,7 @@ class OverflowFix {
     double? childAspectRatio,
   }) {
     final width = MediaQuery.of(context).size.width;
-    
+
     int crossAxisCount;
     if (width >= 1200) {
       crossAxisCount = 4;
@@ -127,7 +123,7 @@ class OverflowFix {
     } else {
       crossAxisCount = 1;
     }
-    
+
     return GridView.count(
       crossAxisCount: crossAxisCount,
       crossAxisSpacing: crossAxisSpacing,
@@ -151,7 +147,7 @@ class OverflowFix {
   }) {
     final width = MediaQuery.of(context).size.width;
     final isMobile = width < breakpoint;
-    
+
     if (isMobile) {
       return Column(
         mainAxisAlignment: mainAxisAlignment,
@@ -159,7 +155,7 @@ class OverflowFix {
         children: children,
       );
     }
-    
+
     return Row(
       mainAxisAlignment: mainAxisAlignment,
       crossAxisAlignment: crossAxisAlignment,
@@ -182,16 +178,27 @@ class OverflowFix {
     List<double>? columnWidths,
     Color? backgroundColor,
   }) {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          minWidth: context != null 
-              ? MediaQuery.of(context).size.width - 48
-              : MediaQueryData.fromView(WidgetsBinding.instance.platformDispatcher.views.first).size.width - 48
-        ),
-        child: child,
-      ),
+    final screenWidth = context != null
+        ? MediaQuery.sizeOf(context).width
+        : MediaQueryData.fromView(
+            WidgetsBinding.instance.platformDispatcher.views.first,
+          ).size.width;
+    final fallbackWidth = (screenWidth - 48).clamp(280.0, double.infinity);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final availableWidth = constraints.maxWidth.isFinite
+            ? constraints.maxWidth
+            : fallbackWidth;
+        return SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              minWidth: availableWidth.clamp(280.0, double.infinity),
+            ),
+            child: child,
+          ),
+        );
+      },
     );
   }
 

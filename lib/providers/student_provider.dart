@@ -187,6 +187,7 @@ class StudentProvider with ChangeNotifier {
 
   Future<bool> saveStudent({
     required StudentModel student,
+    int? admissionInquiryId,
     String? parentPhone,
     String? guardianName,
     String? fatherOccupation,
@@ -210,7 +211,11 @@ class StudentProvider with ChangeNotifier {
           address: student.address,
         );
         payload = student.copyWith(parentId: parentId);
-        await _repository.insertStudent(payload);
+        final insertedId = await _repository.insertStudent(
+          payload,
+          admissionInquiryId: admissionInquiryId,
+        );
+        payload = payload.copyWith(id: insertedId);
       } else {
         if (student.parentId != null &&
             (parentPhone != null || student.fatherName != null)) {
@@ -240,7 +245,7 @@ class StudentProvider with ChangeNotifier {
         classId: _classIdFilter,
         statusFilter: _statusFilter,
       );
-      return true;
+      return isEdit ? true : payload.id != null;
     } catch (e) {
       _errorMessage = 'Could not complete the request. Please try again.';
       return false;

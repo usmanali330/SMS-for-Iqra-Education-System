@@ -10,7 +10,6 @@ class AccountingScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const CustomAppBar(title: 'Accounting Management'),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(AppTokens.desktopPagePadding),
         child: Column(
@@ -29,11 +28,28 @@ class AccountingScreen extends StatelessWidget {
   }
 
   Widget _buildGrid(BuildContext context) {
-
     final List<
       ({IconData icon, String title, String description, String? route})
     >
     items = [
+      (
+        icon: Icons.payments_rounded,
+        title: 'Salary & Payroll',
+        description: 'Generate, approve, pay, and print monthly payroll.',
+        route: '/accounting/payroll',
+      ),
+      (
+        icon: Icons.receipt_long_rounded,
+        title: 'Expense Management',
+        description: 'Record expenses, receipts, and category reports.',
+        route: '/accounting/expenses',
+      ),
+      (
+        icon: Icons.account_balance_wallet_rounded,
+        title: 'Accounting & Cashbook',
+        description: 'Manage accounts, entries, balances and reports.',
+        route: '/accounting/cashbook',
+      ),
       (
         icon: Icons.payment_rounded,
         title: 'Record Payment',
@@ -74,20 +90,24 @@ class AccountingScreen extends StatelessWidget {
 
     return AdaptiveFormGrid(
       crossAxisCount: ResponsiveSize.getGridCrossAxisCount(context, desktop: 5),
-      children: items.map((item) => ModuleGridItem(
-        icon: item.icon,
-        title: item.title,
-        description: item.description,
-        onTap: () {
-          if (item.route != null) {
-            context.go(item.route!);
-          } else {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text('${item.title} is coming soon!')),
-            );
-          }
-        },
-      )).toList(),
+      children: items
+          .map(
+            (item) => ModuleGridItem(
+              icon: item.icon,
+              title: item.title,
+              description: item.description,
+              onTap: () {
+                if (item.route != null) {
+                  context.go(item.route!);
+                } else {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('${item.title} is coming soon!')),
+                  );
+                }
+              },
+            ),
+          )
+          .toList(),
     );
   }
 }

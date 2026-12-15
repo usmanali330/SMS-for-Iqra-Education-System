@@ -8,6 +8,7 @@ import '../models/teacher_model.dart';
 import '../repositories/student_repository.dart';
 import '../repositories/teacher_repository.dart';
 import '../services/accounting_service.dart';
+import '../services/settings_service.dart';
 
 class AccountingProvider with ChangeNotifier {
   final AccountingService _service = AccountingService();
@@ -240,9 +241,14 @@ class AccountingProvider with ChangeNotifier {
     return match.first.name;
   }
 
-  String formatRupee(double amount) {
-    if (amount >= 100000) return '₹${(amount / 100000).toStringAsFixed(1)}L';
-    if (amount >= 1000) return '₹${(amount / 1000).toStringAsFixed(1)}K';
-    return '₹${amount.toStringAsFixed(0)}';
+  String formatCurrency(double amount) {
+    final settings = SettingsService();
+    if (amount >= 100000) {
+      return '${settings.currencySymbol}${(amount / 100000).toStringAsFixed(1)}L';
+    }
+    if (amount >= 1000) {
+      return '${settings.currencySymbol}${(amount / 1000).toStringAsFixed(1)}K';
+    }
+    return settings.formatCurrency(amount);
   }
 }

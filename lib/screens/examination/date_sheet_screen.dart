@@ -87,7 +87,7 @@ class _DateSheetScreenState extends State<DateSheetScreen> {
       examName: exam.examName,
       className: classProvider.classLabel(cls),
       schedule: scheduleData,
-      schoolName: settings.schoolName,
+      schoolName: settings.documentSchoolName,
       schoolAddress: settings.schoolAddress,
       schoolPhone: settings.schoolPhone,
       logoBytes: settings.schoolLogoBytes,
@@ -398,7 +398,9 @@ class _DateSheetEntryDialogState extends State<DateSheetEntryDialog> {
             mainAxisSize: MainAxisSize.min,
             children: [
               DropdownButtonFormField<int>(
-                key: ValueKey('date-sheet-subject-$safeSubjectId-${subjectsById.keys.join(",")}'),
+                key: ValueKey(
+                  'date-sheet-subject-$safeSubjectId-${subjectsById.keys.join(",")}',
+                ),
                 decoration: const InputDecoration(labelText: 'Subject'),
                 initialValue: safeSubjectId,
                 isExpanded: true,

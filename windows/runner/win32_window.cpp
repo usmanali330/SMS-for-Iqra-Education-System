@@ -179,6 +179,17 @@ Win32Window::MessageHandler(HWND hwnd,
                             WPARAM const wparam,
                             LPARAM const lparam) noexcept {
   switch (message) {
+    case WM_GETMINMAXINFO: {
+      auto* min_max = reinterpret_cast<MINMAXINFO*>(lparam);
+      RECT minimum_bounds{0, 0, 1100, 700};
+      const auto style = static_cast<DWORD>(GetWindowLongPtr(hwnd, GWL_STYLE));
+      const auto ex_style =
+          static_cast<DWORD>(GetWindowLongPtr(hwnd, GWL_EXSTYLE));
+      AdjustWindowRectEx(&minimum_bounds, style, FALSE, ex_style);
+      min_max->ptMinTrackSize.x = minimum_bounds.right - minimum_bounds.left;
+      min_max->ptMinTrackSize.y = minimum_bounds.bottom - minimum_bounds.top;
+      return 0;
+    }
     case WM_DESTROY:
       window_handle_ = nullptr;
       Destroy();

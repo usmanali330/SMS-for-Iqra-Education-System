@@ -11,6 +11,7 @@ import '../../utils/pdf_helper.dart';
 import '../../utils/utils.dart';
 import '../../widgets/widgets.dart';
 import '../../services/pdf_output_service.dart';
+import '../../services/settings_service.dart';
 
 class MonthlyFeeReceiptScreen extends StatefulWidget {
   const MonthlyFeeReceiptScreen({super.key});
@@ -172,7 +173,7 @@ class _MonthlyFeeReceiptScreenState extends State<MonthlyFeeReceiptScreen> {
         paymentMethod: _paymentMethod,
         date: DateTimeHelper.formatDate(DateTime.now()),
         receivedBy: _receivedByController.text.trim(),
-        schoolName: settingsProvider.schoolName,
+        schoolName: settingsProvider.documentSchoolName,
         schoolAddress: settingsProvider.schoolAddress,
         schoolPhone: settingsProvider.schoolPhone,
         logoBytes: settingsProvider.schoolLogoBytes,
@@ -193,9 +194,11 @@ class _MonthlyFeeReceiptScreenState extends State<MonthlyFeeReceiptScreen> {
       }
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Could not create the PDF. Please try again.')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not create the PDF. Please try again.'),
+        ),
+      );
     } finally {
       if (mounted) setState(() => _isProcessingPdf = false);
     }
@@ -613,15 +616,19 @@ class _MonthlyFeeReceiptScreenState extends State<MonthlyFeeReceiptScreen> {
             _receiptRow(
               context,
               "CURRENT FEE",
-              monthFee > 0 ? '₹${monthFee.toStringAsFixed(0)}' : '',
+              monthFee > 0 ? SettingsService().formatCurrency(monthFee) : '',
               'PREVIOUS DUES',
-              previousDues > 0 ? '₹${previousDues.toStringAsFixed(0)}' : '',
+              previousDues > 0
+                  ? SettingsService().formatCurrency(previousDues)
+                  : '',
             ),
             const SizedBox(height: 16),
             _receiptRow(
               context,
               'TOTAL AMOUNT',
-              totalGross > 0 ? '₹${totalGross.toStringAsFixed(0)}' : '',
+              totalGross > 0
+                  ? SettingsService().formatCurrency(totalGross)
+                  : '',
               'PAID AMOUNT',
               '',
               secondChild: SizedBox(
@@ -642,12 +649,18 @@ class _MonthlyFeeReceiptScreenState extends State<MonthlyFeeReceiptScreen> {
             _receiptRow(
               context,
               'REMAINING AMOUNT',
-              totalGross > 0 ? '₹${remaining.toStringAsFixed(0)}' : '',
+              totalGross > 0 ? SettingsService().formatCurrency(remaining) : '',
               'PAYMENT STATUS',
               remaining <= 0 && totalGross > 0 ? 'Paid' : 'Partial',
             ),
             const SizedBox(height: 16),
-            _receiptRow(context, 'DISCOUNT', '₹0', 'FINE', '₹0'),
+            _receiptRow(
+              context,
+              'DISCOUNT',
+              SettingsService().formatCurrency(0),
+              'FINE',
+              SettingsService().formatCurrency(0),
+            ),
             const SizedBox(height: 16),
             _receiptRow(
               context,
@@ -676,7 +689,8 @@ class _MonthlyFeeReceiptScreenState extends State<MonthlyFeeReceiptScreen> {
                   isDense: true,
                   border: UnderlineInputBorder(),
                 ),
-                items: _paymentMethods.toSet()
+                items: _paymentMethods
+                    .toSet()
                     .map(
                       (method) => DropdownMenuItem<String>(
                         value: method,
@@ -684,10 +698,12 @@ class _MonthlyFeeReceiptScreenState extends State<MonthlyFeeReceiptScreen> {
                       ),
                     )
                     .toList(),
-                onChanged: _paymentMethods.isEmpty ? null : (value) {
-                  if (value == null) return;
-                  setState(() => _paymentMethod = value);
-                },
+                onChanged: _paymentMethods.isEmpty
+                    ? null
+                    : (value) {
+                        if (value == null) return;
+                        setState(() => _paymentMethod = value);
+                      },
               ),
             ),
             const SizedBox(height: 24),
@@ -736,32 +752,17 @@ class _MonthlyFeeReceiptScreenState extends State<MonthlyFeeReceiptScreen> {
         : Colors.black;
     final isNarrow = MediaQuery.sizeOf(context).width < 680;
 
-    final first = _receiptField(
-      context,
-      label1,
-      value1,
-      firstChild,
-      textColor,
-    );
+    final first = _receiptField(context, label1, value1, firstChild, textColor);
     final second = label2 == null
         ? null
-        : _receiptField(
-            context,
-            label2,
-            value2 ?? '',
-            secondChild,
-            textColor,
-          );
+        : _receiptField(context, label2, value2 ?? '', secondChild, textColor);
 
     if (isNarrow || second == null) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           first,
-          if (second != null) ...[
-            const SizedBox(height: 12),
-            second,
-          ],
+          if (second != null) ...[const SizedBox(height: 12), second],
         ],
       );
     }
@@ -818,7 +819,8 @@ class _MonthlyFeeReceiptScreenState extends State<MonthlyFeeReceiptScreen> {
         ),
         const SizedBox(width: 8),
         Expanded(
-          child: child ??
+          child:
+              child ??
               Text(
                 value.isEmpty ? '-' : value,
                 overflow: TextOverflow.ellipsis,

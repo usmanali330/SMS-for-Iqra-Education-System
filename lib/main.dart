@@ -30,53 +30,59 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   FlutterError.onError = (details) {
     FlutterError.presentError(details);
-    _logApplicationError(details.exception, details.stack ?? StackTrace.current);
+    _logApplicationError(
+      details.exception,
+      details.stack ?? StackTrace.current,
+    );
     _showApplicationError();
   };
 
-  await runZonedGuarded<Future<void>>(() async {
-    if (!kIsWeb && (Platform.isWindows || Platform.isLinux)) {
-      // Initialize FFI
-      sqfliteFfiInit();
-      databaseFactory = databaseFactoryFfi;
-    }
+  await runZonedGuarded<Future<void>>(
+    () async {
+      if (!kIsWeb && (Platform.isWindows || Platform.isLinux)) {
+        // Initialize FFI
+        sqfliteFfiInit();
+        databaseFactory = databaseFactoryFfi;
+      }
 
-    final dbHelper = DatabaseHelper();
-    // Force a database initialization
-    await dbHelper.database;
+      final dbHelper = DatabaseHelper();
+      // Force a database initialization
+      await dbHelper.database;
 
-    runApp(
-      MultiProvider(
-        providers: [
-          ChangeNotifierProvider(create: (_) => ThemeProvider()),
-          ChangeNotifierProvider(create: (_) => UserProvider()),
-          ChangeNotifierProvider(create: (_) => ExaminationProvider()),
-          ChangeNotifierProvider(create: (_) => ReminderProvider()),
-          ChangeNotifierProvider(create: (_) => TransportProvider()),
-          ChangeNotifierProvider(create: (_) => LibraryProvider()),
-          ChangeNotifierProvider(create: (_) => SchoolSettingsProvider()),
-          ChangeNotifierProvider(create: (_) => AdminProvider()),
-          ChangeNotifierProvider(create: (_) => StudentProvider()),
-          ChangeNotifierProvider(create: (_) => TeacherProvider()),
-          ChangeNotifierProvider(create: (_) => ClassProvider()),
-          ChangeNotifierProvider(create: (_) => AttendanceProvider()),
-          ChangeNotifierProvider(create: (_) => SchoolFeeProvider()),
-          ChangeNotifierProvider(create: (_) => AccountingProvider()),
-          ChangeNotifierProvider(create: (_) => ExamProvider()),
-          ChangeNotifierProvider(create: (_) => SubjectProvider()),
-          ChangeNotifierProvider(create: (_) => NoticeProvider()),
-          ChangeNotifierProvider(create: (_) => NotificationProvider()),
-          ChangeNotifierProvider(create: (_) => TimetableProvider()),
-          ChangeNotifierProvider(create: (_) => PromotionProvider()),
-          ChangeNotifierProvider(create: (_) => HostelProvider()),
-        ],
-        child: const AppRoot(),
-      ),
-    );
-  }, (error, stack) {
-    _logApplicationError(error, stack);
-    _showApplicationError();
-  });
+      runApp(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider(create: (_) => ThemeProvider()),
+            ChangeNotifierProvider(create: (_) => UserProvider()),
+            ChangeNotifierProvider(create: (_) => ExaminationProvider()),
+            ChangeNotifierProvider(create: (_) => ReminderProvider()),
+            ChangeNotifierProvider(create: (_) => TransportProvider()),
+            ChangeNotifierProvider(create: (_) => LibraryProvider()),
+            ChangeNotifierProvider(create: (_) => SchoolSettingsProvider()),
+            ChangeNotifierProvider(create: (_) => AdminProvider()),
+            ChangeNotifierProvider(create: (_) => StudentProvider()),
+            ChangeNotifierProvider(create: (_) => TeacherProvider()),
+            ChangeNotifierProvider(create: (_) => ClassProvider()),
+            ChangeNotifierProvider(create: (_) => AttendanceProvider()),
+            ChangeNotifierProvider(create: (_) => SchoolFeeProvider()),
+            ChangeNotifierProvider(create: (_) => AccountingProvider()),
+            ChangeNotifierProvider(create: (_) => ExamProvider()),
+            ChangeNotifierProvider(create: (_) => SubjectProvider()),
+            ChangeNotifierProvider(create: (_) => NoticeProvider()),
+            ChangeNotifierProvider(create: (_) => NotificationProvider()),
+            ChangeNotifierProvider(create: (_) => TimetableProvider()),
+            ChangeNotifierProvider(create: (_) => PromotionProvider()),
+            ChangeNotifierProvider(create: (_) => HostelProvider()),
+          ],
+          child: const AppRoot(),
+        ),
+      );
+    },
+    (error, stack) {
+      _logApplicationError(error, stack);
+      _showApplicationError();
+    },
+  );
 }
 
 Future<void> _logApplicationError(Object error, StackTrace stack) async {
@@ -89,7 +95,9 @@ Future<void> _logApplicationError(Object error, StackTrace stack) async {
       '$root${Platform.pathSeparator}CamrodgeSystemSchool${Platform.pathSeparator}logs',
     );
     await directory.create(recursive: true);
-    final file = File('${directory.path}${Platform.pathSeparator}app_errors.log');
+    final file = File(
+      '${directory.path}${Platform.pathSeparator}app_errors.log',
+    );
     await file.writeAsString(
       '${DateTime.now().toIso8601String()}\n$error\n$stack\n\n',
       mode: FileMode.append,
@@ -132,18 +140,23 @@ class MyApp extends StatelessWidget {
     final themeProvider = context.watch<ThemeProvider>();
     final settingsProvider = context.watch<SchoolSettingsProvider>();
     final settings = settingsProvider.settings;
-    
-    // Use school name from settings, or default title
-    final appTitle = settings?.schoolName.isNotEmpty == true 
+
+    final appTitle = settings?.schoolName.isNotEmpty == true
         ? settings!.schoolName
-        : 'Enterprise School Management';
+        : 'School Management System';
 
     return MaterialApp.router(
       scaffoldMessengerKey: _scaffoldMessengerKey,
       debugShowCheckedModeBanner: false,
       title: appTitle,
-      theme: AppTheme.lightTheme,
-      darkTheme: AppTheme.darkTheme,
+      theme: AppTheme.withSchoolBranding(
+        AppTheme.lightTheme,
+        settings?.configuration ?? const {},
+      ),
+      darkTheme: AppTheme.withSchoolBranding(
+        AppTheme.darkTheme,
+        settings?.configuration ?? const {},
+      ),
       themeMode: themeProvider.isDarkMode ? ThemeMode.dark : ThemeMode.light,
       themeAnimationDuration: Duration.zero,
       themeAnimationCurve: Curves.linear,

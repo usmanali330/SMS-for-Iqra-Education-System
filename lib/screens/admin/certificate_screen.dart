@@ -92,7 +92,7 @@ class _CertificateScreenState extends State<CertificateScreen> {
       final bytes = await CertificatePdfService.generate(
         type: widget.type,
         values: values,
-        schoolName: settings.schoolName,
+        schoolName: settings.documentSchoolName,
         schoolAddress: settings.schoolAddress,
         logoBytes: logoBytes,
       );
@@ -240,7 +240,7 @@ class _CertificateScreenState extends State<CertificateScreen> {
             _CertificatePreview(
               type: widget.type,
               values: _values,
-              schoolName: settings.schoolName,
+              schoolName: settings.documentSchoolName,
               schoolAddress: settings.schoolAddress,
               logoBytes: settings.schoolLogoBytes,
             ),

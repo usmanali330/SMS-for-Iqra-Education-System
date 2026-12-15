@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/accounting_provider.dart';
+import '../../services/settings_service.dart';
 import '../../themes/app_theme.dart';
+import '../../themes/app_tokens.dart';
 import '../../utils/utils.dart';
 import '../../widgets/widgets.dart';
 
@@ -62,7 +64,10 @@ class _SalaryDashboardScreenState extends State<SalaryDashboardScreen> {
                 ),
               _buildStatsGrid(context, accounting, stats),
               const SizedBox(height: AppSpacing.xl),
-              const SectionTitle(title: 'Recent Payouts', padding: EdgeInsets.zero),
+              const SectionTitle(
+                title: 'Recent Payouts',
+                padding: EdgeInsets.zero,
+              ),
               const SizedBox(height: AppSpacing.md),
               _buildRecentPayouts(accounting, payouts),
             ],
@@ -77,35 +82,59 @@ class _SalaryDashboardScreenState extends State<SalaryDashboardScreen> {
     AccountingProvider accounting,
     stats,
   ) {
-    return OverflowFix.responsiveGrid(
-      context: context,
-      childAspectRatio: 2.4,
-      children: [
-        InfoCard(
-          label: 'Total Paid',
-          value: accounting.formatRupee(stats?.totalPaid ?? 0),
-          icon: Icons.payments,
-          color: AppTheme.success,
-        ),
-        InfoCard(
-          label: 'Pending',
-          value: accounting.formatRupee(stats?.pendingTotal ?? 0),
-          icon: Icons.pending,
-          color: AppTheme.warning,
-        ),
-        InfoCard(
-          label: 'Staff Count',
-          value: '${stats?.staffCount ?? 0}',
-          icon: Icons.people,
-          color: AppTheme.primaryBlue,
-        ),
-        InfoCard(
-          label: 'Avg Salary',
-          value: accounting.formatRupee(stats?.averageSalary ?? 0),
-          icon: Icons.analytics,
-          color: AppTheme.info,
-        ),
-      ],
+    final cards = [
+      InfoCard(
+        label: 'Total Paid',
+        value: accounting.formatCurrency(stats?.totalPaid ?? 0),
+        icon: Icons.payments,
+        color: AppTheme.success,
+      ),
+      InfoCard(
+        label: 'Pending',
+        value: accounting.formatCurrency(stats?.pendingTotal ?? 0),
+        icon: Icons.pending,
+        color: AppTheme.warning,
+      ),
+      InfoCard(
+        label: 'Staff Count',
+        value: '${stats?.staffCount ?? 0}',
+        icon: Icons.people,
+        color: AppTheme.primaryBlue,
+      ),
+      InfoCard(
+        label: 'Avg Salary',
+        value: accounting.formatCurrency(stats?.averageSalary ?? 0),
+        icon: Icons.analytics,
+        color: AppTheme.info,
+      ),
+    ];
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        final columnCount = width >= 1200
+            ? 4
+            : width >= 800
+            ? 3
+            : width >= 600
+            ? 2
+            : 1;
+        final tileWidth =
+            (width - AppSpacing.md * (columnCount - 1)) / columnCount;
+        final aspectRatio = (tileWidth / AppTokens.infoCardMinHeight)
+            .clamp(0.1, 2.4)
+            .toDouble();
+
+        return GridView.count(
+          crossAxisCount: columnCount,
+          crossAxisSpacing: AppSpacing.md,
+          mainAxisSpacing: AppSpacing.md,
+          childAspectRatio: aspectRatio,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          children: cards,
+        );
+      },
     );
   }
 
@@ -137,7 +166,7 @@ class _SalaryDashboardScreenState extends State<SalaryDashboardScreen> {
               values: [
                 accounting.teacherName(payout.teacherId),
                 payout.month,
-                '₹${payout.amount.toStringAsFixed(0)}',
+                SettingsService().formatCurrency(payout.amount),
                 payout.status,
               ],
               columnWidths: const [200, 150, 150, 150],

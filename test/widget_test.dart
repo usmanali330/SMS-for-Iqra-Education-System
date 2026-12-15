@@ -21,15 +21,28 @@ void main() {
       registrationNo: 'REG-1',
       academicSession: '2026-2027',
       examPassPercentage: 40,
+      configuration: const {
+        'currency_code': 'USD',
+        'currency_symbol': r'$',
+        'setup_complete': true,
+        'document_school_name': 'Audit Documents',
+      },
     );
 
     service.setCurrentSettings(settings);
 
     expect(service.schoolName, 'Audit School');
     expect(service.academicSession, '2026-2027');
+    expect(service.currencyCode, 'USD');
+    expect(service.documentSchoolName, 'Audit Documents');
+    expect(service.formatCurrency(100), contains('100'));
     expect(published, same(settings));
     expect(settings.toJson().containsKey('logo_bytes'), isFalse);
     expect(settings.toJson().containsKey('stamp_bytes'), isFalse);
+    expect(
+      SchoolSettings.fromJson(settings.toJson()).configuration,
+      settings.configuration,
+    );
 
     service.removeListener(listener);
     service.clear();

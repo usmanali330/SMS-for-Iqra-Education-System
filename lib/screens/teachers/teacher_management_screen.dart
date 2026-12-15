@@ -14,13 +14,11 @@ import '../../themes/app_tokens.dart';
 class TeacherManagementScreen extends StatefulWidget {
   final bool fromAdministrator;
 
-  const TeacherManagementScreen({
-    super.key,
-    this.fromAdministrator = false,
-  });
+  const TeacherManagementScreen({super.key, this.fromAdministrator = false});
 
   @override
-  State<TeacherManagementScreen> createState() => _TeacherManagementScreenState();
+  State<TeacherManagementScreen> createState() =>
+      _TeacherManagementScreenState();
 }
 
 class _TeacherManagementScreenState extends State<TeacherManagementScreen> {
@@ -64,12 +62,20 @@ class _TeacherManagementScreenState extends State<TeacherManagementScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Delete Teacher'),
-        content: Text('Remove ${teacher.name} from active staff? Teachers with assignments or salary records will be kept as inactive.'),
+        content: Text(
+          'Remove ${teacher.name} from active staff? Teachers with assignments or salary records will be kept as inactive.',
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete', style: TextStyle(color: AppTheme.errorRed)),
+            child: const Text(
+              'Delete',
+              style: TextStyle(color: AppTheme.errorRed),
+            ),
           ),
         ],
       ),
@@ -79,9 +85,15 @@ class _TeacherManagementScreenState extends State<TeacherManagementScreen> {
     final success = await provider.deleteTeacher(teacher.id!);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(success
-          ? provider.lastDeleteArchived ? 'Teacher marked inactive; history was kept' : 'Teacher deleted'
-          : provider.errorMessage ?? 'Failed')),
+      SnackBar(
+        content: Text(
+          success
+              ? provider.lastDeleteArchived
+                    ? 'Teacher marked inactive; history was kept'
+                    : 'Teacher deleted'
+              : provider.errorMessage ?? 'Failed',
+        ),
+      ),
     );
   }
 
@@ -93,8 +105,9 @@ class _TeacherManagementScreenState extends State<TeacherManagementScreen> {
     return Scaffold(
       appBar: CustomAppBar(
         title: 'Teacher Management',
-        onBackPressed:
-            widget.fromAdministrator ? () => context.go('/administrator') : null,
+        onBackPressed: widget.fromAdministrator
+            ? () => context.go('/administrator')
+            : null,
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(AppSpacing.md),
@@ -107,31 +120,39 @@ class _TeacherManagementScreenState extends State<TeacherManagementScreen> {
                   '${provider.loadedTeachers} of ${provider.totalTeachers} faculty · ${provider.activeTeachers} active',
               showBackButton: false,
             ),
-          const SizedBox(height: AppSpacing.md),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.md),
-              child: _buildToolbar(),
+            const SizedBox(height: AppSpacing.md),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                child: _buildToolbar(),
+              ),
             ),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          if (provider.isLoading)
-            const Center(child: Padding(padding: EdgeInsets.all(AppTokens.space32), child: CircularProgressIndicator()))
-          else if (provider.errorMessage != null)
-            Text(provider.errorMessage!, style: const TextStyle(color: AppTheme.errorRed))
-          else ...[
-            _table(provider, teachers),
-            PaginationFooter(
-              loadedCount: provider.loadedTeachers,
-              totalCount: provider.totalTeachers,
-              hasMore: provider.hasMore,
-              isLoadingMore: provider.isLoadingMore,
-              onLoadMore: provider.loadMoreTeachers,
-              onRefresh: _fetchTeachers,
-            ),
+            const SizedBox(height: AppSpacing.md),
+            if (provider.isLoading)
+              const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(AppTokens.space32),
+                  child: CircularProgressIndicator(),
+                ),
+              )
+            else if (provider.errorMessage != null)
+              Text(
+                provider.errorMessage!,
+                style: const TextStyle(color: AppTheme.errorRed),
+              )
+            else ...[
+              _table(provider, teachers),
+              PaginationFooter(
+                loadedCount: provider.loadedTeachers,
+                totalCount: provider.totalTeachers,
+                hasMore: provider.hasMore,
+                isLoadingMore: provider.isLoadingMore,
+                onLoadMore: provider.loadMoreTeachers,
+                onRefresh: _fetchTeachers,
+              ),
+            ],
           ],
-        ],
-      ),
+        ),
       ),
     );
   }
@@ -169,7 +190,7 @@ class _TeacherManagementScreenState extends State<TeacherManagementScreen> {
       label: 'Add Teacher',
       icon: Icons.person_add,
       onPressed: openTeacherForm,
-      width: 160,
+      width: AppTokens.labeledPrimaryButtonWidth,
       height: controlHeight,
     );
     Widget refreshButton({double? width}) => SizedBox(
@@ -178,10 +199,7 @@ class _TeacherManagementScreenState extends State<TeacherManagementScreen> {
       child: OutlinedButton.icon(
         onPressed: _fetchTeachers,
         icon: const Icon(Icons.refresh),
-        label: const Text(
-          'Refresh',
-          overflow: TextOverflow.ellipsis,
-        ),
+        label: const Text('Refresh', overflow: TextOverflow.ellipsis),
         style: OutlinedButton.styleFrom(
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppTokens.radius12),
@@ -252,8 +270,12 @@ class _TeacherManagementScreenState extends State<TeacherManagementScreen> {
 
   Widget _table(TeacherProvider provider, List<TeacherModel> teachers) {
     final isMobile = ResponsiveSize.isMobile(context);
-    final columns = isMobile ? ['ID', 'Name', 'Status'] : ['ID', 'Name', 'Designation', 'Phone', 'Status'];
-    final widths = isMobile ? [100.0, 220.0, 90.0] : [100.0, 200.0, 160.0, 130.0, 90.0];
+    final columns = isMobile
+        ? ['ID', 'Name', 'Status']
+        : ['ID', 'Name', 'Designation', 'Phone', 'Status'];
+    final widths = isMobile
+        ? [118.0, 220.0, 92.0]
+        : [142.0, 220.0, 166.0, 138.0, 96.0];
 
     return Container(
       decoration: BoxDecoration(
@@ -263,31 +285,59 @@ class _TeacherManagementScreenState extends State<TeacherManagementScreen> {
       ),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
-        child: Column(
-          children: [
-            DataTableHeader(columns: columns, columnWidths: widths, showActions: true),
-            if (teachers.isEmpty)
-              const EmptyState(icon: Icons.person_off, title: 'No teachers', message: 'Add a teacher to get started')
-            else
-              ...List.generate(teachers.length, (i) {
-                final t = teachers[i];
-                final values = isMobile
-                    ? [t.teacherId ?? t.employeeId ?? '-', t.name, provider.statusLabel(t)]
-                    : [t.teacherId ?? t.employeeId ?? '-', t.name, t.designation ?? '-', t.phone ?? '-', provider.statusLabel(t)];
-                return DataTableRow(
-                  isEven: i.isOdd,
-                  values: values,
-                  columnWidths: widths,
-                  showActions: true,
-                  onEdit: () => context.go(
-                    widget.fromAdministrator
-                        ? '/teachers/edit/${t.id}?from=administrator'
-                        : '/teachers/edit/${t.id}',
-                  ),
-                  onDelete: () => _delete(t),
-                );
-              }),
-          ],
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            minWidth: widths.reduce((a, b) => a + b) + 24,
+            maxWidth:
+                widths.reduce((a, b) => a + b) + 24 >
+                    MediaQuery.sizeOf(context).width - 296
+                ? widths.reduce((a, b) => a + b) + 24
+                : MediaQuery.sizeOf(context).width - 296,
+          ),
+          child: Column(
+            children: [
+              DataTableHeader(
+                columns: columns,
+                columnWidths: widths,
+                showActions: true,
+              ),
+              if (teachers.isEmpty)
+                const EmptyState(
+                  icon: Icons.person_off,
+                  title: 'No teachers',
+                  message: 'Add a teacher to get started',
+                )
+              else
+                ...List.generate(teachers.length, (i) {
+                  final t = teachers[i];
+                  final values = isMobile
+                      ? [
+                          t.teacherId ?? t.employeeId ?? '-',
+                          t.name,
+                          provider.statusLabel(t),
+                        ]
+                      : [
+                          t.teacherId ?? t.employeeId ?? '-',
+                          t.name,
+                          t.designation ?? '-',
+                          t.phone ?? '-',
+                          provider.statusLabel(t),
+                        ];
+                  return DataTableRow(
+                    isEven: i.isOdd,
+                    values: values,
+                    columnWidths: widths,
+                    showActions: true,
+                    onEdit: () => context.go(
+                      widget.fromAdministrator
+                          ? '/teachers/edit/${t.id}?from=administrator'
+                          : '/teachers/edit/${t.id}',
+                    ),
+                    onDelete: () => _delete(t),
+                  );
+                }),
+            ],
+          ),
         ),
       ),
     );

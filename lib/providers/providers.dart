@@ -1,7 +1,9 @@
 import 'dart:typed_data';
 import 'dart:io';
+import 'dart:async';
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as path;
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -27,17 +29,49 @@ export 'library_provider.dart';
 // Theme Provider
 class ThemeProvider extends ChangeNotifier {
   bool _isDarkMode = false;
+  bool _userChangedTheme = false;
+
+  ThemeProvider() {
+    _loadSavedTheme();
+  }
 
   bool get isDarkMode => _isDarkMode;
 
   void toggleTheme() {
+    _userChangedTheme = true;
     _isDarkMode = !_isDarkMode;
     notifyListeners();
+    unawaited(_saveThemePreference());
   }
 
   void setDarkMode(bool isDark) {
+    if (_isDarkMode == isDark) return;
+    _userChangedTheme = true;
     _isDarkMode = isDark;
     notifyListeners();
+    unawaited(_saveThemePreference());
+  }
+
+  Future<void> _loadSavedTheme() async {
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      if (_userChangedTheme) return;
+      final savedValue = preferences.getBool('school_management_dark_mode');
+      if (savedValue == null || savedValue == _isDarkMode) return;
+      _isDarkMode = savedValue;
+      notifyListeners();
+    } catch (error) {
+      debugPrint('Could not load the saved theme preference: $error');
+    }
+  }
+
+  Future<void> _saveThemePreference() async {
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.setBool('school_management_dark_mode', _isDarkMode);
+    } catch (error) {
+      debugPrint('Could not save the theme preference: $error');
+    }
   }
 }
 
@@ -476,7 +510,10 @@ class SchoolSettingsProvider extends ChangeNotifier {
   bool get isLoading => _isLoading;
   String? get error => _error;
 
-  String get schoolName => _settings?.schoolName ?? 'School ERP';
+  String get schoolName => (_settings?.schoolName.isNotEmpty == true)
+      ? _settings!.schoolName
+      : 'School Management System';
+  String get documentSchoolName => _settings?.documentSchoolName ?? schoolName;
   String get schoolAddress => _settings?.schoolAddress ?? '';
   String get schoolMotto => _settings?.schoolMotto ?? '';
   String get schoolPhone => _settings?.schoolPhone ?? '';
@@ -486,6 +523,15 @@ class SchoolSettingsProvider extends ChangeNotifier {
   String get registrationNo => _settings?.registrationNo ?? '';
   String get academicSession => _settings?.academicSession ?? '';
   int get examPassPercentage => _settings?.examPassPercentage ?? 40;
+  Map<String, dynamic> get configuration =>
+      _settings?.configuration ?? const {};
+  String get currencyCode => _settingsService.currencyCode;
+  String get currencySymbol => _settingsService.currencySymbol;
+
+  dynamic configurationValue(String key, [dynamic fallback]) =>
+      configuration[key] ?? fallback;
+
+  String formatCurrency(num amount) => _settingsService.formatCurrency(amount);
 
   Future<void> loadSettings() async {
     _isLoading = true;
@@ -494,10 +540,14 @@ class SchoolSettingsProvider extends ChangeNotifier {
 
     try {
       _settings = await _repository.getSettings();
+      _schoolLogoBytes = null;
+      _schoolStampBytes = null;
 
       // Sync the in-memory service without performing a second database write.
       if (_settings != null) {
         _settingsService.setCurrentSettings(_settings!);
+      } else {
+        _settingsService.clear();
       }
 
       if (_settings != null) {
@@ -522,14 +572,18 @@ class SchoolSettingsProvider extends ChangeNotifier {
     }
   }
 
-  Future<bool> saveSettings(SchoolSettings settings) async {
+  Future<bool> saveSettings(
+    SchoolSettings settings, {
+    bool removeLogo = false,
+    bool removeStamp = false,
+  }) async {
     _isLoading = true;
     notifyListeners();
 
     try {
       // Save logo/stamp bytes to file if provided
-      String? logoPath = settings.logoPath;
-      String? stampPath = settings.stampPath;
+      String? logoPath = removeLogo ? null : settings.logoPath;
+      String? stampPath = removeStamp ? null : settings.stampPath;
 
       if (settings.logoBytes != null) {
         final dir = await getApplicationDocumentsDirectory();
@@ -541,6 +595,8 @@ class SchoolSettingsProvider extends ChangeNotifier {
         await logoFile.writeAsBytes(settings.logoBytes!);
         logoPath = logoFile.path;
         _schoolLogoBytes = settings.logoBytes;
+      } else if (removeLogo) {
+        _schoolLogoBytes = null;
       }
 
       if (settings.stampBytes != null) {
@@ -553,6 +609,8 @@ class SchoolSettingsProvider extends ChangeNotifier {
         await stampFile.writeAsBytes(settings.stampBytes!);
         stampPath = stampFile.path;
         _schoolStampBytes = settings.stampBytes;
+      } else if (removeStamp) {
+        _schoolStampBytes = null;
       }
 
       // Create final settings object with file paths
@@ -561,6 +619,8 @@ class SchoolSettingsProvider extends ChangeNotifier {
         stampPath: stampPath,
         logoBytes: null, // Don't store bytes in DB, only path
         stampBytes: null,
+        clearLogoPath: removeLogo,
+        clearStampPath: removeStamp,
       );
 
       final changed = await _repository.updateSettings(finalSettings);
@@ -644,6 +704,7 @@ class SchoolSettingsProvider extends ChangeNotifier {
     _schoolStampBytes = null;
     _isLoading = false;
     _error = null;
+    _settingsService.clear();
     notifyListeners();
   }
 }

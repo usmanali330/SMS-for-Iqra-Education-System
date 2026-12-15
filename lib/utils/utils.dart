@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import '../themes/app_tokens.dart';
+import '../services/settings_service.dart';
 export 'overflow_fix.dart'; // Export overflow prevention utilities
 
 class AppConstants {
   // App Info
-  static const String appName = 'Enterprise School Management';
+  static const String appName = 'School Management System';
   static const String appVersion = '1.0.0';
 
   // API Configuration
@@ -113,7 +114,8 @@ class ResponsiveSize {
   }
 
   // Get responsive grid cross axis count
-  static int getGridCrossAxisCount(BuildContext context, {
+  static int getGridCrossAxisCount(
+    BuildContext context, {
     int mobile = 2,
     int tablet = 3,
     int desktop = 4,
@@ -126,7 +128,8 @@ class ResponsiveSize {
   }
 
   // Get responsive childAspectRatio for GridView
-  static double getGridChildAspectRatio(BuildContext context, {
+  static double getGridChildAspectRatio(
+    BuildContext context, {
     double mobile = 1.0,
     double tablet = 1.2,
     double desktop = 1.4,
@@ -152,7 +155,8 @@ class ResponsiveSize {
   }
 
   // Get adaptive spacing
-  static double getAdaptiveSpacing(BuildContext context, {
+  static double getAdaptiveSpacing(
+    BuildContext context, {
     double mobile = AppSpacing.md,
     double tablet = AppSpacing.lg,
     double desktop = AppSpacing.xl,
@@ -224,6 +228,6 @@ extension DoubleExtension on double {
   }
 
   String toCurrency() {
-    return '₹${toStringAsFixed(2)}';
+    return SettingsService().formatCurrency(this);
   }
 }

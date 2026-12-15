@@ -181,7 +181,10 @@ class PrimaryButton extends StatelessWidget {
           ? const SizedBox(
               height: 20,
               width: 20,
-              child: CircularProgressIndicator(strokeWidth: 2.5, color: AppTokens.white),
+              child: CircularProgressIndicator(
+                strokeWidth: 2.5,
+                color: AppTokens.white,
+              ),
             )
           : Row(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -218,7 +221,13 @@ class SecondaryButton extends StatelessWidget {
   final double height;
   final double? width;
 
-  const SecondaryButton({super.key, required this.label, required this.onPressed, this.height = AppTokens.primaryButtonHeight, this.width});
+  const SecondaryButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.height = AppTokens.primaryButtonHeight,
+    this.width,
+  });
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -235,7 +244,14 @@ class ToolButton extends StatelessWidget {
   final double height;
   final double? width;
 
-  const ToolButton({super.key, required this.label, required this.onPressed, this.icon, this.height = AppTokens.primaryButtonHeight, this.width});
+  const ToolButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.icon,
+    this.height = AppTokens.primaryButtonHeight,
+    this.width,
+  });
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -243,10 +259,18 @@ class ToolButton extends StatelessWidget {
     height: height,
     child: FilledButton(
       onPressed: onPressed,
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        if (icon != null) ...[Icon(icon, size: 20), const SizedBox(width: AppTokens.space8)],
-        Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis)),
-      ]),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 20),
+            const SizedBox(width: AppTokens.space8),
+          ],
+          Flexible(
+            child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+          ),
+        ],
+      ),
     ),
   );
 }
@@ -257,7 +281,13 @@ class DangerButton extends StatelessWidget {
   final double height;
   final double? width;
 
-  const DangerButton({super.key, required this.label, required this.onPressed, this.height = AppTokens.primaryButtonHeight, this.width});
+  const DangerButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.height = AppTokens.primaryButtonHeight,
+    this.width,
+  });
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -272,7 +302,9 @@ class DangerButton extends StatelessWidget {
         disabledForegroundColor: AppTokens.mutedText,
         minimumSize: Size(120, height),
         elevation: 0,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppTokens.radius12)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppTokens.radius12),
+        ),
       ),
       child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
     ),
@@ -284,13 +316,22 @@ class CompactButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final bool danger;
 
-  const CompactButton({super.key, required this.label, required this.onPressed, this.danger = false});
+  const CompactButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.danger = false,
+  });
 
   @override
   Widget build(BuildContext context) => SizedBox(
     height: AppTokens.compactButtonHeight,
     child: danger
-        ? DangerButton(label: label, onPressed: onPressed, height: AppTokens.compactButtonHeight)
+        ? DangerButton(
+            label: label,
+            onPressed: onPressed,
+            height: AppTokens.compactButtonHeight,
+          )
         : ElevatedButton(
             onPressed: onPressed,
             style: ElevatedButton.styleFrom(
@@ -299,10 +340,17 @@ class CompactButton extends StatelessWidget {
               disabledBackgroundColor: AppTokens.disabledFill,
               disabledForegroundColor: AppTokens.mutedText,
               minimumSize: const Size(0, AppTokens.compactButtonHeight),
-              padding: const EdgeInsets.symmetric(horizontal: AppTokens.space12),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppTokens.space12,
+              ),
               elevation: 0,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppTokens.radius10)),
-              textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppTokens.radius10),
+              ),
+              textStyle: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
             ),
             child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
           ),
@@ -541,7 +589,10 @@ class CustomDatePicker extends StatelessWidget {
             if (date != null) onDateSelected(date);
           },
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: AppTokens.space16, vertical: AppTokens.space12),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppTokens.space16,
+              vertical: AppTokens.space12,
+            ),
             decoration: BoxDecoration(
               color: AppTokens.inputFill,
               border: Border.all(color: AppTokens.border, width: 1.5),
@@ -614,15 +665,19 @@ class AdaptiveFormGrid extends StatelessWidget {
         final safeCrossAxisCount = crossAxisCount.clamp(1, children.length);
         final double availableWidth =
             maxWidth - (spacing * (safeCrossAxisCount - 1));
-        final double itemWidth =
-            (availableWidth / safeCrossAxisCount).clamp(180.0, maxWidth);
+        final double itemWidth = (availableWidth / safeCrossAxisCount).clamp(
+          180.0,
+          maxWidth,
+        );
 
         List<Widget> rows = [];
         for (var i = 0; i < children.length; i += safeCrossAxisCount) {
           List<Widget> rowChildren = [];
-          for (var j = 0;
-              j < safeCrossAxisCount && i + j < children.length;
-              j++) {
+          for (
+            var j = 0;
+            j < safeCrossAxisCount && i + j < children.length;
+            j++
+          ) {
             rowChildren.add(SizedBox(width: itemWidth, child: children[i + j]));
           }
           rows.add(
@@ -674,8 +729,9 @@ class CustomDropdown<T> extends StatelessWidget {
       }
     }
 
-    final selectedMatches =
-        value == null ? 0 : uniqueItems.where((item) => item == value).length;
+    final selectedMatches = value == null
+        ? 0
+        : uniqueItems.where((item) => item == value).length;
     final T? safeValue = selectedMatches == 1 ? value : null;
     final bool hasItems = uniqueItems.isNotEmpty;
 
@@ -779,7 +835,10 @@ class _ModuleGridItemState extends State<ModuleGridItem> {
       constraints: const BoxConstraints(minHeight: 184),
       child: Card(
         elevation: 1,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppTokens.radius16), side: const BorderSide(color: AppTokens.border)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppTokens.radius16),
+          side: const BorderSide(color: AppTokens.border),
+        ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: widget.onTap,
@@ -862,7 +921,7 @@ class ModuleHeader extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Container(
-      padding: EdgeInsets.only(bottom: isMobile ? 20 : 28),
+      padding: EdgeInsets.only(bottom: isMobile ? 8 : 10),
       decoration: BoxDecoration(
         border: Border(
           bottom: BorderSide(
@@ -892,7 +951,7 @@ class ModuleHeader extends StatelessWidget {
                         },
                     icon: const Icon(
                       Icons.arrow_back_ios_new_rounded,
-                    size: 20,
+                      size: 20,
                     ),
                     style: IconButton.styleFrom(
                       backgroundColor: theme.colorScheme.onSurface.withValues(
@@ -904,7 +963,7 @@ class ModuleHeader extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(width: AppTokens.space16),
+                const SizedBox(width: AppTokens.space8),
               ],
               Expanded(
                 child: Column(
@@ -915,10 +974,10 @@ class ModuleHeader extends StatelessWidget {
                       style: theme.textTheme.displaySmall?.copyWith(
                         fontWeight: FontWeight.w900,
                         letterSpacing: -1,
-                        fontSize: isMobile ? 18 : (isTablet ? 22 : 28),
+                        fontSize: isMobile ? 18 : (isTablet ? 21 : 24),
                       ),
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 2),
                     Text(
                       subtitle,
                       style: theme.textTheme.bodyMedium?.copyWith(
@@ -930,14 +989,23 @@ class ModuleHeader extends StatelessWidget {
                 ),
               ),
               if (!isMobile && actions != null) ...[
-                const SizedBox(width: AppTokens.space16),
-                Wrap(spacing: AppTokens.space12, runSpacing: AppTokens.space8, alignment: WrapAlignment.end, children: actions!),
+                const SizedBox(width: AppTokens.space8),
+                Wrap(
+                  spacing: AppTokens.space8,
+                  runSpacing: AppTokens.space4,
+                  alignment: WrapAlignment.end,
+                  children: actions!,
+                ),
               ],
             ],
           ),
           if (isMobile && actions != null) ...[
-            const SizedBox(height: 16),
-            Wrap(spacing: AppTokens.space12, runSpacing: AppTokens.space8, children: actions!),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: AppTokens.space8,
+              runSpacing: AppTokens.space4,
+              children: actions!,
+            ),
           ],
         ],
       ),
@@ -960,32 +1028,33 @@ class DataTableHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isMobile = MediaQuery.of(context).size.width < 600;
+    final isMobile =
+        MediaQuery.of(context).size.width < 600 && columnWidths == null;
     final isTablet =
         MediaQuery.of(context).size.width >= 600 &&
         MediaQuery.of(context).size.width < 1024;
 
     return Container(
       padding: EdgeInsets.symmetric(
-        horizontal: isMobile ? 12 : 24,
-        vertical: isMobile ? 12 : 16,
+        horizontal: isMobile ? 8 : 10,
+        vertical: isMobile ? 7 : 8,
       ),
       decoration: BoxDecoration(
-            color: AppTokens.royalBlue,
+        color: AppTokens.royalBlue,
         border: Border(
           bottom: BorderSide(color: Theme.of(context).dividerColor),
         ),
       ),
       child: isMobile
           ? Wrap(
-              spacing: 8,
-              runSpacing: 4,
+              spacing: 6,
+              runSpacing: 3,
               children: columns.asMap().entries.map((entry) {
                 final col = entry.value;
                 return Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
+                    horizontal: 6,
+                    vertical: 3,
                   ),
                   decoration: BoxDecoration(
                     color: AppTokens.corporateBlue,
@@ -994,9 +1063,9 @@ class DataTableHeader extends StatelessWidget {
                   child: Text(
                     col.toUpperCase(),
                     style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      letterSpacing: 0.5,
+                      letterSpacing: 0.2,
                       fontWeight: FontWeight.w700,
-                      fontSize: 14,
+                      fontSize: 12,
                       color: AppTokens.white,
                     ),
                     overflow: TextOverflow.ellipsis,
@@ -1010,7 +1079,7 @@ class DataTableHeader extends StatelessWidget {
                 final width =
                     columnWidths != null && entry.key < columnWidths!.length
                     ? columnWidths![entry.key]
-                    : (isTablet ? 120.0 : 150.0);
+                    : (isTablet ? 112.0 : 132.0);
                 return SizedBox(
                   width: width,
                   child: Text(
@@ -1067,7 +1136,10 @@ class DataTableRow extends StatelessWidget {
           tooltip: 'Mark as paid',
           onPressed: onMarkPaid,
           padding: EdgeInsets.zero,
-          constraints: const BoxConstraints.tightFor(width: AppTokens.compactIconButtonSize, height: AppTokens.compactIconButtonSize),
+          constraints: const BoxConstraints.tightFor(
+            width: AppTokens.compactIconButtonSize,
+            height: AppTokens.compactIconButtonSize,
+          ),
         ),
       );
     }
@@ -1082,7 +1154,10 @@ class DataTableRow extends StatelessWidget {
           tooltip: 'Edit',
           onPressed: onEdit,
           padding: EdgeInsets.zero,
-          constraints: const BoxConstraints.tightFor(width: AppTokens.compactIconButtonSize, height: AppTokens.compactIconButtonSize),
+          constraints: const BoxConstraints.tightFor(
+            width: AppTokens.compactIconButtonSize,
+            height: AppTokens.compactIconButtonSize,
+          ),
         ),
       );
     }
@@ -1097,7 +1172,10 @@ class DataTableRow extends StatelessWidget {
           tooltip: 'Delete',
           onPressed: onDelete,
           padding: EdgeInsets.zero,
-          constraints: const BoxConstraints.tightFor(width: AppTokens.compactIconButtonSize, height: AppTokens.compactIconButtonSize),
+          constraints: const BoxConstraints.tightFor(
+            width: AppTokens.compactIconButtonSize,
+            height: AppTokens.compactIconButtonSize,
+          ),
         ),
       );
     }
@@ -1106,7 +1184,8 @@ class DataTableRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isMobile = MediaQuery.of(context).size.width < 600;
+    final isMobile =
+        MediaQuery.of(context).size.width < 600 && columnWidths == null;
     final isTablet =
         MediaQuery.of(context).size.width >= 600 &&
         MediaQuery.of(context).size.width < 1024;
@@ -1118,10 +1197,10 @@ class DataTableRow extends StatelessWidget {
       onTap: onTap,
       hoverColor: AppTokens.lightTint,
       child: Container(
-        constraints: const BoxConstraints(minHeight: 52),
+        constraints: const BoxConstraints(minHeight: 40),
         padding: EdgeInsets.symmetric(
-          horizontal: isMobile ? AppTokens.space12 : AppTokens.space16,
-          vertical: isMobile ? AppTokens.space12 : AppTokens.space16,
+          horizontal: isMobile ? AppTokens.space8 : AppTokens.space8,
+          vertical: AppTokens.space6,
         ),
         decoration: BoxDecoration(
           color:
@@ -1139,8 +1218,8 @@ class DataTableRow extends StatelessWidget {
         ),
         child: isMobile
             ? Wrap(
-                spacing: AppTokens.space8,
-                runSpacing: AppTokens.space8,
+                spacing: AppTokens.space6,
+                runSpacing: AppTokens.space6,
                 children: values.asMap().entries.map((entry) {
                   final index = entry.key;
                   final val = entry.value;
@@ -1148,7 +1227,7 @@ class DataTableRow extends StatelessWidget {
                   Widget child = Text(
                     val,
                     style: TextStyle(
-                      fontSize: 14,
+                      fontSize: 13,
                       fontWeight: FontWeight.w400,
                       color: Theme.of(context).textTheme.bodyLarge?.color,
                     ),
@@ -1170,13 +1249,12 @@ class DataTableRow extends StatelessWidget {
                   }
 
                   final mobileCellWidth =
-                      (MediaQuery.of(context).size.width - 72)
-                          .clamp(140.0, double.infinity)
-                          .toDouble();
-                  return SizedBox(
-                    width: mobileCellWidth,
-                    child: child,
-                  );
+                      columnWidths != null && index < columnWidths!.length
+                      ? columnWidths![index]
+                      : (MediaQuery.of(context).size.width - 56)
+                            .clamp(150.0, 360.0)
+                            .toDouble();
+                  return SizedBox(width: mobileCellWidth, child: child);
                 }).toList(),
               )
             : Row(
@@ -1190,7 +1268,7 @@ class DataTableRow extends StatelessWidget {
                   Widget child = Text(
                     val,
                     style: TextStyle(
-                      fontSize: 14,
+                      fontSize: 13,
                       fontWeight: FontWeight.w400,
                       color: Theme.of(context).textTheme.bodyLarge?.color,
                     ),
@@ -1239,43 +1317,39 @@ class EmptyState extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(40.0),
+        padding: const EdgeInsets.all(12.0),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 color: AppTokens.lightTint,
                 shape: BoxShape.circle,
               ),
-              child: Icon(
-                icon,
-                size: 48,
-                color: AppTokens.royalBlue,
-              ),
+              child: Icon(icon, size: 28, color: AppTokens.royalBlue),
             ),
-            const SizedBox(height: AppTokens.space24),
+            const SizedBox(height: AppTokens.space8),
             Text(
               title,
               style: const TextStyle(
-                fontSize: 18,
+                fontSize: 16,
                 fontWeight: FontWeight.w700,
                 letterSpacing: -0.5,
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 4),
             Text(
               message,
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: Theme.of(context).textTheme.bodyMedium?.color,
-                height: 1.5,
+                height: 1.3,
                 fontWeight: FontWeight.w500,
               ),
             ),
             if (buttonLabel != null && onButtonPressed != null) ...[
-              const SizedBox(height: 24),
+              const SizedBox(height: 12),
               PrimaryButton(
                 label: buttonLabel!,
                 onPressed: onButtonPressed!,
@@ -1283,7 +1357,7 @@ class EmptyState extends StatelessWidget {
               ),
             ],
             if (onRetry != null) ...[
-              const SizedBox(height: 24),
+              const SizedBox(height: 12),
               PrimaryButton(label: 'Go Back', onPressed: onRetry!, width: 200),
             ],
           ],
@@ -1301,7 +1375,7 @@ class SectionTitle extends StatelessWidget {
 
   const SectionTitle({
     required this.title,
-    this.padding = const EdgeInsets.fromLTRB(20, 32, 20, 16),
+    this.padding = const EdgeInsets.fromLTRB(12, 12, 12, 8),
     this.trailing,
     super.key,
   });
@@ -1353,10 +1427,13 @@ class _InfoCardState extends State<InfoCard> {
     final themeColor = widget.color ?? AppTheme.primaryBlue;
 
     return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 144),
+      constraints: const BoxConstraints(minHeight: AppTokens.infoCardMinHeight),
       child: Card(
         elevation: 1,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppTokens.radius16), side: const BorderSide(color: AppTokens.border)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppTokens.radius16),
+          side: const BorderSide(color: AppTokens.border),
+        ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: widget.onTap,
@@ -1386,11 +1463,10 @@ class _InfoCardState extends State<InfoCard> {
                     children: [
                       Text(
                         widget.label.toUpperCase(),
-                        style: Theme.of(context).textTheme.labelSmall
-                            ?.copyWith(
-                              letterSpacing: 0.5,
-                              fontWeight: FontWeight.w800,
-                            ),
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          letterSpacing: 0.5,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                       const SizedBox(height: AppTokens.space8),
                       Text(

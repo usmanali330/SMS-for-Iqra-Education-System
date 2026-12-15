@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../screens/role_selection_screen.dart';
+import '../screens/school_setup_wizard_screen.dart';
 import '../screens/welcome_screen.dart';
 import '../screens/home_screen.dart';
 import '../screens/dashboard_screen.dart';
@@ -35,6 +36,10 @@ import '../screens/admin/add_result_screen.dart';
 import '../screens/admin/add_hostel_screen.dart';
 import '../screens/admin/add_library_book_screen.dart';
 import '../screens/admin/add_transport_vehicle_screen.dart';
+import '../screens/admin/homework_management_screen.dart';
+import '../screens/admin/student_development_screen.dart';
+import '../screens/admin/task_duty_management_screen.dart';
+import '../screens/admin/admission_inquiry_management_screen.dart';
 import '../screens/admin/certificate_screen.dart';
 import '../services/certificate_pdf_service.dart';
 import '../screens/accounting/record_payment_screen.dart';
@@ -43,6 +48,9 @@ import '../screens/accounting/student_dues_screen.dart';
 import '../screens/accounting/salary_dashboard_screen.dart';
 import '../screens/accounting/manage_salary_records_screen.dart';
 import '../screens/accounting/warning_letter_screen.dart';
+import '../screens/accounting/cashbook_screen.dart';
+import '../screens/accounting/expense_management_screen.dart';
+import '../screens/accounting/payroll_management_screen.dart';
 import '../screens/examination/exam_management_screen.dart';
 import '../screens/examination/marks_entry_screen.dart';
 import '../screens/examination/dmc_generator_screen.dart';
@@ -114,6 +122,13 @@ class AppRouter {
         pageBuilder: (context, state) =>
             _buildInstantPage(state: state, child: const RoleSelectionScreen()),
       ),
+      GoRoute(
+        path: '/school-setup',
+        pageBuilder: (context, state) => _buildInstantPage(
+          state: state,
+          child: const SchoolSetupWizardScreen(),
+        ),
+      ),
       ShellRoute(
         navigatorKey: _shellNavigatorKey,
         builder: (context, state, child) {
@@ -142,6 +157,9 @@ class AppRouter {
                   child: StudentFormScreen(
                     fromAdministrator:
                         state.uri.queryParameters['from'] == 'administrator',
+                    inquiryId: int.tryParse(
+                      state.uri.queryParameters['inquiry'] ?? '',
+                    ),
                   ),
                 ),
               ),
@@ -261,6 +279,36 @@ class AppRouter {
               child: const AdministratorScreen(),
             ),
             routes: [
+              GoRoute(
+                path: 'development',
+                pageBuilder: (context, state) => _buildPageWithTransition(
+                  state: state,
+                  child: StudentDevelopmentScreen(
+                    initialTab: state.uri.queryParameters['tab'] ?? 'syllabus',
+                  ),
+                ),
+              ),
+              GoRoute(
+                path: 'homework',
+                pageBuilder: (context, state) => _buildPageWithTransition(
+                  state: state,
+                  child: const HomeworkManagementScreen(),
+                ),
+              ),
+              GoRoute(
+                path: 'tasks-duties',
+                pageBuilder: (context, state) => _buildPageWithTransition(
+                  state: state,
+                  child: const TaskDutyManagementScreen(),
+                ),
+              ),
+              GoRoute(
+                path: 'admission-inquiries',
+                pageBuilder: (context, state) => _buildPageWithTransition(
+                  state: state,
+                  child: const AdmissionInquiryManagementScreen(),
+                ),
+              ),
               GoRoute(
                 path: 'add-teacher',
                 redirect: (context, state) =>
@@ -385,6 +433,27 @@ class AppRouter {
               child: const AccountingScreen(),
             ),
             routes: [
+              GoRoute(
+                path: 'payroll',
+                pageBuilder: (context, state) => _buildPageWithTransition(
+                  state: state,
+                  child: const PayrollManagementScreen(),
+                ),
+              ),
+              GoRoute(
+                path: 'expenses',
+                pageBuilder: (context, state) => _buildPageWithTransition(
+                  state: state,
+                  child: const ExpenseManagementScreen(),
+                ),
+              ),
+              GoRoute(
+                path: 'cashbook',
+                pageBuilder: (context, state) => _buildPageWithTransition(
+                  state: state,
+                  child: const CashbookScreen(),
+                ),
+              ),
               GoRoute(
                 path: 'record-payment',
                 pageBuilder: (context, state) => _buildPageWithTransition(
@@ -645,7 +714,8 @@ class AppRouter {
                 pageBuilder: (context, state) => _buildInstantPage(
                   state: state,
                   child: SeasonTimetableScreen(
-                    season: (state.pathParameters['season'] ?? 'summer') == 'winter'
+                    season:
+                        (state.pathParameters['season'] ?? 'summer') == 'winter'
                         ? 'Winter'
                         : 'Summer',
                   ),

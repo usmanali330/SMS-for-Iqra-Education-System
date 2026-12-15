@@ -25,20 +25,24 @@ class SeasonTimetablePdfService {
     final regularFile = File(r'C:\Windows\Fonts\arial.ttf');
     final boldFile = File(r'C:\Windows\Fonts\arialbd.ttf');
     if (await regularFile.exists()) {
-      regular = pw.Font.ttf(ByteData.sublistView(await regularFile.readAsBytes()));
+      regular = pw.Font.ttf(
+        ByteData.sublistView(await regularFile.readAsBytes()),
+      );
     }
     if (await boldFile.exists()) {
       bold = pw.Font.ttf(ByteData.sublistView(await boldFile.readAsBytes()));
     }
     final logo = logoBytes == null ? null : pw.MemoryImage(logoBytes);
-    final rowFontSize = (430 / (periods.length + 1) * 0.42).clamp(4.0, 8.0).toDouble();
+    final rowFontSize = (430 / (periods.length + 1) * 0.42)
+        .clamp(4.0, 8.0)
+        .toDouble();
     final rowPadding = (rowFontSize / 2).clamp(1.0, 4.0).toDouble();
     final theme = pw.ThemeData.withFont(
       base: regular ?? pw.Font.helvetica(),
       bold: bold ?? pw.Font.helveticaBold(),
     );
     final resolvedName = schoolName.trim().isEmpty
-        ? 'CAMRODGE SYSTEM SCHOOL & COLLEGE'
+        ? 'School Management System'
         : schoolName.trim();
     final resolvedAddress = schoolAddress.trim().isEmpty
         ? 'Adina, Mardan Swabi Road, Near Razzar Shadi Hall, Adina Pul'
@@ -77,10 +81,20 @@ class SeasonTimetablePdfService {
                             fontWeight: pw.FontWeight.bold,
                           ),
                         ),
-                        pw.Text('Adina Campus', style: const pw.TextStyle(fontSize: 9)),
-                        pw.Text(resolvedAddress, textDirection: _direction(resolvedAddress), style: const pw.TextStyle(fontSize: 8)),
+                        pw.Text(
+                          'Adina Campus',
+                          style: const pw.TextStyle(fontSize: 9),
+                        ),
+                        pw.Text(
+                          resolvedAddress,
+                          textDirection: _direction(resolvedAddress),
+                          style: const pw.TextStyle(fontSize: 8),
+                        ),
                         if (schoolPhone.trim().isNotEmpty)
-                          pw.Text('Phone: ${schoolPhone.trim()}', style: const pw.TextStyle(fontSize: 8)),
+                          pw.Text(
+                            'Phone: ${schoolPhone.trim()}',
+                            style: const pw.TextStyle(fontSize: 8),
+                          ),
                       ],
                     ),
                   ),
@@ -107,7 +121,14 @@ class SeasonTimetablePdfService {
                 children: [
                   pw.SizedBox(height: 25, child: _headerRow()),
                   for (var index = 0; index < periods.length; index++)
-                    pw.Expanded(child: _periodRow(periods[index], index, rowFontSize, rowPadding)),
+                    pw.Expanded(
+                      child: _periodRow(
+                        periods[index],
+                        index,
+                        rowFontSize,
+                        rowPadding,
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -118,7 +139,9 @@ class SeasonTimetablePdfService {
                 width: 150,
                 padding: const pw.EdgeInsets.only(top: 4),
                 decoration: const pw.BoxDecoration(
-                  border: pw.Border(top: pw.BorderSide(color: PdfColors.black, width: 0.7)),
+                  border: pw.Border(
+                    top: pw.BorderSide(color: PdfColors.black, width: 0.7),
+                  ),
                 ),
                 child: pw.Text('Principal', textAlign: pw.TextAlign.center),
               ),
@@ -133,7 +156,14 @@ class SeasonTimetablePdfService {
   static pw.Widget _headerRow() => pw.Row(
     children: [
       _cell('Time', flex: 2, header: true),
-      for (final day in const ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'])
+      for (final day in const [
+        'Monday',
+        'Tuesday',
+        'Wednesday',
+        'Thursday',
+        'Friday',
+        'Saturday',
+      ])
         _cell(day, flex: 3, header: true),
     ],
   );
@@ -144,24 +174,48 @@ class SeasonTimetablePdfService {
     double fontSize,
     double padding,
   ) {
-    final background = period.isBreak ? _orange : index.isEven ? PdfColors.white : _alternate;
+    final background = period.isBreak
+        ? _orange
+        : index.isEven
+        ? PdfColors.white
+        : _alternate;
     return pw.Row(
       children: [
-        _cell('${_displayTime(period.startTime)} - ${_displayTime(period.endTime)}', flex: 2, background: background, fontSize: fontSize, padding: padding),
+        _cell(
+          '${_displayTime(period.startTime)} - ${_displayTime(period.endTime)}',
+          flex: 2,
+          background: background,
+          fontSize: fontSize,
+          padding: padding,
+        ),
         if (period.isBreak)
           pw.Expanded(
             flex: 18,
             child: pw.Container(
               alignment: pw.Alignment.center,
               padding: pw.EdgeInsets.all(padding),
-              decoration: pw.BoxDecoration(color: background, border: pw.Border.all(color: PdfColors.grey500, width: 0.4)),
-              child: pw.Text(period.label, textDirection: _direction(period.label), textAlign: pw.TextAlign.center, maxLines: 1,
-                style: pw.TextStyle(fontSize: fontSize)),
+              decoration: pw.BoxDecoration(
+                color: background,
+                border: pw.Border.all(color: PdfColors.grey500, width: 0.4),
+              ),
+              child: pw.Text(
+                period.label,
+                textDirection: _direction(period.label),
+                textAlign: pw.TextAlign.center,
+                maxLines: 1,
+                style: pw.TextStyle(fontSize: fontSize),
+              ),
             ),
           )
         else
           for (var day = 1; day <= 6; day++)
-            _cell(period.cells[day] ?? '', flex: 3, background: background, fontSize: fontSize, padding: padding),
+            _cell(
+              period.cells[day] ?? '',
+              flex: 3,
+              background: background,
+              fontSize: fontSize,
+              padding: padding,
+            ),
       ],
     );
   }
@@ -198,8 +252,8 @@ class SeasonTimetablePdfService {
 
   static pw.TextDirection _direction(String value) =>
       RegExp(r'[\u0600-\u06FF]').hasMatch(value)
-          ? pw.TextDirection.rtl
-          : pw.TextDirection.ltr;
+      ? pw.TextDirection.rtl
+      : pw.TextDirection.ltr;
 
   static String _displayTime(String time) {
     final parts = time.split(':');

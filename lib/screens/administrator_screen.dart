@@ -33,6 +33,42 @@ class AdministratorScreen extends StatelessWidget {
     >
     items = [
       (
+        icon: Icons.menu_book_rounded,
+        title: 'Homework Management',
+        description: 'Assign homework and print the daily class diary.',
+        route: '/administrator/homework',
+      ),
+      (
+        icon: Icons.task_alt_rounded,
+        title: 'Tasks & Duties',
+        description: 'Assign staff tasks and manage recurring duty rosters.',
+        route: '/administrator/tasks-duties',
+      ),
+      (
+        icon: Icons.person_search_rounded,
+        title: 'Admission Inquiries',
+        description: 'Track admission prospects, follow-ups, and conversions.',
+        route: '/administrator/admission-inquiries',
+      ),
+      (
+        icon: Icons.fact_check_rounded,
+        title: 'Syllabus Tracking',
+        description: 'Plan topics and monitor completion.',
+        route: '/administrator/development',
+      ),
+      (
+        icon: Icons.gavel_rounded,
+        title: 'Student Discipline',
+        description: 'Record incidents, actions, and reports.',
+        route: '/administrator/development?tab=discipline',
+      ),
+      (
+        icon: Icons.insights_rounded,
+        title: 'Teacher Performance',
+        description: 'Review monthly or term evaluations.',
+        route: '/administrator/development?tab=performance',
+      ),
+      (
         icon: Icons.person_add_alt_1_rounded,
         title: 'Add Teacher',
         description: 'Register new teaching faculty members.',

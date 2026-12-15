@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../../models/student_model.dart';
 import '../../providers/student_provider.dart';
+import '../../services/student_development_service.dart';
 import '../../themes/app_theme.dart';
 import '../../utils/utils.dart';
 import '../../widgets/pagination_footer.dart';
@@ -123,7 +124,9 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
       SnackBar(
         content: Text(
           success
-              ? provider.lastDeleteArchived ? 'Student marked inactive; history was kept' : 'Student deleted'
+              ? provider.lastDeleteArchived
+                    ? 'Student marked inactive; history was kept'
+                    : 'Student deleted'
               : provider.errorMessage ?? 'Delete failed',
         ),
       ),
@@ -131,81 +134,10 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
   }
 
   void _showDetails(StudentModel student, StudentProvider provider) {
-    showDialog(
+    showDialog<void>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(provider.fullName(student)),
-        content: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _detail('Student ID', student.studentId),
-              _detail('Admission No', student.admissionNo),
-              _detail('Roll No', student.rollNo),
-              _detail('Class', provider.classLabel(student)),
-              _detail('Father', student.fatherName),
-              _detail('Gender', student.gender),
-              _detail('DOB', student.dateOfBirth),
-              _detail('Date of Birth (in Word)', student.dateOfBirthWords),
-              _detail('Blood Group', student.bloodGroup),
-              _detail('Mobile No', student.mobileNo),
-              _detail('Email', student.email),
-              _detail('WhatsApp No', student.whatsappNo),
-              _detail('Date of Registration', student.admissionDate),
-              _detail('Student Form-B', student.formB),
-              _detail('Cast', student.studentCast),
-              _detail('Religion', student.religion),
-              _detail('Nationality', student.nationality),
-              _detail('Name of Father / Guardian / Spouse', student.guardianName),
-              _detail('Alive or Dead', student.fatherAliveStatus),
-              _detail('Father Occupation', student.fatherOccupation),
-              _detail('Father NIC', student.fatherNic),
-              _detail('No dependents', student.dependentsCount?.toString()),
-              _detail('Mohalla', student.mohalla),
-              _detail('Village', student.village),
-              _detail('Post Office', student.postOffice),
-              _detail('Tehsil', student.tehsil),
-              _detail('District', student.district),
-              _detail('Zip Code', student.zipCode),
-              _detail('Postal Address', student.address),
-              _detail('Fee Status', student.feeStatus),
-              _detail('Status', provider.statusLabel(student)),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Close'),
-          ),
-          TextButton(
-            onPressed: () {
-              Navigator.pop(context);
-              context.go('/students/edit/${student.id}');
-            },
-            child: const Text('Edit'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _detail(String label, String? value) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppTokens.space8),
-      child: RichText(
-        text: TextSpan(
-          style: DefaultTextStyle.of(context).style,
-          children: [
-            TextSpan(
-              text: '$label: ',
-              style: const TextStyle(fontWeight: FontWeight.w700),
-            ),
-            TextSpan(text: value?.isNotEmpty == true ? value : '-'),
-          ],
-        ),
-      ),
+      builder: (_) =>
+          _StudentDisciplineDetails(student: student, provider: provider),
     );
   }
 
@@ -317,7 +249,10 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
 
   Widget _statCard(String label, String value, IconData icon) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.sm,
+      ),
       decoration: BoxDecoration(
         color: AppTheme.white,
         borderRadius: BorderRadius.circular(AppTokens.radius12),
@@ -599,7 +534,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
               icon: Icons.person_add_rounded,
               onPressed: _isOpeningAddStudent ? null : _openAddStudent,
               isLoading: _isOpeningAddStudent,
-              width: 160,
+              width: AppTokens.labeledPrimaryButtonWidth,
               height: controlHeight,
             );
 
@@ -654,8 +589,8 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
         ? ['ID', 'Name', 'Class', 'Mobile', 'Status']
         : ['ID', 'Name', 'Class', 'Roll', 'Parent', 'Mobile', 'Fee', 'Status'];
     final widths = isMobile
-        ? [100.0, 180.0, 120.0, 120.0, 90.0]
-        : [100.0, 170.0, 130.0, 70.0, 130.0, 120.0, 90.0, 90.0];
+        ? [118.0, 180.0, 112.0, 118.0, 88.0]
+        : [142.0, 196.0, 132.0, 70.0, 154.0, 132.0, 92.0, 92.0];
 
     return Container(
       decoration: BoxDecoration(
@@ -669,7 +604,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
             scrollDirection: Axis.horizontal,
             child: ConstrainedBox(
               constraints: BoxConstraints(
-                 minWidth: isMobile ? 610 : constraints.maxWidth,
+                minWidth: widths.reduce((a, b) => a + b) + 24,
               ),
               child: Column(
                 children: [
@@ -726,6 +661,82 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
           );
         },
       ),
+    );
+  }
+}
+
+class _StudentDisciplineDetails extends StatefulWidget {
+  final StudentModel student;
+  final StudentProvider provider;
+  const _StudentDisciplineDetails({
+    required this.student,
+    required this.provider,
+  });
+  @override
+  State<_StudentDisciplineDetails> createState() =>
+      _StudentDisciplineDetailsState();
+}
+
+class _StudentDisciplineDetailsState extends State<_StudentDisciplineDetails> {
+  List<dynamic> incidents = [];
+  @override
+  void initState() {
+    super.initState();
+    StudentDevelopmentService().incidents(studentId: widget.student.id).then((
+      rows,
+    ) {
+      if (mounted) setState(() => incidents = rows);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = widget.student;
+    final p = widget.provider;
+    return AlertDialog(
+      title: Text(p.fullName(s)),
+      content: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('Student ID: ${s.studentId ?? '-'}'),
+            Text('Admission No: ${s.admissionNo ?? '-'}'),
+            Text('Roll No: ${s.rollNo ?? '-'}'),
+            Text('Class: ${p.classLabel(s)}'),
+            Text('Father: ${s.fatherName ?? '-'}'),
+            Text('Mobile: ${s.mobileNo ?? '-'}'),
+            Text('Status: ${p.statusLabel(s)}'),
+            const Divider(),
+            const Text(
+              'Discipline History',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+            if (incidents.isEmpty)
+              const Text('No discipline history recorded.'),
+            ...incidents.map(
+              (i) => ListTile(
+                dense: true,
+                title: Text('${i.date} · ${i.type} (${i.severity})'),
+                subtitle: Text('${i.description}\n${i.action} · ${i.status}'),
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Close'),
+        ),
+        TextButton(
+          onPressed: () {
+            Navigator.pop(context);
+            context.go('/students/edit/${s.id}');
+          },
+          child: const Text('Edit'),
+        ),
+      ],
     );
   }
 }

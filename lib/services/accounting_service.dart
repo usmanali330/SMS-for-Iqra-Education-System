@@ -13,6 +13,7 @@ import '../repositories/payment_repository.dart';
 import '../repositories/salary_payout_repository.dart';
 import '../repositories/student_repository.dart';
 import '../repositories/teacher_repository.dart';
+import 'cashbook_posting_service.dart';
 
 class PaymentRecordResult {
   final bool success;
@@ -51,6 +52,7 @@ class AccountingService {
   final TeacherRepository _teacherRepository = TeacherRepository();
   final SalaryPayoutRepository _salaryPayoutRepository =
       SalaryPayoutRepository();
+  final CashbookPostingService _cashbookPostingService = CashbookPostingService();
 
   static const _pendingStatuses = ['Pending', 'Unpaid', 'Partial'];
   static const _criticalOverdueDays = 30;
@@ -115,6 +117,24 @@ class AccountingService {
         );
         paymentIds.add(paymentId);
 
+        final cashAccounts = await txn.query('cashbook_accounts', columns: ['id'], where: 'type = ?', whereArgs: ['Cash'], orderBy: 'id', limit: 1);
+        final feeHeads = await txn.query('account_heads', columns: ['id'], where: 'type = ? AND name = ?', whereArgs: ['Income', 'School Fees'], limit: 1);
+        if (cashAccounts.isNotEmpty && feeHeads.isNotEmpty) {
+          await _cashbookPostingService.postWithExecutor(
+            executor: txn,
+            date: date,
+            type: 'Income',
+            headId: feeHeads.first['id'] as int,
+            accountId: cashAccounts.first['id'] as int,
+            amount: (applied * 100).round(),
+            method: paymentMethod ?? 'Cash',
+            reference: reference,
+            description: remarks ?? 'Student fee payment',
+            sourceModule: 'fee_payment',
+            sourceId: paymentId.toString(),
+          );
+        }
+
         await _syncFeeStatus(txn, fee, paymentDate: date);
         updatedFeeIds.add(fee.id!);
         await _syncStudentFeeStatus(txn, fee.studentId);
@@ -150,6 +170,21 @@ class AccountingService {
               executor: txn,
             );
             paymentIds.add(nextPaymentId);
+            if (cashAccounts.isNotEmpty && feeHeads.isNotEmpty) {
+              await _cashbookPostingService.postWithExecutor(
+                executor: txn,
+                date: date,
+                type: 'Income',
+                headId: feeHeads.first['id'] as int,
+                accountId: cashAccounts.first['id'] as int,
+                amount: (nextApplied * 100).round(),
+                method: paymentMethod ?? 'Cash',
+                reference: reference,
+                description: remarks ?? 'Student fee payment',
+                sourceModule: 'fee_payment',
+                sourceId: nextPaymentId.toString(),
+              );
+            }
             await _syncFeeStatus(txn, nextFee, paymentDate: date);
             updatedFeeIds.add(nextFee.id!);
             remaining -= nextApplied;

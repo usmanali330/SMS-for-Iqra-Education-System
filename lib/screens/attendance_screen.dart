@@ -42,7 +42,10 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   Future<void> _loadAttendance() async {
     if (_selectedClassId == null) return;
     final date = DateTimeHelper.formatDate(_selectedDate);
-    await context.read<AttendanceProvider>().loadClassAttendance(date, _selectedClassId!);
+    await context.read<AttendanceProvider>().loadClassAttendance(
+      date,
+      _selectedClassId!,
+    );
   }
 
   @override
@@ -51,10 +54,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       return const Center(child: LoadingWidget());
     }
 
-    return Scaffold(
-      appBar: const CustomAppBar(title: 'Attendance'),
-      body: _buildAdminView(context),
-    );
+    return Scaffold(body: _buildAdminView(context));
   }
 
   Widget _buildAdminView(BuildContext context) {
@@ -96,7 +96,9 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                         .toList(),
                     itemLabelBuilder: (id) {
                       if (id == null) return 'Select class';
-                      final cls = classProvider.classes.firstWhere((c) => c.id == id);
+                      final cls = classProvider.classes.firstWhere(
+                        (c) => c.id == id,
+                      );
                       return classProvider.classLabel(cls);
                     },
                     onChanged: (v) async {
@@ -120,10 +122,26 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
           AdaptiveFormGrid(
             crossAxisCount: ResponsiveSize.isMobile(context) ? 2 : 4,
             children: [
-              InfoCard(label: 'TOTAL STUDENTS', value: '$total', color: AppTheme.primaryBlue),
-              InfoCard(label: 'PRESENT', value: '$present', color: AppTheme.success),
-              InfoCard(label: 'ABSENT', value: '$absent', color: AppTheme.danger),
-              InfoCard(label: 'ATTENDANCE %', value: '${pct.toStringAsFixed(1)}%', color: AppTheme.warning),
+              InfoCard(
+                label: 'TOTAL STUDENTS',
+                value: '$total',
+                color: AppTheme.primaryBlue,
+              ),
+              InfoCard(
+                label: 'PRESENT',
+                value: '$present',
+                color: AppTheme.success,
+              ),
+              InfoCard(
+                label: 'ABSENT',
+                value: '$absent',
+                color: AppTheme.danger,
+              ),
+              InfoCard(
+                label: 'ATTENDANCE %',
+                value: '${pct.toStringAsFixed(1)}%',
+                color: AppTheme.warning,
+              ),
             ],
           ),
           const SizedBox(height: AppSpacing.lg),
@@ -186,5 +204,4 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       ),
     );
   }
-
 }

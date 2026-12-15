@@ -41,7 +41,10 @@ class _TimetableScreenState extends State<TimetableScreen> {
 
     final timetableProvider = context.read<TimetableProvider>();
     if (_selectedClassId != null) {
-      await timetableProvider.fetchTimetableByClass(_selectedClassId!, season: _selectedSeason);
+      await timetableProvider.fetchTimetableByClass(
+        _selectedClassId!,
+        season: _selectedSeason,
+      );
     } else {
       await timetableProvider.fetchAllTimetable(season: _selectedSeason);
     }
@@ -71,7 +74,7 @@ class _TimetableScreenState extends State<TimetableScreen> {
             },
           )
           .toList(),
-      schoolName: settings.schoolName,
+      schoolName: settings.documentSchoolName,
       schoolAddress: settings.schoolAddress,
       schoolPhone: settings.schoolPhone,
       logoBytes: settings.schoolLogoBytes,
@@ -116,7 +119,6 @@ class _TimetableScreenState extends State<TimetableScreen> {
     final entries = timetableProvider.timetable;
 
     return Scaffold(
-      appBar: const CustomAppBar(title: 'Timetable'),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(AppSpacing.lg),
         child: Column(
@@ -129,86 +131,100 @@ class _TimetableScreenState extends State<TimetableScreen> {
             ),
             const SizedBox(height: AppSpacing.xl),
             Card(
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.lg),
-              child: AdaptiveFormGrid(
-                crossAxisCount: 2,
-                children: [
-                  CustomDropdown<int?>(
-                    label: 'Class',
-                    value: _selectedClassId,
-                    items: classes
-                        .where((c) => c.id != null)
-                        .map((c) => c.id!)
-                        .toList(),
-                    itemLabelBuilder: (id) =>
-                        id == null ? 'All Classes' : _className(id),
-                    onChanged: (value) async {
-                      setState(() => _selectedClassId = value);
-                      if (!mounted) return;
-                      if (value != null) {
-                        await context
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.lg),
+                child: AdaptiveFormGrid(
+                  crossAxisCount: 2,
+                  children: [
+                    CustomDropdown<int?>(
+                      label: 'Class',
+                      value: _selectedClassId,
+                      items: classes
+                          .where((c) => c.id != null)
+                          .map((c) => c.id!)
+                          .toList(),
+                      itemLabelBuilder: (id) =>
+                          id == null ? 'All Classes' : _className(id),
+                      onChanged: (value) async {
+                        setState(() => _selectedClassId = value);
+                        if (!mounted) return;
+                        if (value != null) {
+                          await context
+                              .read<TimetableProvider>()
+                              .fetchTimetableByClass(
+                                value,
+                                season: _selectedSeason,
+                              );
+                        } else {
+                          await context
+                              .read<TimetableProvider>()
+                              .fetchAllTimetable(season: _selectedSeason);
+                        }
+                      },
+                    ),
+                    CustomDropdown<String>(
+                      label: 'Season',
+                      value: _selectedSeason,
+                      items: const ['Summer', 'Winter'],
+                      itemLabelBuilder: (season) => season,
+                      onChanged: (value) async {
+                        setState(() => _selectedSeason = value ?? 'Summer');
+                        final provider = context.read<TimetableProvider>();
+                        if (_selectedClassId == null) {
+                          await provider.fetchAllTimetable(
+                            season: _selectedSeason,
+                          );
+                        } else {
+                          await provider.fetchTimetableByClass(
+                            _selectedClassId!,
+                            season: _selectedSeason,
+                          );
+                        }
+                      },
+                    ),
+                    PrimaryButton(
+                      label: 'Print Timetable',
+                      onPressed: _printTimetable,
+                      width: isMobile ? double.infinity : 200,
+                      icon: Icons.print,
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () async {
+                        final count = await context
                             .read<TimetableProvider>()
-                            .fetchTimetableByClass(value, season: _selectedSeason);
-                      } else {
-                        await context
-                            .read<TimetableProvider>()
-                            .fetchAllTimetable(season: _selectedSeason);
-                      }
-                    },
-                  ),
-                  CustomDropdown<String>(
-                    label: 'Season',
-                    value: _selectedSeason,
-                    items: const ['Summer', 'Winter'],
-                    itemLabelBuilder: (season) => season,
-                    onChanged: (value) async {
-                      setState(() => _selectedSeason = value ?? 'Summer');
-                      final provider = context.read<TimetableProvider>();
-                      if (_selectedClassId == null) {
-                        await provider.fetchAllTimetable(season: _selectedSeason);
-                      } else {
-                        await provider.fetchTimetableByClass(_selectedClassId!, season: _selectedSeason);
-                      }
-                    },
-                  ),
-                  PrimaryButton(
-                    label: 'Print Timetable',
-                    onPressed: _printTimetable,
-                    width: isMobile ? double.infinity : 200,
-                    icon: Icons.print,
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: () async {
-                      final count = await context.read<TimetableProvider>().copySummerToWinter();
-                      if (!context.mounted) return;
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('$count Summer timetable entries copied to Winter')),
-                      );
-                    },
-                    icon: const Icon(Icons.copy),
-                    label: const Text('Copy Summer to Winter'),
-                  ),
-                ],
+                            .copySummerToWinter();
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              '$count Summer timetable entries copied to Winter',
+                            ),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.copy),
+                      label: const Text('Copy Summer to Winter'),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: AppSpacing.xl),
-          if (timetableProvider.isLoading)
-            const LoadingWidget()
-          else if (entries.isEmpty)
-            EmptyState(
-              icon: Icons.schedule,
-              title: 'No Timetable',
-              message: 'No schedule found for the selected class',
-            )
-          else
-            _buildTable(context, entries, isMobile),
-        ],
+            const SizedBox(height: AppSpacing.xl),
+            if (timetableProvider.isLoading)
+              const LoadingWidget()
+            else if (entries.isEmpty)
+              EmptyState(
+                icon: Icons.schedule,
+                title: 'No Timetable',
+                message: 'No schedule found for the selected class',
+              )
+            else
+              _buildTable(context, entries, isMobile),
+          ],
+        ),
       ),
-    ),
-  );
-}
+    );
+  }
 
   Widget _buildTable(
     BuildContext context,

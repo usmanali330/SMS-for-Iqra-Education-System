@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import '../models/models.dart';
 import '../repositories/settings_repository.dart';
 
@@ -22,7 +23,10 @@ class SettingsService {
   // Getters
   SchoolSettings? get currentSettings => _currentSettings;
 
-  String get schoolName => _currentSettings?.schoolName ?? 'Enterprise School';
+  String get schoolName =>
+      _currentSettings?.schoolName ?? 'School Management System';
+  String get documentSchoolName =>
+      _currentSettings?.documentSchoolName ?? schoolName;
   String get schoolAddress => _currentSettings?.schoolAddress ?? '';
   String get schoolPhone => _currentSettings?.schoolPhone ?? '';
   String get schoolEmail => _currentSettings?.schoolEmail ?? '';
@@ -34,6 +38,36 @@ class SettingsService {
   String get logoPath => _currentSettings?.logoPath ?? '';
   String get stampPath => _currentSettings?.stampPath ?? '';
   int get examPassPercentage => _currentSettings?.examPassPercentage ?? 40;
+  Map<String, dynamic> get configuration =>
+      _currentSettings?.configuration ?? const {};
+  String get currencyCode =>
+      (configuration['currency_code'] as String? ?? 'PKR').trim().toUpperCase();
+  String get currencySymbol {
+    final configured = configuration['currency_symbol']?.toString().trim();
+    if (configured != null && configured.isNotEmpty) return configured;
+    return switch (currencyCode) {
+      'USD' => r'$',
+      'EUR' => '€',
+      'GBP' => '£',
+      'INR' => '₹',
+      'AED' => 'د.إ',
+      _ => 'Rs',
+    };
+  }
+
+  dynamic configurationValue(String key, [dynamic fallback]) =>
+      configuration[key] ?? fallback;
+
+  String formatCurrency(num amount) {
+    try {
+      return NumberFormat.currency(
+        locale: configuration['number_locale'] as String? ?? 'en_PK',
+        symbol: currencySymbol,
+      ).format(amount);
+    } catch (_) {
+      return '$currencySymbol ${amount.toStringAsFixed(2)}';
+    }
+  }
 
   /// Initialize settings on app startup
   Future<void> initialize() async {
@@ -81,6 +115,7 @@ class SettingsService {
           logoPath: settings.logoPath,
           stampPath: settings.stampPath,
           examPassPercentage: settings.examPassPercentage ?? 40,
+          configuration: settings.configuration ?? const {},
         );
       }
 
@@ -123,7 +158,7 @@ class SettingsService {
   /// Get formatted school info for reports and prints
   Map<String, String> getFormattedSchoolInfo() {
     return {
-      'name': schoolName,
+      'name': documentSchoolName,
       'address': schoolAddress,
       'phone': schoolPhone,
       'email': schoolEmail,
@@ -137,7 +172,7 @@ class SettingsService {
 
   /// Get school header text for reports
   String getReportHeader() {
-    return '$schoolName\n$schoolAddress\nPhone: $schoolPhone | Email: $schoolEmail';
+    return '$documentSchoolName\n$schoolAddress\nPhone: $schoolPhone | Email: $schoolEmail';
   }
 
   /// Clear settings (on logout)

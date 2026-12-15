@@ -1,11 +1,20 @@
-﻿import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart';
 import 'package:sqflite/sqflite.dart';
 
 import 'accounting_schema.dart';
+import 'cashbook_schema.dart';
+import 'payroll_schema.dart';
+import 'homework_schema.dart';
+import 'student_development_schema.dart';
+import 'task_inquiry_schema.dart';
 import 'database_constants.dart';
 
 class Migrations {
-  static Future<void> runMigrations(Database db, int oldVersion, int newVersion) async {
+  static Future<void> runMigrations(
+    Database db,
+    int oldVersion,
+    int newVersion,
+  ) async {
     for (int i = oldVersion + 1; i <= newVersion; i++) {
       await _executeMigration(db, i);
     }
@@ -91,6 +100,32 @@ class Migrations {
           'CREATE INDEX IF NOT EXISTS idx_promotions_classes ON ${DatabaseConstants.tablePromotions}(${DatabaseConstants.colPromotionOldClassId}, ${DatabaseConstants.colPromotionNewClassId})',
         );
         break;
+      case 16:
+        await _addColumnIfMissing(
+          db,
+          DatabaseConstants.tableSettings,
+          DatabaseConstants.colSettingsConfigurationJson,
+          "TEXT NOT NULL DEFAULT '{}'",
+        );
+        break;
+      case 17:
+        await CashbookSchema.createTables(db);
+        break;
+      case 18:
+        await CashbookSchema.createTables(db);
+        break;
+      case 19:
+        await PayrollSchema.createTables(db);
+        break;
+      case 20:
+        await HomeworkSchema.createTables(db);
+        break;
+      case 21:
+        await StudentDevelopmentSchema.createTables(db);
+        break;
+      case 22:
+        await TaskInquirySchema.createTables(db);
+        break;
     }
   }
 
@@ -113,7 +148,10 @@ class Migrations {
       db,
       'uq_attendance_student_date',
       DatabaseConstants.tableAttendance,
-      [DatabaseConstants.colAttendanceStudentId, DatabaseConstants.colAttendanceDate],
+      [
+        DatabaseConstants.colAttendanceStudentId,
+        DatabaseConstants.colAttendanceDate,
+      ],
       "${DatabaseConstants.colAttendanceStudentId} IS NOT NULL AND ${DatabaseConstants.colAttendanceDate} IS NOT NULL",
     );
     await _createUniqueIndexWhenClean(
@@ -139,7 +177,9 @@ class Migrations {
       'WHERE $where GROUP BY $groupBy HAVING COUNT(*) > 1 LIMIT 20',
     );
     if (duplicates.isNotEmpty) {
-      debugPrint('Migration v14: skipped $indexName; duplicate rows: $duplicates');
+      debugPrint(
+        'Migration v14: skipped $indexName; duplicate rows: $duplicates',
+      );
       return;
     }
     await db.execute(
@@ -255,7 +295,9 @@ class Migrations {
   }
 
   static Future<void> _migrateToVersion9(Database db) async {
-    debugPrint('Migration v9: Verifying ERP relationship indexes and duplicate guards...');
+    debugPrint(
+      'Migration v9: Verifying ERP relationship indexes and duplicate guards...',
+    );
     final statements = [
       'CREATE INDEX IF NOT EXISTS idx_student_student_id ON ${DatabaseConstants.tableStudents} (${DatabaseConstants.colStudentStudentId})',
       'CREATE INDEX IF NOT EXISTS idx_student_class ON ${DatabaseConstants.tableStudents} (${DatabaseConstants.colStudentClassId})',
@@ -310,7 +352,9 @@ class Migrations {
     }
 
     await _createDuplicateGuardTriggers(db);
-    debugPrint('Migration v9: relationship indexes and duplicate guards verified');
+    debugPrint(
+      'Migration v9: relationship indexes and duplicate guards verified',
+    );
   }
 
   static Future<void> _createDuplicateGuardTriggers(Database db) async {
@@ -476,7 +520,9 @@ class Migrations {
     await db.execute('ALTER TABLE settings ADD COLUMN registration_no TEXT');
     await db.execute('ALTER TABLE settings ADD COLUMN academic_session TEXT');
     await db.execute('ALTER TABLE settings ADD COLUMN stamp_path TEXT');
-    await db.execute('ALTER TABLE settings ADD COLUMN exam_pass_percentage INTEGER DEFAULT 40');
+    await db.execute(
+      'ALTER TABLE settings ADD COLUMN exam_pass_percentage INTEGER DEFAULT 40',
+    );
 
     // 2. Add notification_reads table
     await db.execute('''
@@ -509,7 +555,7 @@ class Migrations {
     // Looking at current onCreate, it has some columns that match, but some are different in the model/constants.
     // The model uses: title, description, category, target_users, priority, expiry_date, created_by, created_date
     // The current onCreate uses: userId, title, message, type, isRead, createdAt
-    
+
     // Better to align it with DatabaseConstants and the new model
     await db.execute('ALTER TABLE notifications RENAME TO notifications_old');
     await db.execute('''
@@ -525,10 +571,10 @@ class Migrations {
         created_date TEXT
       )
     ''');
-    
+
     // Migrate existing data if possible, else just drop old
     try {
-       await db.execute('''
+      await db.execute('''
         INSERT INTO notifications (id, title, description, category, target_users, priority, created_date)
         SELECT id, title, message, type, 'All', 'Low', createdAt FROM notifications_old
       ''');
@@ -601,7 +647,9 @@ class Migrations {
       )
     ''');
 
-    debugPrint('Migration v4: Library and Transport tables created successfully');
+    debugPrint(
+      'Migration v4: Library and Transport tables created successfully',
+    );
   }
 
   static Future<void> _migrateToVersion5(Database db) async {
@@ -609,11 +657,15 @@ class Migrations {
     try {
       // Try to query the column - if it fails, we need to recreate the table
       await db.rawQuery('SELECT created_at FROM transport_vehicles LIMIT 1');
-      debugPrint('Migration v5: created_at column already exists in transport_vehicles');
+      debugPrint(
+        'Migration v5: created_at column already exists in transport_vehicles',
+      );
     } catch (e) {
       // Column doesn't exist, need to recreate table
-      debugPrint('Migration v5: Adding created_at column to transport_vehicles...');
-      
+      debugPrint(
+        'Migration v5: Adding created_at column to transport_vehicles...',
+      );
+
       // Create new table with correct schema
       await db.execute('''
         CREATE TABLE transport_vehicles_new (
@@ -642,15 +694,17 @@ class Migrations {
 
       // Drop old table and rename new one
       await db.execute('DROP TABLE transport_vehicles');
-      await db.execute('ALTER TABLE transport_vehicles_new RENAME TO transport_vehicles');
-      
+      await db.execute(
+        'ALTER TABLE transport_vehicles_new RENAME TO transport_vehicles',
+      );
+
       debugPrint('Migration v5: transport_vehicles table updated successfully');
     }
   }
 
   static Future<void> _migrateToVersion6(Database db) async {
     debugPrint('Migration v6: Ensuring all required tables exist...');
-    
+
     // Ensure library_books table exists
     try {
       await db.rawQuery('SELECT * FROM library_books LIMIT 1');
@@ -699,7 +753,9 @@ class Migrations {
       await db.rawQuery('SELECT created_at FROM transport_vehicles LIMIT 1');
       debugPrint('Migration v6: transport_vehicles.created_at exists');
     } catch (e) {
-      debugPrint('Migration v6: Recreating transport_vehicles with created_at...');
+      debugPrint(
+        'Migration v6: Recreating transport_vehicles with created_at...',
+      );
       await db.execute('''
         CREATE TABLE transport_vehicles_new (
           id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -725,7 +781,9 @@ class Migrations {
       }
 
       await db.execute('DROP TABLE IF EXISTS transport_vehicles');
-      await db.execute('ALTER TABLE transport_vehicles_new RENAME TO transport_vehicles');
+      await db.execute(
+        'ALTER TABLE transport_vehicles_new RENAME TO transport_vehicles',
+      );
     }
 
     // Ensure student_transport table exists

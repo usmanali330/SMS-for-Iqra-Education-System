@@ -1,6 +1,6 @@
 class DatabaseConstants {
   static const String dbName = 'school_erp.db';
-  static const int dbVersion = 15;
+  static const int dbVersion = 22;
 
   // Table Names
   static const String tableUsers = 'users';
@@ -21,8 +21,25 @@ class DatabaseConstants {
   static const String tableSeasonTimetableCells = 'season_timetable_cells';
   static const String tableFees = 'fees';
   static const String tablePayments = 'payments';
+  static const String tableCashbookAccounts = 'cashbook_accounts';
+  static const String tableAccountHeads = 'account_heads';
+  static const String tableCashbookEntries = 'cashbook_entries';
+  static const String tableExpenses = 'expenses';
   static const String tableSalaryPayouts = 'salary_payouts';
+  static const String tablePayrollSetup = 'payroll_setup';
+  static const String tablePayroll = 'payroll';
+  static const String tablePayrollAdjustments = 'payroll_adjustments';
+  static const String tablePayrollPayments = 'payroll_payments';
+  static const String tableHomework = 'homework';
+  static const String tableSyllabusTopics = 'syllabus_topics';
+  static const String tableTeacherCriteria = 'teacher_performance_criteria';
+  static const String tableTeacherEvaluations = 'teacher_evaluations';
+  static const String tableDisciplineIncidents = 'discipline_incidents';
   static const String tableWarningLetters = 'warning_letters';
+  static const String tableTasks = 'admin_tasks';
+  static const String tableDuties = 'recurring_duties';
+  static const String tableAdmissionInquiries = 'admission_inquiries';
+  static const String tableInquiryFollowups = 'inquiry_followups';
   static const String tableNotices = 'notices';
   static const String tableNotifications = 'notifications';
   static const String tablePromotions = 'promotions';
@@ -294,6 +311,7 @@ class DatabaseConstants {
   static const String colSettingsLogoPath = 'logo_path';
   static const String colSettingsStampPath = 'stamp_path';
   static const String colSettingsExamPassPercentage = 'exam_pass_percentage';
+  static const String colSettingsConfigurationJson = 'configuration_json';
 
   // Library Book Columns
   static const String colBookTitle = 'title';

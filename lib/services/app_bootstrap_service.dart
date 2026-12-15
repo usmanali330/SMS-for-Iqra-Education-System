@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/accounting_provider.dart';
+import '../providers/attendance_provider.dart';
 import '../providers/class_provider.dart';
 import '../providers/exam_provider.dart';
 import '../providers/fee_provider.dart';
@@ -19,6 +20,7 @@ class AppBootstrapService {
       context.read<TeacherProvider>().fetchSummary(),
       context.read<ClassProvider>().fetchClasses(),
       context.read<SchoolFeeProvider>().fetchSummary(),
+      context.read<AttendanceProvider>().loadRecentSchoolSummary(),
       context.read<AccountingProvider>().fetchSalaryDashboard(),
       context.read<ExamProvider>().fetchSummary(),
       context.read<NoticeProvider>().fetchNotices(refresh: true),

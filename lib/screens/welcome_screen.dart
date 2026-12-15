@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 
-const _royalBlue = Color(0xFF12388E);
-const _corporateBlue = Color(0xFF0A54BF);
-const _orange = Color(0xFFFF6C02);
-const _address = 'Adina, Mardan Swabi Road, Near Razzar Shadi Hall, Adina Pul';
+const _royalBlue = Color(0xFF17469E);
+const _corporateBlue = Color(0xFF0B5CC5);
+const _orange = Color(0xFFFF7900);
 
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key, required this.onGetStarted});
@@ -47,19 +46,13 @@ class WelcomeScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 8),
                         const Text(
-                          'Camrodge School System',
+                          'School Management System',
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             color: Colors.white,
                             fontSize: 32,
                             fontWeight: FontWeight.bold,
                           ),
-                        ),
-                        const SizedBox(height: 12),
-                        const Text(
-                          'School Management System',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: Colors.white, fontSize: 18),
                         ),
                         const SizedBox(height: 32),
                         SizedBox(
@@ -79,12 +72,6 @@ class WelcomeScreen extends StatelessWidget {
                               ),
                             ),
                           ),
-                        ),
-                        const SizedBox(height: 32),
-                        const Text(
-                          _address,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: Colors.white, fontSize: 14),
                         ),
                       ],
                     ),
@@ -109,12 +96,12 @@ class SchoolLogo extends StatelessWidget {
     return Container(
       width: size,
       height: size,
-      padding: const EdgeInsets.all(12),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: Colors.white,
-        shape: BoxShape.circle,
+        borderRadius: BorderRadius.circular(size * 0.18),
       ),
-      child: ClipOval(
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(size * 0.18),
         child: Image.asset(
           'assets/images/logo.png',
           fit: BoxFit.contain,

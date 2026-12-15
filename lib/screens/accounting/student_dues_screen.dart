@@ -6,6 +6,7 @@ import '../../models/fee_model.dart';
 import '../../providers/accounting_provider.dart';
 import '../../providers/fee_provider.dart';
 import '../../providers/student_provider.dart';
+import '../../providers/providers.dart' show SchoolSettingsProvider;
 import '../../themes/app_theme.dart';
 import '../../utils/utils.dart';
 import '../../widgets/widgets.dart';
@@ -25,7 +26,9 @@ class _StudentDuesScreenState extends State<StudentDuesScreen> {
   @override
   void initState() {
     super.initState();
-    _searchController.addListener(() => setState(() => _search = _searchController.text));
+    _searchController.addListener(
+      () => setState(() => _search = _searchController.text),
+    );
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
       await context.read<StudentProvider>().fetchStudents();
@@ -55,11 +58,14 @@ class _StudentDuesScreenState extends State<StudentDuesScreen> {
       builder: (ctx) => AlertDialog(
         title: const Text('Mark as Paid'),
         content: Text(
-          'Record payment of ₹${fee.amount.toStringAsFixed(0)} for '
+          'Record payment of ${context.read<SchoolSettingsProvider>().formatCurrency(fee.amount)} for '
           '${feeProvider.studentName(fee.studentId)}?',
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Confirm'),
@@ -75,7 +81,11 @@ class _StudentDuesScreenState extends State<StudentDuesScreen> {
       await context.read<AccountingProvider>().fetchStudentDues(query: _search);
     }
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(success ? 'Payment recorded' : feeProvider.errorMessage ?? 'Failed')),
+      SnackBar(
+        content: Text(
+          success ? 'Payment recorded' : feeProvider.errorMessage ?? 'Failed',
+        ),
+      ),
     );
   }
 
@@ -84,12 +94,16 @@ class _StudentDuesScreenState extends State<StudentDuesScreen> {
     final feeProvider = context.watch<SchoolFeeProvider>();
     final studentProvider = context.watch<StudentProvider>();
     final accounting = context.watch<AccountingProvider>();
-    final dues = feeProvider.filterFees(_search, statusFilter: null)
+    final settings = context.watch<SchoolSettingsProvider>();
+    final dues = feeProvider
+        .filterFees(_search, statusFilter: null)
         .where((f) => f.paymentStatus != 'Paid')
         .toList();
 
     String classFor(FeeModel fee) {
-      final matches = studentProvider.students.where((s) => s.id == fee.studentId);
+      final matches = studentProvider.students.where(
+        (s) => s.id == fee.studentId,
+      );
       if (matches.isEmpty) return '-';
       return studentProvider.classLabel(matches.first);
     }
@@ -103,7 +117,8 @@ class _StudentDuesScreenState extends State<StudentDuesScreen> {
           children: [
             ModuleHeader(
               title: 'Pending Dues',
-              subtitle: '${dues.length} outstanding fee records · '
+              subtitle:
+                  '${dues.length} outstanding fee records · '
                   '${accounting.studentDues.length} students with balances',
               showBackButton: false,
             ),
@@ -113,7 +128,9 @@ class _StudentDuesScreenState extends State<StudentDuesScreen> {
               runSpacing: AppSpacing.md,
               children: [
                 SizedBox(
-                  width: ResponsiveSize.isMobile(context) ? double.infinity : 350,
+                  width: ResponsiveSize.isMobile(context)
+                      ? double.infinity
+                      : 350,
                   child: CustomTextField(
                     controller: _searchController,
                     hint: 'Search by student or fee type...',
@@ -129,7 +146,12 @@ class _StudentDuesScreenState extends State<StudentDuesScreen> {
             ),
             const SizedBox(height: AppSpacing.lg),
             if (feeProvider.isLoading || accounting.isLoading)
-              const Center(child: Padding(padding: EdgeInsets.all(AppTokens.space32), child: CircularProgressIndicator()))
+              const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(AppTokens.space32),
+                  child: CircularProgressIndicator(),
+                ),
+              )
             else if (dues.isEmpty)
               const EmptyState(
                 icon: Icons.check_circle_outline,
@@ -146,7 +168,14 @@ class _StudentDuesScreenState extends State<StudentDuesScreen> {
                 child: Column(
                   children: [
                     const DataTableHeader(
-                      columns: ['Student', 'Class', 'Fee Type', 'Amount', 'Due Date', 'Status'],
+                      columns: [
+                        'Student',
+                        'Class',
+                        'Fee Type',
+                        'Amount',
+                        'Due Date',
+                        'Status',
+                      ],
                       columnWidths: [180, 120, 140, 100, 110, 90],
                       showActions: true,
                     ),
@@ -158,7 +187,7 @@ class _StudentDuesScreenState extends State<StudentDuesScreen> {
                           feeProvider.studentName(fee.studentId),
                           classFor(fee),
                           fee.feeType ?? '-',
-                          '₹${fee.amount.toStringAsFixed(0)}',
+                          settings.formatCurrency(fee.amount),
                           fee.dueDate ?? '-',
                           fee.paymentStatus ?? '-',
                         ],

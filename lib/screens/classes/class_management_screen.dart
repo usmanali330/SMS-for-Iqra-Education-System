@@ -13,10 +13,7 @@ import '../../widgets/widgets.dart';
 class ClassManagementScreen extends StatefulWidget {
   final bool fromAdministrator;
 
-  const ClassManagementScreen({
-    super.key,
-    this.fromAdministrator = false,
-  });
+  const ClassManagementScreen({super.key, this.fromAdministrator = false});
 
   @override
   State<ClassManagementScreen> createState() => _ClassManagementScreenState();
@@ -63,10 +60,16 @@ class _ClassManagementScreenState extends State<ClassManagementScreen> {
         title: const Text('Delete Class'),
         content: Text('Delete ${cls.className}?'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete', style: TextStyle(color: AppTheme.errorRed)),
+            child: const Text(
+              'Delete',
+              style: TextStyle(color: AppTheme.errorRed),
+            ),
           ),
         ],
       ),
@@ -76,7 +79,11 @@ class _ClassManagementScreenState extends State<ClassManagementScreen> {
     final success = await provider.deleteClass(cls.id!);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(success ? 'Class deleted' : provider.errorMessage ?? 'Failed')),
+      SnackBar(
+        content: Text(
+          success ? 'Class deleted' : provider.errorMessage ?? 'Failed',
+        ),
+      ),
     );
   }
 
@@ -88,8 +95,9 @@ class _ClassManagementScreenState extends State<ClassManagementScreen> {
     return Scaffold(
       appBar: CustomAppBar(
         title: 'Class Management',
-        onBackPressed:
-            widget.fromAdministrator ? () => context.go('/administrator') : null,
+        onBackPressed: widget.fromAdministrator
+            ? () => context.go('/administrator')
+            : null,
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(AppSpacing.lg),
@@ -98,66 +106,74 @@ class _ClassManagementScreenState extends State<ClassManagementScreen> {
           children: [
             ModuleHeader(
               title: 'Classes',
-              subtitle: '${provider.loadedClasses} of ${provider.totalClasses} classes configured',
+              subtitle:
+                  '${provider.loadedClasses} of ${provider.totalClasses} classes configured',
               showBackButton: false,
             ),
-          const SizedBox(height: AppSpacing.lg),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.lg),
-              child: Wrap(
-                spacing: AppSpacing.md,
-                runSpacing: AppSpacing.md,
-                children: [
-                  SizedBox(
-                    width: ResponsiveSize.isMobile(context) ? double.infinity : 280,
-                    child: CustomTextField(
-                      controller: _searchController,
-                      hint: 'Search classes...',
-                      prefixIcon: Icons.search,
+            const SizedBox(height: AppSpacing.lg),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.lg),
+                child: Wrap(
+                  spacing: AppSpacing.md,
+                  runSpacing: AppSpacing.md,
+                  children: [
+                    SizedBox(
+                      width: ResponsiveSize.isMobile(context)
+                          ? double.infinity
+                          : 280,
+                      child: CustomTextField(
+                        controller: _searchController,
+                        hint: 'Search classes...',
+                        prefixIcon: Icons.search,
+                      ),
                     ),
-                  ),
-                  PrimaryButton(
-                    label: 'Add Class',
-                    icon: Icons.add,
-                    onPressed: () => context.go(
-                      widget.fromAdministrator
-                          ? '/classes/add?from=administrator'
-                          : '/classes/add',
+                    PrimaryButton(
+                      label: 'Add Class',
+                      icon: Icons.add,
+                      onPressed: () => context.go(
+                        widget.fromAdministrator
+                            ? '/classes/add?from=administrator'
+                            : '/classes/add',
+                      ),
                     ),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: _fetchClasses,
-                    icon: const Icon(Icons.refresh),
-                    label: const Text('Refresh'),
-                  ),
-                ],
+                    OutlinedButton.icon(
+                      onPressed: _fetchClasses,
+                      icon: const Icon(Icons.refresh),
+                      label: const Text('Refresh'),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          if (provider.isLoading)
-            const Center(child: Padding(padding: EdgeInsets.all(32), child: CircularProgressIndicator()))
-          else ...[
-            _table(provider, classes),
-            PaginationFooter(
-              loadedCount: provider.loadedClasses,
-              totalCount: provider.totalClasses,
-              hasMore: provider.hasMore,
-              isLoadingMore: provider.isLoadingMore,
-              onLoadMore: provider.loadMoreClasses,
-              onRefresh: _fetchClasses,
-            ),
+            const SizedBox(height: AppSpacing.lg),
+            if (provider.isLoading)
+              const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(32),
+                  child: CircularProgressIndicator(),
+                ),
+              )
+            else ...[
+              _table(provider, classes),
+              PaginationFooter(
+                loadedCount: provider.loadedClasses,
+                totalCount: provider.totalClasses,
+                hasMore: provider.hasMore,
+                isLoadingMore: provider.isLoadingMore,
+                onLoadMore: provider.loadMoreClasses,
+                onRefresh: _fetchClasses,
+              ),
+            ],
           ],
-        ],
-      ),
+        ),
       ),
     );
   }
 
   Widget _table(ClassProvider provider, List<ClassModel> classes) {
     final columns = ['Class', 'Section', 'Teacher', 'Room', 'Students'];
-    final widths = [140.0, 80.0, 180.0, 80.0, 90.0];
+    final widths = [136.0, 76.0, 166.0, 72.0, 84.0];
 
     return Container(
       decoration: BoxDecoration(
@@ -167,34 +183,47 @@ class _ClassManagementScreenState extends State<ClassManagementScreen> {
       ),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
-        child: Column(
-          children: [
-            DataTableHeader(columns: columns, columnWidths: widths, showActions: true),
-            if (classes.isEmpty)
-              const EmptyState(icon: Icons.class_, title: 'No classes', message: 'Add a class to get started')
-            else
-              ...List.generate(classes.length, (i) {
-                final c = classes[i];
-                return DataTableRow(
-                  isEven: i.isOdd,
-                  values: [
-                    c.className,
-                    c.section ?? '-',
-                    c.classTeacher ?? '-',
-                    c.roomNo ?? '-',
-                    '${provider.studentCountFor(c.id)}',
-                  ],
-                  columnWidths: widths,
-                  showActions: true,
-                  onEdit: () => context.go(
-                    widget.fromAdministrator
-                        ? '/classes/edit/${c.id}?from=administrator'
-                        : '/classes/edit/${c.id}',
-                  ),
-                  onDelete: () => _delete(c),
-                );
-              }),
-          ],
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            minWidth: widths.reduce((a, b) => a + b) + 24,
+          ),
+          child: Column(
+            children: [
+              DataTableHeader(
+                columns: columns,
+                columnWidths: widths,
+                showActions: true,
+              ),
+              if (classes.isEmpty)
+                const EmptyState(
+                  icon: Icons.class_,
+                  title: 'No classes',
+                  message: 'Add a class to get started',
+                )
+              else
+                ...List.generate(classes.length, (i) {
+                  final c = classes[i];
+                  return DataTableRow(
+                    isEven: i.isOdd,
+                    values: [
+                      c.className,
+                      c.section ?? '-',
+                      c.classTeacher ?? '-',
+                      c.roomNo ?? '-',
+                      '${provider.studentCountFor(c.id)}',
+                    ],
+                    columnWidths: widths,
+                    showActions: true,
+                    onEdit: () => context.go(
+                      widget.fromAdministrator
+                          ? '/classes/edit/${c.id}?from=administrator'
+                          : '/classes/edit/${c.id}',
+                    ),
+                    onDelete: () => _delete(c),
+                  );
+                }),
+            ],
+          ),
         ),
       ),
     );

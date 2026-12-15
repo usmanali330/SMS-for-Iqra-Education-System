@@ -7,15 +7,19 @@ import '../../models/student_model.dart';
 import '../../providers/student_provider.dart';
 import '../../repositories/student_repository.dart';
 import '../../themes/app_tokens.dart';
+import '../../services/task_inquiry_service.dart';
+import '../../repositories/class_repository.dart';
 
 class StudentFormScreen extends StatefulWidget {
   final int? studentId;
   final bool fromAdministrator;
+  final int? inquiryId;
 
   const StudentFormScreen({
     super.key,
     this.studentId,
     this.fromAdministrator = false,
+    this.inquiryId,
   });
 
   bool get isEdit => studentId != null;
@@ -100,6 +104,35 @@ class _StudentFormScreenState extends State<StudentFormScreen> {
         if (student == null) throw StateError('Student record was not found.');
         _existing = student;
         _loadStudent(student);
+      } else if (widget.inquiryId != null) {
+        final rows = await TaskInquiryService().inquiries();
+        final inquiry = rows
+            .where((row) => row['id'] == widget.inquiryId)
+            .firstOrNull;
+        if (inquiry == null)
+          throw StateError('Admission inquiry was not found.');
+        if (inquiry['converted_student_id'] != null) {
+          throw StateError('This inquiry has already been converted.');
+        }
+        _fullNameController.text = inquiry['student_name'] as String? ?? '';
+        _fatherNameController.text = inquiry['father_name'] as String? ?? '';
+        _mobileNoController.text = inquiry['phone'] as String? ?? '';
+        _whatsappNoController.text = inquiry['whatsapp'] as String? ?? '';
+        final classes = await ClassRepository().getAllClasses();
+        final wanted = (inquiry['class_wanted'] as String? ?? '')
+            .trim()
+            .toLowerCase();
+        final matched = classes
+            .where(
+              (c) =>
+                  '${c.className}${c.section == null ? '' : ' (${c.section})'}'
+                          .trim()
+                          .toLowerCase() ==
+                      wanted ||
+                  c.className.trim().toLowerCase() == wanted,
+            )
+            .firstOrNull;
+        _classId = matched?.id;
       }
     } catch (error) {
       _loadError = 'Could not load the requested data. Please try again.';
@@ -110,16 +143,18 @@ class _StudentFormScreenState extends State<StudentFormScreen> {
 
   void _loadStudent(StudentModel student) {
     _admissionNoController.text = student.admissionNo ?? '';
-    _registrationDate = DateTime.tryParse(student.admissionDate ?? '') ??
-        DateTime.now();
+    _registrationDate =
+        DateTime.tryParse(student.admissionDate ?? '') ?? DateTime.now();
     _registrationDateController.text = _formatDate(_registrationDate!);
-    _fullNameController.text = [student.firstName, student.lastName]
-        .where((part) => part?.trim().isNotEmpty == true)
-        .join(' ');
+    _fullNameController.text = [
+      student.firstName,
+      student.lastName,
+    ].where((part) => part?.trim().isNotEmpty == true).join(' ');
     _fatherNameController.text = student.fatherName ?? '';
     _dateOfBirth = DateTime.tryParse(student.dateOfBirth ?? '');
-    _dobController.text =
-        _dateOfBirth == null ? '' : _formatDate(_dateOfBirth!);
+    _dobController.text = _dateOfBirth == null
+        ? ''
+        : _formatDate(_dateOfBirth!);
     _dobWordsController.text = student.dateOfBirthWords?.isNotEmpty == true
         ? student.dateOfBirthWords!
         : _dateOfBirth == null
@@ -214,9 +249,7 @@ class _StudentFormScreenState extends State<StudentFormScreen> {
   String? _validateMobile(String? value, {bool required = false}) {
     final digits = value?.trim() ?? '';
     if (digits.isEmpty) return required ? 'Required' : null;
-    return RegExp(r'^\d{11}$').hasMatch(digits)
-        ? null
-        : 'Enter 11 digits';
+    return RegExp(r'^\d{11}$').hasMatch(digits) ? null : 'Enter 11 digits';
   }
 
   String? _validateEmail(String? value) {
@@ -236,9 +269,9 @@ class _StudentFormScreenState extends State<StudentFormScreen> {
       return;
     }
     if (_gender == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Gender is required')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Gender is required')));
       return;
     }
     if (_classId == null) {
@@ -263,7 +296,9 @@ class _StudentFormScreenState extends State<StudentFormScreen> {
     final now = DateTime.now().toIso8601String();
     final student = StudentModel(
       id: _existing?.id,
-      studentId: _existing?.studentId ?? 'STD-${DateTime.now().millisecondsSinceEpoch}',
+      studentId:
+          _existing?.studentId ??
+          'STD-${DateTime.now().millisecondsSinceEpoch}',
       admissionNo: _admissionNoController.text.trim(),
       rollNo: _existing?.rollNo,
       firstName: _fullNameController.text.trim(),
@@ -306,6 +341,7 @@ class _StudentFormScreenState extends State<StudentFormScreen> {
       guardianName: _nullable(_guardianNameController.text),
       fatherOccupation: _nullable(_fatherOccupationController.text),
       isEdit: widget.isEdit,
+      admissionInquiryId: widget.inquiryId,
     );
     if (!mounted) return;
     setState(() => _isSaving = false);
@@ -324,8 +360,7 @@ class _StudentFormScreenState extends State<StudentFormScreen> {
     if (success) context.go(_returnRoute);
   }
 
-  String? _nullable(String value) =>
-      value.trim().isEmpty ? null : value.trim();
+  String? _nullable(String value) => value.trim().isEmpty ? null : value.trim();
 
   String? _postalAddress() {
     final parts = [
@@ -343,16 +378,51 @@ class _StudentFormScreenState extends State<StudentFormScreen> {
 
   String _dateInWords(DateTime date) {
     const months = [
-      'January', 'February', 'March', 'April', 'May', 'June',
-      'July', 'August', 'September', 'October', 'November', 'December',
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December',
     ];
     const ordinals = [
-      '', 'First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth',
-      'Seventh', 'Eighth', 'Ninth', 'Tenth', 'Eleventh', 'Twelfth',
-      'Thirteenth', 'Fourteenth', 'Fifteenth', 'Sixteenth', 'Seventeenth',
-      'Eighteenth', 'Nineteenth', 'Twentieth', 'Twenty First', 'Twenty Second',
-      'Twenty Third', 'Twenty Fourth', 'Twenty Fifth', 'Twenty Sixth',
-      'Twenty Seventh', 'Twenty Eighth', 'Twenty Ninth', 'Thirtieth',
+      '',
+      'First',
+      'Second',
+      'Third',
+      'Fourth',
+      'Fifth',
+      'Sixth',
+      'Seventh',
+      'Eighth',
+      'Ninth',
+      'Tenth',
+      'Eleventh',
+      'Twelfth',
+      'Thirteenth',
+      'Fourteenth',
+      'Fifteenth',
+      'Sixteenth',
+      'Seventeenth',
+      'Eighteenth',
+      'Nineteenth',
+      'Twentieth',
+      'Twenty First',
+      'Twenty Second',
+      'Twenty Third',
+      'Twenty Fourth',
+      'Twenty Fifth',
+      'Twenty Sixth',
+      'Twenty Seventh',
+      'Twenty Eighth',
+      'Twenty Ninth',
+      'Thirtieth',
       'Thirty First',
     ];
     return '${ordinals[date.day]} ${months[date.month - 1]} ${_numberWords(date.year)}';
@@ -360,13 +430,38 @@ class _StudentFormScreenState extends State<StudentFormScreen> {
 
   String _numberWords(int number) {
     const small = [
-      'Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight',
-      'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen',
-      'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen',
+      'Zero',
+      'One',
+      'Two',
+      'Three',
+      'Four',
+      'Five',
+      'Six',
+      'Seven',
+      'Eight',
+      'Nine',
+      'Ten',
+      'Eleven',
+      'Twelve',
+      'Thirteen',
+      'Fourteen',
+      'Fifteen',
+      'Sixteen',
+      'Seventeen',
+      'Eighteen',
+      'Nineteen',
     ];
     const tens = [
-      '', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy',
-      'Eighty', 'Ninety',
+      '',
+      '',
+      'Twenty',
+      'Thirty',
+      'Forty',
+      'Fifty',
+      'Sixty',
+      'Seventy',
+      'Eighty',
+      'Ninety',
     ];
     if (number < 20) return small[number];
     if (number < 100) {
@@ -384,24 +479,25 @@ class _StudentFormScreenState extends State<StudentFormScreen> {
     return number.toString();
   }
 
-  TextInputFormatter _identityFormatter() => TextInputFormatter.withFunction(
-    (oldValue, newValue) {
-      final digits = newValue.text.replaceAll(RegExp(r'\D'), '');
-      final limited = digits.length > 13 ? digits.substring(0, 13) : digits;
-      final first = limited.length > 5 ? limited.substring(0, 5) : limited;
-      final second = limited.length > 5
-          ? limited.substring(5, limited.length > 12 ? 12 : limited.length)
-          : '';
-      final last = limited.length > 12 ? limited.substring(12) : '';
-      final formatted = [first, second, last]
-          .where((part) => part.isNotEmpty)
-          .join('-');
-      return TextEditingValue(
-        text: formatted,
-        selection: TextSelection.collapsed(offset: formatted.length),
-      );
-    },
-  );
+  TextInputFormatter _identityFormatter() =>
+      TextInputFormatter.withFunction((oldValue, newValue) {
+        final digits = newValue.text.replaceAll(RegExp(r'\D'), '');
+        final limited = digits.length > 13 ? digits.substring(0, 13) : digits;
+        final first = limited.length > 5 ? limited.substring(0, 5) : limited;
+        final second = limited.length > 5
+            ? limited.substring(5, limited.length > 12 ? 12 : limited.length)
+            : '';
+        final last = limited.length > 12 ? limited.substring(12) : '';
+        final formatted = [
+          first,
+          second,
+          last,
+        ].where((part) => part.isNotEmpty).join('-');
+        return TextEditingValue(
+          text: formatted,
+          selection: TextSelection.collapsed(offset: formatted.length),
+        );
+      });
 
   Widget _textField(
     String label,
@@ -475,7 +571,9 @@ class _StudentFormScreenState extends State<StudentFormScreen> {
     }
     if (_loadError != null) {
       return Scaffold(
-        appBar: AppBar(title: Text(widget.isEdit ? 'Edit Student' : 'Add Student')),
+        appBar: AppBar(
+          title: Text(widget.isEdit ? 'Edit Student' : 'Add Student'),
+        ),
         body: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -499,8 +597,16 @@ class _StudentFormScreenState extends State<StudentFormScreen> {
           padding: const EdgeInsets.all(AppTokens.space16),
           children: [
             _section('Student Profile', [
-              _textField('Admission No', _admissionNoController, required: true),
-              _dateField('Date of Registration', _registrationDateController, birthDate: false),
+              _textField(
+                'Admission No',
+                _admissionNoController,
+                required: true,
+              ),
+              _dateField(
+                'Date of Registration',
+                _registrationDateController,
+                birthDate: false,
+              ),
               _textField('Full Name', _fullNameController, required: true),
               _textField('Father Name', _fatherNameController, required: true),
               _dateField('Date of Birth', _dobController, birthDate: true),
@@ -519,7 +625,10 @@ class _StudentFormScreenState extends State<StudentFormScreen> {
                   border: OutlineInputBorder(),
                 ),
                 items: const ['Male', 'Female']
-                    .map((value) => DropdownMenuItem(value: value, child: Text(value)))
+                    .map(
+                      (value) =>
+                          DropdownMenuItem(value: value, child: Text(value)),
+                    )
                     .toList(),
                 onChanged: (value) => setState(() => _gender = value),
                 validator: (value) => value == null ? 'Required' : null,
@@ -533,7 +642,10 @@ class _StudentFormScreenState extends State<StudentFormScreen> {
                   border: OutlineInputBorder(),
                 ),
                 items: _bloodGroups
-                    .map((value) => DropdownMenuItem(value: value, child: Text(value)))
+                    .map(
+                      (value) =>
+                          DropdownMenuItem(value: value, child: Text(value)),
+                    )
                     .toList(),
                 onChanged: (value) => setState(() => _bloodGroup = value),
               ),
@@ -545,12 +657,16 @@ class _StudentFormScreenState extends State<StudentFormScreen> {
                 ),
                 items: classes
                     .where((item) => item.id != null)
-                    .map((item) => DropdownMenuItem(
-                          value: item.id,
-                          child: Text(item.section?.isNotEmpty == true
+                    .map(
+                      (item) => DropdownMenuItem(
+                        value: item.id,
+                        child: Text(
+                          item.section?.isNotEmpty == true
                               ? '${item.className} (${item.section})'
-                              : item.className),
-                        ))
+                              : item.className,
+                        ),
+                      ),
+                    )
                     .toList(),
                 onChanged: (value) => setState(() => _classId = value),
                 validator: (value) => value == null ? 'Required' : null,
@@ -560,7 +676,10 @@ class _StudentFormScreenState extends State<StudentFormScreen> {
                 _mobileNoController,
                 required: true,
                 keyboardType: TextInputType.phone,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(11)],
+                inputFormatters: [
+                  FilteringTextInputFormatter.digitsOnly,
+                  LengthLimitingTextInputFormatter(11),
+                ],
                 validator: (value) => _validateMobile(value, required: true),
               ),
               _textField(
@@ -573,12 +692,18 @@ class _StudentFormScreenState extends State<StudentFormScreen> {
                 'WhatsApp No',
                 _whatsappNoController,
                 keyboardType: TextInputType.phone,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(11)],
+                inputFormatters: [
+                  FilteringTextInputFormatter.digitsOnly,
+                  LengthLimitingTextInputFormatter(11),
+                ],
                 validator: _validateMobile,
               ),
             ]),
             _section('Family Details', [
-              _textField('Name of Father / Guardian / Spouse', _guardianNameController),
+              _textField(
+                'Name of Father / Guardian / Spouse',
+                _guardianNameController,
+              ),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -587,14 +712,16 @@ class _StudentFormScreenState extends State<StudentFormScreen> {
                     title: const Text('Alive'),
                     value: 'Alive',
                     groupValue: _fatherAliveStatus,
-                    onChanged: (value) => setState(() => _fatherAliveStatus = value),
+                    onChanged: (value) =>
+                        setState(() => _fatherAliveStatus = value),
                     contentPadding: EdgeInsets.zero,
                   ),
                   RadioListTile<String>(
                     title: const Text('Dead'),
                     value: 'Dead',
                     groupValue: _fatherAliveStatus,
-                    onChanged: (value) => setState(() => _fatherAliveStatus = value),
+                    onChanged: (value) =>
+                        setState(() => _fatherAliveStatus = value),
                     contentPadding: EdgeInsets.zero,
                   ),
                 ],

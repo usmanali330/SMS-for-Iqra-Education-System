@@ -99,7 +99,7 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
       builder: (ctx) => AlertDialog(
         title: const Text('Mark as Paid'),
         content: Text(
-          'Record payment of ₹${fee.amount.toStringAsFixed(0)} for '
+          'Record payment of ${context.read<SchoolSettingsProvider>().formatCurrency(fee.amount)} for '
           '${context.read<SchoolFeeProvider>().studentName(fee.studentId)}?',
         ),
         actions: [
@@ -174,21 +174,24 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
                       value: null,
                       child: Text('All classes'),
                     ),
-                    ...studentProvider.classes.where((c) => c.id != null).map(
-                      (c) => DropdownMenuItem<int?>(
-                        value: c.id,
-                        child: Text(c.className),
-                      ),
-                    ),
+                    ...studentProvider.classes
+                        .where((c) => c.id != null)
+                        .map(
+                          (c) => DropdownMenuItem<int?>(
+                            value: c.id,
+                            child: Text(c.className),
+                          ),
+                        ),
                   ],
                   onChanged: (value) => setDialogState(() => classId = value),
                 ),
                 TextField(
                   controller: amountController,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     labelText: 'Tuition Fee Amount',
-                    prefixText: '₹ ',
+                    prefixText:
+                        '${context.read<SchoolSettingsProvider>().currencySymbol} ',
                   ),
                 ),
                 ListTile(
@@ -219,17 +222,22 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
                 final amount = double.tryParse(amountController.text.trim());
                 if (amount == null || amount <= 0) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Enter a valid voucher amount')),
+                    const SnackBar(
+                      content: Text('Enter a valid voucher amount'),
+                    ),
                   );
                   return;
                 }
-                final created = await context.read<SchoolFeeProvider>().generateMonthlyVouchers(
-                  month: DateFormat('yyyy-MM').format(month),
-                  dueDate: DateFormat('yyyy-MM-dd').format(dueDate),
-                  amount: amount,
-                  classId: classId,
-                );
-                if (dialogContext.mounted) Navigator.pop(dialogContext, created);
+                final created = await context
+                    .read<SchoolFeeProvider>()
+                    .generateMonthlyVouchers(
+                      month: DateFormat('yyyy-MM').format(month),
+                      dueDate: DateFormat('yyyy-MM-dd').format(dueDate),
+                      amount: amount,
+                      classId: classId,
+                    );
+                if (dialogContext.mounted)
+                  Navigator.pop(dialogContext, created);
               },
               child: const Text('Generate'),
             ),
@@ -239,17 +247,17 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
     );
     amountController.dispose();
     if (result == null || !mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('$result new voucher(s) generated')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('$result new voucher(s) generated')));
     _fetchFees();
   }
 
   Future<void> _printMonthlyVouchers() async {
     final monthController = TextEditingController(
-      text: DateFormat('yyyy-MM').format(
-        DateTime(DateTime.now().year, DateTime.now().month + 1),
-      ),
+      text: DateFormat(
+        'yyyy-MM',
+      ).format(DateTime(DateTime.now().year, DateTime.now().month + 1)),
     );
     final month = await showDialog<String>(
       context: context,
@@ -268,14 +276,17 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
             child: const Text('Cancel'),
           ),
           FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, monthController.text.trim()),
+            onPressed: () =>
+                Navigator.pop(dialogContext, monthController.text.trim()),
             child: const Text('Continue'),
           ),
         ],
       ),
     );
     monthController.dispose();
-    if (month == null || !RegExp(r'^\d{4}-\d{2}$').hasMatch(month) || !mounted) {
+    if (month == null ||
+        !RegExp(r'^\d{4}-\d{2}$').hasMatch(month) ||
+        !mounted) {
       return;
     }
     final feeProvider = context.read<SchoolFeeProvider>();
@@ -305,12 +316,15 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
     }).toList();
     final settings = context.read<SchoolSettingsProvider>();
     final bytes = await FeeVoucherPdfService.build(
-      schoolName: settings.schoolName,
+      schoolName: settings.documentSchoolName,
       vouchers: records,
       logoBytes: settings.schoolLogoBytes,
     );
     if (!mounted) return;
-    await PdfOutputService.previewThenDownload(bytes, 'Fee_Vouchers_$month.pdf');
+    await PdfOutputService.previewThenDownload(
+      bytes,
+      'Fee_Vouchers_$month.pdf',
+    );
   }
 
   @override
@@ -319,7 +333,6 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
     final fees = provider.fees;
 
     return Scaffold(
-      appBar: const CustomAppBar(title: 'Fee Management'),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(AppSpacing.md),
         child: Column(
@@ -327,78 +340,44 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
           children: [
             const ModuleHeader(
               title: 'Fees',
-              subtitle: 'Fee records management',
+              subtitle: 'Manage student fee records and payments.',
               showBackButton: false,
             ),
-            const SizedBox(height: AppSpacing.md),
+            const SizedBox(height: AppSpacing.sm),
             Card(
               child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.md),
-                child: Wrap(
-                  spacing: AppSpacing.sm,
-                  runSpacing: AppSpacing.sm,
-                  children: [
-                    SizedBox(
-                      width: ResponsiveSize.isMobile(context)
-                          ? double.infinity
-                          : 240,
-                      child: CustomTextField(
-                        controller: _searchController,
-                        hint: 'Search student or fee type...',
-                        prefixIcon: Icons.search,
-                      ),
-                    ),
-                    SizedBox(
-                      width: ResponsiveSize.isMobile(context)
-                          ? double.infinity
-                          : 140,
-                      child: CustomDropdown<String?>(
-                        label: 'Status',
-                        value: _statusFilter,
-                        items: const [null, 'Paid', 'Pending', 'Unpaid'],
-                        itemLabelBuilder: (v) => v ?? 'All',
-                        onChanged: (v) {
-                          setState(() => _statusFilter = v);
-                          _fetchFees();
-                        },
-                      ),
-                    ),
-                    PrimaryButton(
-                      label: 'Assign Fee',
-                      icon: Icons.add,
-                      onPressed: () => context.go('/fees/add'),
-                      width: 150,
-                      height: AppTokens.primaryButtonHeight,
-                    ),
-                    SizedBox(
-                      height: AppTokens.primaryButtonHeight,
-                      child: OutlinedButton.icon(
-                        onPressed: _generateBulkVouchers,
-                        icon: const Icon(Icons.playlist_add),
-                        label: const Text('Bulk Vouchers'),
-                      ),
-                    ),
-                    SizedBox(
-                      height: AppTokens.primaryButtonHeight,
-                      child: OutlinedButton.icon(
-                        onPressed: _printMonthlyVouchers,
-                        icon: const Icon(Icons.print),
-                        label: const Text('Print Vouchers'),
-                      ),
-                    ),
-                    SizedBox(
-                      height: AppTokens.primaryButtonHeight,
-                      child: OutlinedButton.icon(
-                        onPressed: _fetchFees,
-                        icon: const Icon(Icons.refresh),
-                        label: const Text('Refresh'),
-                      ),
-                    ),
-                  ],
+                padding: const EdgeInsets.all(AppSpacing.sm),
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final wide = constraints.maxWidth >= 1080;
+                    final mobile = constraints.maxWidth < 600;
+                    final controls = _buildToolbarControls(
+                      context,
+                      wide: wide,
+                      mobile: mobile,
+                      availableWidth: constraints.maxWidth,
+                    );
+                    return wide
+                        ? Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: controls,
+                          )
+                        : mobile
+                        ? Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: controls,
+                          )
+                        : Wrap(
+                            spacing: AppSpacing.sm,
+                            runSpacing: AppSpacing.sm,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: controls,
+                          );
+                  },
                 ),
               ),
             ),
-            const SizedBox(height: AppSpacing.lg),
+            const SizedBox(height: AppSpacing.sm),
             if (provider.isLoading)
               const Center(
                 child: Padding(
@@ -423,6 +402,116 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
     );
   }
 
+  List<Widget> _buildToolbarControls(
+    BuildContext context, {
+    required bool wide,
+    required bool mobile,
+    required double availableWidth,
+  }) {
+    Widget search = SizedBox(
+      width: wide ? null : (mobile ? availableWidth : 280),
+      child: CustomTextField(
+        controller: _searchController,
+        hint: 'Search student or fee...',
+        prefixIcon: Icons.search,
+      ),
+    );
+    if (wide) search = Expanded(child: search);
+
+    final status = SizedBox(
+      width: mobile ? availableWidth : (wide ? 132 : 140),
+      child: CustomDropdown<String?>(
+        label: '',
+        hint: 'All Status',
+        value: _statusFilter ?? 'All Status',
+        items: const <String?>['All Status', 'Paid', 'Pending', 'Unpaid'],
+        itemLabelBuilder: (value) => value ?? 'All Status',
+        onChanged: (value) {
+          setState(() => _statusFilter = value == 'All Status' ? null : value);
+          _fetchFees();
+        },
+      ),
+    );
+
+    Widget actionButton({
+      required String label,
+      required IconData icon,
+      required VoidCallback onPressed,
+      bool primary = false,
+      double? width,
+    }) => SizedBox(
+      width: mobile ? availableWidth : width,
+      height: 42,
+      child: primary
+          ? ElevatedButton.icon(
+              onPressed: onPressed,
+              icon: Icon(icon, size: 18),
+              label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppTokens.orange,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppTokens.radius10),
+                ),
+              ),
+            )
+          : OutlinedButton.icon(
+              onPressed: onPressed,
+              icon: Icon(icon, size: 17),
+              label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: Theme.of(context).colorScheme.primary,
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                side: BorderSide(color: Theme.of(context).colorScheme.primary),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppTokens.radius10),
+                ),
+              ),
+            ),
+    );
+
+    return [
+      search,
+      if (wide) const SizedBox(width: AppSpacing.sm),
+      if (mobile) const SizedBox(height: AppSpacing.xs),
+      status,
+      if (wide) const SizedBox(width: AppSpacing.sm),
+      if (mobile) const SizedBox(height: AppSpacing.xs),
+      actionButton(
+        label: 'Assign Fee',
+        icon: Icons.add_rounded,
+        onPressed: () => context.go('/fees/add'),
+        primary: true,
+        width: 146,
+      ),
+      if (wide) const SizedBox(width: AppSpacing.sm),
+      if (mobile) const SizedBox(height: AppSpacing.xs),
+      actionButton(
+        label: 'Bulk Vouchers',
+        icon: Icons.playlist_add_rounded,
+        onPressed: _generateBulkVouchers,
+        width: 150,
+      ),
+      if (wide) const SizedBox(width: AppSpacing.sm),
+      if (mobile) const SizedBox(height: AppSpacing.xs),
+      actionButton(
+        label: 'Print Vouchers',
+        icon: Icons.print_rounded,
+        onPressed: _printMonthlyVouchers,
+        width: 150,
+      ),
+      if (wide) const SizedBox(width: AppSpacing.sm),
+      if (mobile) const SizedBox(height: AppSpacing.xs),
+      actionButton(
+        label: 'Refresh',
+        icon: Icons.refresh_rounded,
+        onPressed: _fetchFees,
+        width: 112,
+      ),
+    ];
+  }
+
   Widget _table(SchoolFeeProvider provider, List<FeeModel> fees) {
     final columns = [
       'Student',
@@ -439,69 +528,298 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
       'Status',
     ];
     final widths = [
-      180.0,
-      120.0,
-      130.0,
-      90.0,
-      140.0,
       170.0,
-      140.0,
-      150.0,
-      100.0,
-      120.0,
-      120.0,
-      110.0,
+      112.0,
+      116.0,
+      68.0,
+      128.0,
+      144.0,
+      128.0,
+      112.0,
+      96.0,
+      106.0,
+      122.0,
+      96.0,
     ];
 
-    return Container(
-      decoration: BoxDecoration(
-        color: AppTheme.white,
-        borderRadius: BorderRadius.circular(AppTokens.radius12),
-        border: Border.all(color: AppTheme.border),
-      ),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Column(
-          children: [
-            DataTableHeader(
-              columns: columns,
-              columnWidths: widths,
-              showActions: true,
+    const actionsWidth = 104.0;
+    final tableWidth = widths.reduce((a, b) => a + b) + actionsWidth + 20;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final viewportWidth = constraints.maxWidth;
+        final contentWidth = viewportWidth > tableWidth
+            ? viewportWidth
+            : tableWidth;
+        return Container(
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surface,
+            borderRadius: BorderRadius.circular(AppTokens.radius12),
+            border: Border.all(color: AppTokens.border),
+          ),
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: SizedBox(
+              width: contentWidth,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _buildFeeHeader(context, columns, widths, actionsWidth),
+                  if (fees.isEmpty)
+                    _buildFeeEmptyState(context, contentWidth)
+                  else
+                    ...List.generate(fees.length, (index) {
+                      final fee = fees[index];
+                      return _buildFeeRow(
+                        context,
+                        provider,
+                        fee,
+                        index,
+                        widths,
+                        actionsWidth,
+                      );
+                    }),
+                ],
+              ),
             ),
-            if (fees.isEmpty)
-              const EmptyState(
-                icon: Icons.payments,
-                title: 'No fees',
-                message: 'Assign a fee to get started',
-              )
-            else
-              ...List.generate(fees.length, (i) {
-                final f = fees[i];
-                return DataTableRow(
-                  isEven: i.isOdd,
-                  values: [
-                    provider.studentName(f.studentId),
-                    provider.studentIdentifier(f.studentId),
-                    provider.admissionNumber(f.studentId),
-                    provider.rollNumber(f.studentId),
-                    provider.classSectionLabel(f.studentId),
-                    provider.parentName(f.studentId),
-                    provider.parentContact(f.studentId),
-                    f.feeType ?? '-',
-                    '${f.amount}',
-                    f.dueDate ?? '-',
-                    f.paymentDate ?? 'Not Available',
-                    f.paymentStatus ?? '-',
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildFeeHeader(
+    BuildContext context,
+    List<String> columns,
+    List<double> widths,
+    double actionsWidth,
+  ) {
+    return Container(
+      height: 42,
+      color: Theme.of(context).colorScheme.primary,
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      child: Row(
+        children: [
+          for (var index = 0; index < columns.length; index++)
+            SizedBox(
+              width: widths[index],
+              child: Text(
+                columns[index].toUpperCase(),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onPrimary,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.25,
+                ),
+              ),
+            ),
+          SizedBox(
+            width: actionsWidth,
+            child: Text(
+              'ACTIONS',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: Theme.of(context).colorScheme.onPrimary,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.25,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFeeRow(
+    BuildContext context,
+    SchoolFeeProvider provider,
+    FeeModel fee,
+    int index,
+    List<double> widths,
+    double actionsWidth,
+  ) {
+    final values = [
+      provider.studentName(fee.studentId),
+      provider.studentIdentifier(fee.studentId),
+      provider.admissionNumber(fee.studentId),
+      provider.rollNumber(fee.studentId),
+      provider.classSectionLabel(fee.studentId),
+      provider.parentName(fee.studentId),
+      provider.parentContact(fee.studentId),
+      fee.feeType ?? '-',
+      context.read<SchoolSettingsProvider>().formatCurrency(fee.amount),
+      fee.dueDate ?? '-',
+      fee.paymentDate ?? 'Not Available',
+      fee.paymentStatus ?? '-',
+    ];
+    final status = (fee.paymentStatus ?? '-').trim();
+    final paid = status.toLowerCase() == 'paid';
+    final pending = status.toLowerCase() == 'pending';
+    final statusColor = paid
+        ? AppTokens.success
+        : (pending ? AppTokens.warning : AppTokens.error);
+
+    return Material(
+      color: index.isEven
+          ? Theme.of(context).colorScheme.surface
+          : Theme.of(
+              context,
+            ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.2),
+      child: InkWell(
+        onTap: () => context.go('/fees/edit/${fee.id}'),
+        hoverColor: Theme.of(
+          context,
+        ).colorScheme.primary.withValues(alpha: 0.045),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 44),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(
+                color: Theme.of(context).dividerColor.withValues(alpha: 0.55),
+              ),
+            ),
+          ),
+          child: Row(
+            children: [
+              for (var column = 0; column < values.length; column++)
+                SizedBox(
+                  width: widths[column],
+                  child: column == values.length - 1
+                      ? Align(
+                          alignment: Alignment.centerLeft,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: statusColor.withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(
+                                AppTokens.radiusFull,
+                              ),
+                            ),
+                            child: Text(
+                              status,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: statusColor,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        )
+                      : Text(
+                          values[column],
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                ),
+              SizedBox(
+                width: actionsWidth,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    if (!paid)
+                      IconButton(
+                        tooltip: 'Mark as paid',
+                        visualDensity: VisualDensity.compact,
+                        constraints: const BoxConstraints.tightFor(
+                          width: 30,
+                          height: 30,
+                        ),
+                        padding: EdgeInsets.zero,
+                        onPressed: () => _confirmMarkPaid(fee),
+                        icon: const Icon(
+                          Icons.check_circle_outline,
+                          size: 18,
+                          color: AppTokens.success,
+                        ),
+                      ),
+                    IconButton(
+                      tooltip: 'Edit fee',
+                      visualDensity: VisualDensity.compact,
+                      constraints: const BoxConstraints.tightFor(
+                        width: 30,
+                        height: 30,
+                      ),
+                      padding: EdgeInsets.zero,
+                      onPressed: () => context.go('/fees/edit/${fee.id}'),
+                      icon: Icon(
+                        Icons.edit_outlined,
+                        size: 17,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Delete fee',
+                      visualDensity: VisualDensity.compact,
+                      constraints: const BoxConstraints.tightFor(
+                        width: 30,
+                        height: 30,
+                      ),
+                      padding: EdgeInsets.zero,
+                      onPressed: () => _delete(fee),
+                      icon: const Icon(
+                        Icons.delete_outline,
+                        size: 17,
+                        color: AppTokens.error,
+                      ),
+                    ),
                   ],
-                  columnWidths: widths,
-                  showActions: true,
-                  onEdit: () => context.go('/fees/edit/${f.id}'),
-                  onDelete: () => _delete(f),
-                  onMarkPaid: f.paymentStatus != 'Paid'
-                      ? () => _confirmMarkPaid(f)
-                      : null,
-                );
-              }),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFeeEmptyState(BuildContext context, double width) {
+    return SizedBox(
+      width: width,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 22),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.payments_outlined,
+              size: 30,
+              color: Theme.of(context).colorScheme.primary,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'No Fee Records Found',
+              style: Theme.of(
+                context,
+              ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 3),
+            Text(
+              'Assign a fee to start tracking student payments.',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              height: 38,
+              child: ElevatedButton.icon(
+                onPressed: () => context.go('/fees/add'),
+                icon: const Icon(Icons.add_rounded, size: 17),
+                label: const Text('Assign Fee'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppTokens.orange,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                ),
+              ),
+            ),
           ],
         ),
       ),

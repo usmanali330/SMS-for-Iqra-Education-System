@@ -31,7 +31,9 @@ class _RollNoSlipScreenState extends State<RollNoSlipScreen> {
 
   List get _students {
     if (_classId == null) return [];
-    return context.read<StudentProvider>().students
+    return context
+        .read<StudentProvider>()
+        .students
         .where((s) => s.classId == _classId)
         .toList();
   }
@@ -64,9 +66,11 @@ class _RollNoSlipScreenState extends State<RollNoSlipScreen> {
                       final cls = classes.firstWhere((c) => c.id == _classId);
                       PdfService.generateRollNoSlips(
                         examName: exam.examName,
-                        className: context.read<ClassProvider>().classLabel(cls),
+                        className: context.read<ClassProvider>().classLabel(
+                          cls,
+                        ),
                         students: students.cast(),
-                        schoolName: settingsProvider.schoolName,
+                        schoolName: settingsProvider.documentSchoolName,
                         logoBytes: settingsProvider.schoolLogoBytes,
                       );
                     },
@@ -84,7 +88,9 @@ class _RollNoSlipScreenState extends State<RollNoSlipScreen> {
                   crossAxisAlignment: WrapCrossAlignment.end,
                   children: [
                     SizedBox(
-                      width: ResponsiveSize.isMobile(context) ? double.infinity : 200,
+                      width: ResponsiveSize.isMobile(context)
+                          ? double.infinity
+                          : 200,
                       child: CustomDropdown<int?>(
                         label: 'Exam',
                         value: _examId,
@@ -98,17 +104,24 @@ class _RollNoSlipScreenState extends State<RollNoSlipScreen> {
                       ),
                     ),
                     SizedBox(
-                      width: ResponsiveSize.isMobile(context) ? double.infinity : 200,
+                      width: ResponsiveSize.isMobile(context)
+                          ? double.infinity
+                          : 200,
                       child: CustomDropdown<int?>(
                         label: 'Class',
                         value: _classId,
-                        items: classes.where((c) => c.id != null).map((c) => c.id!).toList(),
+                        items: classes
+                            .where((c) => c.id != null)
+                            .map((c) => c.id!)
+                            .toList(),
                         itemLabelBuilder: (id) {
                           if (id == null) return 'Select class';
                           final match = classes.where((c) => c.id == id);
                           return match.isEmpty
                               ? '-'
-                              : context.read<ClassProvider>().classLabel(match.first);
+                              : context.read<ClassProvider>().classLabel(
+                                  match.first,
+                                );
                         },
                         onChanged: (v) => setState(() => _classId = v),
                       ),
@@ -156,7 +169,12 @@ class _RollNoSlipScreenState extends State<RollNoSlipScreen> {
     );
   }
 
-  Widget _buildSingleSlip(String name, String roll, String cls, SchoolSettingsProvider settings) {
+  Widget _buildSingleSlip(
+    String name,
+    String roll,
+    String cls,
+    SchoolSettingsProvider settings,
+  ) {
     return Container(
       width: double.infinity,
       constraints: const BoxConstraints(maxWidth: 400),
@@ -174,10 +192,17 @@ class _RollNoSlipScreenState extends State<RollNoSlipScreen> {
             ),
           Text(
             settings.schoolName.toUpperCase(),
-            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.black),
+            style: const TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: 16,
+              color: Colors.black,
+            ),
             textAlign: TextAlign.center,
           ),
-          const Text('EXAMINATION ENTRY SLIP', style: TextStyle(fontSize: 12, color: Colors.black)),
+          const Text(
+            'EXAMINATION ENTRY SLIP',
+            style: TextStyle(fontSize: 12, color: Colors.black),
+          ),
           const Divider(thickness: 2, color: Colors.black),
           const SizedBox(height: 8),
           _buildInfoRow('Name:', name),
@@ -195,7 +220,13 @@ class _RollNoSlipScreenState extends State<RollNoSlipScreen> {
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         children: [
-          SizedBox(width: 80, child: Text(label, style: const TextStyle(fontWeight: FontWeight.bold))),
+          SizedBox(
+            width: 80,
+            child: Text(
+              label,
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+          ),
           Expanded(child: Text(value)),
         ],
       ),

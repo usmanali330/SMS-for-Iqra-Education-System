@@ -159,7 +159,6 @@ class ExaminationScreen extends StatelessWidget {
     final features = allFeatures.where((f) => !f.adminOnly || isAdmin).toList();
 
     return Scaffold(
-      appBar: const CustomAppBar(title: 'Examination Management'),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(AppSpacing.lg),
         child: Column(
@@ -172,19 +171,22 @@ class ExaminationScreen extends StatelessWidget {
             const SizedBox(height: AppSpacing.xl),
             AdaptiveFormGrid(
               crossAxisCount: ResponsiveSize.getGridCrossAxisCount(context),
-              children: features.map((feature) => FeatureCard(
-                icon: feature.icon,
-                title: feature.title,
-                description: feature.description,
-                onTap: feature.onTap,
-              )).toList(),
+              children: features
+                  .map(
+                    (feature) => FeatureCard(
+                      icon: feature.icon,
+                      title: feature.title,
+                      description: feature.description,
+                      onTap: feature.onTap,
+                    ),
+                  )
+                  .toList(),
             ),
           ],
         ),
       ),
     );
   }
-
 
   void _navigateTo(BuildContext context, String path) {
     context.go('/examination/$path');

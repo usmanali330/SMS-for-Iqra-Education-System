@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
 import '../providers/providers.dart' hide NoticeProvider;
+import '../providers/attendance_provider.dart';
 import '../providers/class_provider.dart';
 import '../providers/fee_provider.dart';
 import '../providers/notice_provider.dart';
@@ -13,6 +14,7 @@ import '../utils/utils.dart';
 import '../widgets/widgets.dart';
 import '../services/pdf_service.dart';
 import '../services/pdf_output_service.dart';
+import '../services/task_inquiry_service.dart';
 
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({super.key});
@@ -23,8 +25,9 @@ class DashboardScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final userProvider = context.watch<UserProvider>();
     final user = userProvider.currentUser;
-    final schoolSettings = context.watch<SchoolSettingsProvider>().settings;
-    final String schoolName = schoolSettings?.schoolName ?? 'EDUCORE';
+    final String schoolName = context
+        .watch<SchoolSettingsProvider>()
+        .schoolName;
     final padding = ResponsiveSize.isMobile(context)
         ? AppSpacing.lg
         : AppTokens.desktopPagePadding;
@@ -41,6 +44,8 @@ class DashboardScreen extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.xl),
           _buildAdminStatsGrid(context),
+          const SizedBox(height: AppSpacing.xl),
+          const _AdminWorkAlerts(),
           const SizedBox(height: AppSpacing.xl),
           _buildAdminMainContent(context, user),
         ],
@@ -87,7 +92,7 @@ class DashboardScreen extends StatelessWidget {
           'Revenue',
           Icons.account_balance_wallet_rounded,
           AppTheme.warning,
-          prefix: 'PKR ',
+          prefix: '${context.watch<SchoolSettingsProvider>().currencySymbol} ',
           suffix: 'M',
           onTap: () => context.push('/accounting'),
         ),
@@ -225,7 +230,7 @@ class DashboardScreen extends StatelessWidget {
               .toStringAsFixed(2),
           'Generated': DateTime.now().toString(),
         },
-        schoolName: settings.schoolName,
+        schoolName: settings.documentSchoolName,
         schoolAddress: settings.schoolAddress,
         schoolPhone: settings.schoolPhone,
         logoBytes: settings.schoolLogoBytes,
@@ -233,9 +238,9 @@ class DashboardScreen extends StatelessWidget {
 
       if (!context.mounted) return;
       if (result == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Export cancelled')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Export cancelled')));
         return;
       }
 
@@ -243,7 +248,9 @@ class DashboardScreen extends StatelessWidget {
     } catch (error) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not export the report. Please try again.')),
+        const SnackBar(
+          content: Text('Could not export the report. Please try again.'),
+        ),
       );
     } finally {
       _isExporting = false;
@@ -278,18 +285,60 @@ class DashboardScreen extends StatelessWidget {
   }
 
   Widget _buildAttendanceChart(BuildContext context) {
-    final bars = [
-      (label: 'Mon', value: 0.82, color: AppTheme.primaryBlue),
-      (label: 'Tue', value: 0.88, color: AppTheme.accentTeal),
-      (label: 'Wed', value: 0.74, color: AppTheme.warning),
-      (label: 'Thu', value: 0.91, color: AppTheme.secondaryIndigo),
-      (label: 'Fri', value: 0.86, color: AppTheme.success),
-    ];
+    final summaries = context.watch<AttendanceProvider>().recentSchoolSummary;
+    final bars = summaries.map((summary) {
+      final date = DateTime.tryParse(
+        '${summary.date.substring(6, 10)}-'
+        '${summary.date.substring(3, 5)}-'
+        '${summary.date.substring(0, 2)}',
+      );
+      final weekday = date == null
+          ? summary.date
+          : const [
+              'Mon',
+              'Tue',
+              'Wed',
+              'Thu',
+              'Fri',
+              'Sat',
+              'Sun',
+            ][date.weekday - 1];
+      return (
+        label: weekday,
+        value: summary.attendanceRate,
+        total: summary.totalCount,
+        color: AppTheme.primaryBlue,
+      );
+    }).toList();
+
+    if (bars.every((bar) => bar.total == 0)) {
+      return Container(
+        height: 180,
+        width: double.infinity,
+        alignment: Alignment.center,
+        padding: const EdgeInsets.all(AppTokens.space24),
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surface,
+          borderRadius: BorderRadius.circular(AppTokens.radius12),
+          border: Border.all(color: Theme.of(context).dividerColor),
+        ),
+        child: Text(
+          'Attendance records from the last five days will appear here.',
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.bodyMedium,
+        ),
+      );
+    }
 
     return Container(
       height: 220,
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(AppTokens.space16, AppTokens.space16, AppTokens.space16, AppTokens.space12),
+      padding: const EdgeInsets.fromLTRB(
+        AppTokens.space16,
+        AppTokens.space16,
+        AppTokens.space16,
+        AppTokens.space12,
+      ),
       decoration: BoxDecoration(
         gradient: AppTheme.surfaceGradient,
         borderRadius: BorderRadius.circular(AppTokens.radius12),
@@ -301,7 +350,9 @@ class DashboardScreen extends StatelessWidget {
             .map(
               (bar) => Expanded(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: AppTokens.space8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppTokens.space8,
+                  ),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
@@ -309,7 +360,10 @@ class DashboardScreen extends StatelessWidget {
                         child: Align(
                           alignment: Alignment.bottomCenter,
                           child: TweenAnimationBuilder<double>(
-                            tween: Tween(begin: 0, end: bar.value),
+                            tween: Tween(
+                              begin: 0,
+                              end: bar.value.clamp(0.0, 1.0),
+                            ),
                             duration: const Duration(milliseconds: 900),
                             curve: Curves.easeOutCubic,
                             builder: (context, value, _) {
@@ -320,7 +374,9 @@ class DashboardScreen extends StatelessWidget {
                                 child: DecoratedBox(
                                   decoration: BoxDecoration(
                                     color: bar.color,
-                                    borderRadius: BorderRadius.circular(AppTokens.radius10),
+                                    borderRadius: BorderRadius.circular(
+                                      AppTokens.radius10,
+                                    ),
                                   ),
                                 ),
                               );
@@ -330,7 +386,8 @@ class DashboardScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: AppSpacing.sm),
                       Text(
-                        bar.label,
+                        '${bar.label}\n${bar.total == 0 ? '—' : '${(bar.value * 100).round()}%'}',
+                        textAlign: TextAlign.center,
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                     ],
@@ -379,16 +436,22 @@ class DashboardScreen extends StatelessWidget {
     );
   }
 
-
   Widget _buildRecentActivity(BuildContext context) {
     final studentProvider = context.watch<StudentProvider>();
     final recent = studentProvider.students.take(8).toList();
+    final isMobile = ResponsiveSize.isMobile(context);
+    final columns = isMobile
+        ? const ['Student', 'Class']
+        : const ['Student Name', 'ID', 'Class', 'Status'];
+    final columnWidths = isMobile
+        ? const [180.0, 120.0]
+        : const [176.0, 104.0, 116.0, 92.0];
     return Card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: const EdgeInsets.all(AppSpacing.xl),
+            padding: const EdgeInsets.all(AppSpacing.lg),
             child: Text(
               'Recent Student Admissions',
               style: Theme.of(
@@ -396,41 +459,67 @@ class DashboardScreen extends StatelessWidget {
               ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
             ),
           ),
-          OverflowFix.scrollableTable(
-            context: context,
-            child: Container(
-              decoration: BoxDecoration(
-                color: Theme.of(context).cardColor,
-                borderRadius: BorderRadius.circular(AppTokens.radius12),
-                border: Border.all(color: Theme.of(context).dividerColor),
-              ),
-              child: Column(
-                children: [
-                  const DataTableHeader(
-                    columns: ['Student Name', 'ID', 'Class', 'Status'],
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final tableMinWidth = isMobile
+                  ? 320.0
+                  : columnWidths.reduce((a, b) => a + b) + 24;
+              final tableWidth =
+                  constraints.maxWidth.isFinite &&
+                      constraints.maxWidth > tableMinWidth
+                  ? constraints.maxWidth
+                  : tableMinWidth;
+              return SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minWidth: tableWidth,
+                    maxWidth: tableWidth,
                   ),
-                  if (recent.isEmpty)
-                    const EmptyState(
-                      icon: Icons.school,
-                      title: 'No students',
-                      message: 'Add students to see them here',
-                    )
-                  else
-                    ...List.generate(recent.length, (i) {
-                      final s = recent[i];
-                      return DataTableRow(
-                        isEven: i.isOdd,
-                        values: [
-                          studentProvider.fullName(s),
-                          s.admissionNo ?? s.studentId ?? '-',
-                          studentProvider.classLabel(s),
-                          studentProvider.statusLabel(s),
-                        ],
-                      );
-                    }),
-                ],
-              ),
-            ),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).cardColor,
+                      borderRadius: BorderRadius.circular(AppTokens.radius12),
+                      border: Border.all(color: Theme.of(context).dividerColor),
+                    ),
+                    child: Column(
+                      children: [
+                        DataTableHeader(
+                          columns: columns,
+                          columnWidths: columnWidths,
+                        ),
+                        if (recent.isEmpty)
+                          const EmptyState(
+                            icon: Icons.school,
+                            title: 'No students',
+                            message: 'Add students to see them here',
+                          )
+                        else
+                          ...List.generate(recent.length, (i) {
+                            final s = recent[i];
+                            final values = isMobile
+                                ? [
+                                    studentProvider.fullName(s),
+                                    studentProvider.classLabel(s),
+                                  ]
+                                : [
+                                    studentProvider.fullName(s),
+                                    s.admissionNo ?? s.studentId ?? '-',
+                                    studentProvider.classLabel(s),
+                                    studentProvider.statusLabel(s),
+                                  ];
+                            return DataTableRow(
+                              isEven: i.isOdd,
+                              values: values,
+                              columnWidths: columnWidths,
+                            );
+                          }),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            },
           ),
           const SizedBox(height: AppSpacing.md),
         ],
@@ -485,5 +574,90 @@ class DashboardScreen extends StatelessWidget {
       ),
     );
   }
+}
 
+class _AdminWorkAlerts extends StatelessWidget {
+  const _AdminWorkAlerts();
+
+  @override
+  Widget build(
+    BuildContext context,
+  ) => FutureBuilder<List<List<Map<String, Object?>>>>(
+    future: Future.wait([
+      TaskInquiryService().dueTasks(),
+      TaskInquiryService().dueFollowups(),
+    ]),
+    builder: (context, snapshot) {
+      if (snapshot.hasError) return const SizedBox.shrink();
+      if (!snapshot.hasData) return const SizedBox.shrink();
+      final overdue = snapshot.data![0];
+      final followups = snapshot.data![1];
+      if (overdue.isEmpty && followups.isEmpty) return const SizedBox.shrink();
+      return Wrap(
+        spacing: AppSpacing.md,
+        runSpacing: AppSpacing.md,
+        children: [
+          if (overdue.isNotEmpty)
+            SizedBox(
+              width: 360,
+              child: Card(
+                color: Theme.of(context).colorScheme.errorContainer,
+                child: Column(
+                  children: [
+                    ListTile(
+                      leading: const Icon(Icons.warning_amber_rounded),
+                      title: Text(
+                        '${overdue.length} overdue task${overdue.length == 1 ? '' : 's'}',
+                      ),
+                      onTap: () => context.push('/administrator/tasks-duties'),
+                    ),
+                    ...overdue
+                        .take(3)
+                        .map(
+                          (task) => ListTile(
+                            dense: true,
+                            title: Text(task['title'] as String),
+                            subtitle: Text(
+                              'Due ${task['due_date']} · ${task['staff_name'] ?? 'Unassigned'}',
+                            ),
+                          ),
+                        ),
+                  ],
+                ),
+              ),
+            ),
+          if (followups.isNotEmpty)
+            SizedBox(
+              width: 360,
+              child: Card(
+                color: Theme.of(context).colorScheme.tertiaryContainer,
+                child: Column(
+                  children: [
+                    ListTile(
+                      leading: const Icon(Icons.notifications_active_outlined),
+                      title: Text(
+                        '${followups.length} follow-up${followups.length == 1 ? '' : 's'} due',
+                      ),
+                      onTap: () =>
+                          context.push('/administrator/admission-inquiries'),
+                    ),
+                    ...followups
+                        .take(3)
+                        .map(
+                          (inquiry) => ListTile(
+                            dense: true,
+                            title: Text(inquiry['student_name'] as String),
+                            subtitle: Text(
+                              'Due ${inquiry['next_follow_up_date']} · ${inquiry['phone'] ?? 'No phone'}',
+                            ),
+                          ),
+                        ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      );
+    },
+  );
 }

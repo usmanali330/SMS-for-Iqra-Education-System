@@ -11,6 +11,226 @@ import '../../providers/providers.dart';
 import '../../database/database_helper.dart';
 import '../themes/app_tokens.dart';
 
+const Map<String, List<({String key, String label, String hint})>>
+_configurationSections = {
+  'Identity and school type': [
+    (key: 'short_name', label: 'Short School Name', hint: 'Short display name'),
+    (key: 'school_code', label: 'School Code', hint: 'Internal school code'),
+    (
+      key: 'school_type',
+      label: 'School Type',
+      hint: 'Private, government, academy',
+    ),
+    (
+      key: 'education_level',
+      label: 'Education Level',
+      hint: 'Primary, secondary, higher secondary',
+    ),
+    (key: 'established_year', label: 'Established Year', hint: 'e.g. 2008'),
+    (
+      key: 'description',
+      label: 'School Description',
+      hint: 'Short description',
+    ),
+  ],
+  'Brand colors': [
+    (key: 'primary_brand_color', label: 'Primary Color', hint: '#17469E'),
+    (key: 'secondary_brand_color', label: 'Secondary Color', hint: '#0B5CC5'),
+    (key: 'accent_color', label: 'Accent Color', hint: '#FF7900'),
+  ],
+  'Address details': [
+    (key: 'country', label: 'Country', hint: 'Country'),
+    (key: 'province', label: 'Province / State', hint: 'Province or state'),
+    (key: 'district', label: 'District', hint: 'District'),
+    (key: 'city', label: 'City', hint: 'City'),
+    (key: 'area', label: 'Area', hint: 'Local area'),
+    (key: 'postal_code', label: 'Postal Code', hint: 'Postal code'),
+    (
+      key: 'google_maps_location',
+      label: 'Map Location',
+      hint: 'Optional map link',
+    ),
+    (
+      key: 'alternative_phone',
+      label: 'Alternative Phone',
+      hint: 'Additional phone number',
+    ),
+    (
+      key: 'whatsapp_number',
+      label: 'WhatsApp Number',
+      hint: 'WhatsApp contact number',
+    ),
+  ],
+  'Academic calendar and timetable': [
+    (
+      key: 'session_start_date',
+      label: 'Session Start Date',
+      hint: 'YYYY-MM-DD',
+    ),
+    (key: 'session_end_date', label: 'Session End Date', hint: 'YYYY-MM-DD'),
+    (
+      key: 'admission_start_date',
+      label: 'Admission Start Date',
+      hint: 'YYYY-MM-DD',
+    ),
+    (
+      key: 'admission_end_date',
+      label: 'Admission End Date',
+      hint: 'YYYY-MM-DD',
+    ),
+    (key: 'default_class', label: 'Default Class', hint: 'Default class name'),
+    (
+      key: 'available_classes',
+      label: 'Available Classes',
+      hint: 'Comma-separated class names',
+    ),
+    (
+      key: 'available_sections',
+      label: 'Available Sections',
+      hint: 'Comma-separated sections',
+    ),
+    (
+      key: 'available_subjects',
+      label: 'Available Subjects',
+      hint: 'Comma-separated subjects',
+    ),
+    (key: 'working_days', label: 'Working Days', hint: 'e.g. Monday-Friday'),
+    (
+      key: 'school_opening_time',
+      label: 'School Opening Time',
+      hint: 'e.g. 08:00',
+    ),
+    (
+      key: 'school_closing_time',
+      label: 'School Closing Time',
+      hint: 'e.g. 14:00',
+    ),
+    (key: 'class_start_time', label: 'Class Start Time', hint: 'e.g. 08:30'),
+    (key: 'break_time', label: 'Break Time', hint: 'e.g. 10:30-11:00'),
+  ],
+  'Administration': [
+    (key: 'vice_principal_name', label: 'Vice Principal', hint: 'Full name'),
+    (
+      key: 'vice_principal_phone',
+      label: 'Vice Principal Phone',
+      hint: 'Phone number',
+    ),
+    (
+      key: 'vice_principal_email',
+      label: 'Vice Principal Email',
+      hint: 'Email address',
+    ),
+    (
+      key: 'administrator_contact',
+      label: 'Administrator Contact',
+      hint: 'Name and contact details',
+    ),
+    (
+      key: 'management_information',
+      label: 'Management Information',
+      hint: 'Optional school management details',
+    ),
+  ],
+  'Financial settings': [
+    (key: 'currency_code', label: 'Currency Code', hint: 'PKR'),
+    (key: 'currency_symbol', label: 'Currency Symbol', hint: 'Rs'),
+    (
+      key: 'fee_payment_methods',
+      label: 'Fee Payment Methods',
+      hint: 'Cash, bank transfer, card',
+    ),
+    (
+      key: 'bank_account_details',
+      label: 'Bank Details',
+      hint: 'Account name and number',
+    ),
+    (
+      key: 'default_fee_structure',
+      label: 'Default Fee Structure',
+      hint: 'Optional fee structure name',
+    ),
+    (
+      key: 'late_fee_rules',
+      label: 'Late Fee Rules',
+      hint: 'Optional policy description',
+    ),
+    (
+      key: 'discount_settings',
+      label: 'Discount Settings',
+      hint: 'Optional discount policy',
+    ),
+    (key: 'receipt_prefix', label: 'Receipt Prefix', hint: 'e.g. RCP'),
+    (key: 'invoice_prefix', label: 'Invoice Prefix', hint: 'e.g. INV'),
+    (key: 'financial_year', label: 'Financial Year', hint: 'e.g. 2026-2027'),
+  ],
+  'Language and formats': [
+    (key: 'default_language', label: 'Default Language', hint: 'English, Urdu'),
+    (key: 'date_format', label: 'Date Format', hint: 'dd/MM/yyyy'),
+    (key: 'time_format', label: 'Time Format', hint: '24-hour or 12-hour'),
+    (key: 'time_zone', label: 'Time Zone', hint: 'e.g. Asia/Karachi'),
+    (key: 'number_locale', label: 'Number Locale', hint: 'e.g. en_PK'),
+    (
+      key: 'currency_format',
+      label: 'Currency Format',
+      hint: 'Symbol and decimal preference',
+    ),
+    (
+      key: 'right_to_left',
+      label: 'Right-to-Left Layout',
+      hint: 'true or false',
+    ),
+  ],
+  'Notifications and documents': [
+    (
+      key: 'sms_notifications',
+      label: 'SMS Preferences',
+      hint: 'Notification preferences',
+    ),
+    (
+      key: 'email_notifications',
+      label: 'Email Preferences',
+      hint: 'Notification preferences',
+    ),
+    (
+      key: 'whatsapp_integration',
+      label: 'WhatsApp Preferences',
+      hint: 'Preferences only; do not enter API secrets',
+    ),
+    (
+      key: 'notification_templates',
+      label: 'Notification Templates',
+      hint: 'Optional template notes',
+    ),
+    (
+      key: 'document_school_name',
+      label: 'Document School Name',
+      hint: 'Name to print on documents',
+    ),
+    (
+      key: 'report_header',
+      label: 'Report Header',
+      hint: 'Optional report heading',
+    ),
+    (
+      key: 'report_footer',
+      label: 'Report Footer',
+      hint: 'Optional report footer',
+    ),
+    (
+      key: 'document_number_prefix',
+      label: 'Document Number Prefix',
+      hint: 'Optional prefix',
+    ),
+    (key: 'default_print_format', label: 'Print Format', hint: 'A4, Letter'),
+    (key: 'print_page_size', label: 'Page Size', hint: 'A4, Letter'),
+    (
+      key: 'certificate_design',
+      label: 'Certificate Design',
+      hint: 'Optional design preset name',
+    ),
+  ],
+};
+
 class ProjectSettingsScreen extends StatefulWidget {
   const ProjectSettingsScreen({super.key});
 
@@ -37,8 +257,12 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
   String? _selectedStampPath;
   String? _selectedStampName;
   Uint8List? _selectedStampBytes;
+  bool _removeLogo = false;
+  bool _removeStamp = false;
   bool _isSaving = false;
   bool _isDbActionLoading = false;
+  final Map<String, TextEditingController> _configurationControllers = {};
+  bool _configurationInitialized = false;
 
   String _dbPath = "Loading...";
   String _dbSize = "Loading...";
@@ -85,12 +309,15 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
         _schoolMottoController.text = settings.schoolMotto;
         _registrationNoController.text = settings.registrationNo;
         _academicSessionController.text = settings.academicSession;
-        _examPassPercentageController.text = settings.examPassPercentage.toString();
+        _examPassPercentageController.text = settings.examPassPercentage
+            .toString();
         setState(() {
           _selectedLogoPath = settings.logoPath;
           _selectedLogoName = settings.logoPath != null ? 'Current Logo' : null;
           _selectedStampPath = settings.stampPath;
-          _selectedStampName = settings.stampPath != null ? 'Current Stamp' : null;
+          _selectedStampName = settings.stampPath != null
+              ? 'Current Stamp'
+              : null;
         });
       }
     });
@@ -108,10 +335,18 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
       if (!mounted) return;
 
       final file = result.files.single;
+      if (!_isAcceptedImage(file.extension, file.size)) return;
+      if (file.bytes == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('The logo image could not be read.')),
+        );
+        return;
+      }
       setState(() {
         _selectedLogoPath = file.path ?? file.name;
         _selectedLogoName = file.name;
         _selectedLogoBytes = file.bytes;
+        _removeLogo = false;
       });
 
       if (mounted) {
@@ -146,10 +381,18 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
       if (!mounted) return;
 
       final file = result.files.single;
+      if (!_isAcceptedImage(file.extension, file.size)) return;
+      if (file.bytes == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('The stamp image could not be read.')),
+        );
+        return;
+      }
       setState(() {
         _selectedStampPath = file.path ?? file.name;
         _selectedStampName = file.name;
         _selectedStampBytes = file.bytes;
+        _removeStamp = false;
       });
 
       if (mounted) {
@@ -172,6 +415,24 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
     }
   }
 
+  bool _isAcceptedImage(String? extension, int size) {
+    if (!{'png', 'jpg', 'jpeg', 'webp'}.contains(extension?.toLowerCase())) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Choose a PNG, JPG, JPEG, or WebP image.'),
+        ),
+      );
+      return false;
+    }
+    if (size > 5 * 1024 * 1024) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Choose an image smaller than 5 MB.')),
+      );
+      return false;
+    }
+    return true;
+  }
+
   @override
   void dispose() {
     _schoolNameController.dispose();
@@ -184,6 +445,9 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
     _registrationNoController.dispose();
     _academicSessionController.dispose();
     _examPassPercentageController.dispose();
+    for (final controller in _configurationControllers.values) {
+      controller.dispose();
+    }
     super.dispose();
   }
 
@@ -211,10 +475,15 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
       stampPath: _selectedStampPath,
       logoBytes: _selectedLogoBytes,
       stampBytes: _selectedStampBytes,
+      configuration: _updatedConfiguration(existing?.configuration ?? const {}),
     );
 
     try {
-      final saved = await settingsProvider.saveSettings(settings);
+      final saved = await settingsProvider.saveSettings(
+        settings,
+        removeLogo: _removeLogo,
+        removeStamp: _removeStamp,
+      );
       if (!mounted) return;
       if (!saved) {
         throw StateError(
@@ -226,12 +495,87 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
       );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Could not save settings. Please try again.')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not save settings. Please try again.'),
+        ),
+      );
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
+  }
+
+  Map<String, dynamic> _updatedConfiguration(Map<String, dynamic> existing) {
+    final configuration = Map<String, dynamic>.from(existing);
+    for (final entry in _configurationControllers.entries) {
+      final value = entry.value.text.trim();
+      if (value.isEmpty) {
+        configuration.remove(entry.key);
+      } else {
+        configuration[entry.key] = value;
+      }
+    }
+    return configuration;
+  }
+
+  TextEditingController _configurationController(
+    String key,
+    Map<String, dynamic> savedConfiguration,
+  ) => _configurationControllers.putIfAbsent(
+    key,
+    () =>
+        TextEditingController(text: savedConfiguration[key]?.toString() ?? ''),
+  );
+
+  Widget _buildConfigurationSettings(BuildContext context) {
+    final settings = context.watch<SchoolSettingsProvider>().settings;
+    final savedConfiguration = settings?.configuration ?? const {};
+    if (!_configurationInitialized && settings != null) {
+      for (final section in _configurationSections.values) {
+        for (final field in section) {
+          final controller = _configurationController(
+            field.key,
+            savedConfiguration,
+          );
+          if (controller.text.isEmpty) {
+            controller.text = savedConfiguration[field.key]?.toString() ?? '';
+          }
+        }
+      }
+      _configurationInitialized = true;
+    }
+
+    return Card(
+      child: Column(
+        children: [
+          for (final entry in _configurationSections.entries)
+            ExpansionTile(
+              title: Text(entry.key),
+              childrenPadding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                0,
+                AppSpacing.lg,
+                AppSpacing.lg,
+              ),
+              children: [
+                AdaptiveFormGrid(
+                  children: [
+                    for (final field in entry.value)
+                      CustomTextField(
+                        label: field.label,
+                        hint: field.hint,
+                        controller: _configurationController(
+                          field.key,
+                          savedConfiguration,
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+        ],
+      ),
+    );
   }
 
   // Database Management Actions
@@ -364,33 +708,6 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
             },
           ),
           const SizedBox(height: AppSpacing.md),
-          if (!Platform.isWindows) ...[
-            Container(
-              padding: const EdgeInsets.all(AppSpacing.md),
-              decoration: BoxDecoration(
-                color: AppTokens.orange.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(AppRadius.md),
-                border: Border.all(color: AppTokens.orange.withValues(alpha: 0.3)),
-              ),
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.info_outline,
-                    color: AppTokens.orange,
-                    size: 20,
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  const Expanded(
-                    child: Text(
-                      'File picker is not supported on Windows desktop. Use mobile or web version to upload logo/stamp.',
-                      style: TextStyle(color: AppTokens.orange, fontSize: AppTokens.font12),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-
           // School Settings Section
           _buildSectionTitle('School Information'),
           Card(
@@ -418,25 +735,16 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
                           label: 'School Address',
                           hint: 'Enter school address',
                           controller: _schoolAddressController,
-                          required: true,
-                          validator: (value) {
-                            if (value == null || value.isEmpty) {
-                              return 'School address is required';
-                            }
-                            return null;
-                          },
                         ),
                         CustomTextField(
                           label: 'School Email',
                           hint: 'Enter school email',
                           controller: _schoolEmailController,
                           keyboardType: TextInputType.emailAddress,
-                          required: true,
                           validator: (value) {
-                            if (value == null || value.isEmpty) {
-                              return 'School email is required';
-                            }
-                            if (!value.isValidEmail()) {
+                            if (value != null &&
+                                value.isNotEmpty &&
+                                !value.isValidEmail()) {
                               return 'Enter a valid email';
                             }
                             return null;
@@ -447,13 +755,6 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
                           hint: 'Enter school phone',
                           controller: _schoolPhoneController,
                           keyboardType: TextInputType.phone,
-                          required: true,
-                          validator: (value) {
-                            if (value == null || value.isEmpty) {
-                              return 'School phone is required';
-                            }
-                            return null;
-                          },
                         ),
                         CustomTextField(
                           label: 'Principal Name',
@@ -501,22 +802,25 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
                         ),
                         _buildLogoPicker(context),
                         _buildStampPicker(context),
-                        // Note: File upload is disabled on Windows desktop
-                        // Logo and Stamp will be set via database seeding or configuration
                       ],
                     ),
                     const SizedBox(height: AppSpacing.xl),
-                    PrimaryButton(
-                      label: 'Save Settings',
-                      onPressed: _saveSettings,
-                      isLoading: _isSaving,
-                    ),
                   ],
                 ),
               ),
             ),
           ),
 
+          const SizedBox(height: AppSpacing.xl),
+
+          _buildSectionTitle('School Configuration'),
+          _buildConfigurationSettings(context),
+          const SizedBox(height: AppSpacing.md),
+          PrimaryButton(
+            label: 'Save All School Settings',
+            onPressed: _saveSettings,
+            isLoading: _isSaving,
+          ),
           const SizedBox(height: AppSpacing.xl),
 
           // Database Information & Management Section
@@ -531,15 +835,26 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
                   Container(
                     padding: const EdgeInsets.all(AppSpacing.md),
                     decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
+                      color: Theme.of(context)
+                          .colorScheme
+                          .surfaceContainerHighest
+                          .withValues(alpha: 0.3),
                       borderRadius: BorderRadius.circular(AppRadius.md),
                       border: Border.all(color: Theme.of(context).dividerColor),
                     ),
                     child: Column(
                       children: [
-                        _buildInfoRow(Icons.storage_rounded, 'Database Path:', _dbPath),
+                        _buildInfoRow(
+                          Icons.storage_rounded,
+                          'Database Path:',
+                          _dbPath,
+                        ),
                         const Divider(),
-                        _buildInfoRow(Icons.data_usage_rounded, 'Database Size:', _dbSize),
+                        _buildInfoRow(
+                          Icons.data_usage_rounded,
+                          'Database Size:',
+                          _dbSize,
+                        ),
                       ],
                     ),
                   ),
@@ -748,6 +1063,17 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
                   size: 18,
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
+                if (hasLogo)
+                  IconButton(
+                    tooltip: 'Remove logo',
+                    onPressed: () => setState(() {
+                      _selectedLogoPath = null;
+                      _selectedLogoName = null;
+                      _selectedLogoBytes = null;
+                      _removeLogo = true;
+                    }),
+                    icon: const Icon(Icons.delete_outline_rounded),
+                  ),
               ],
             ),
           ),
@@ -837,6 +1163,17 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
                   size: 18,
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
+                if (hasStamp)
+                  IconButton(
+                    tooltip: 'Remove stamp',
+                    onPressed: () => setState(() {
+                      _selectedStampPath = null;
+                      _selectedStampName = null;
+                      _selectedStampBytes = null;
+                      _removeStamp = true;
+                    }),
+                    icon: const Icon(Icons.delete_outline_rounded),
+                  ),
               ],
             ),
           ),

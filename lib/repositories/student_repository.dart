@@ -7,11 +7,38 @@ import '../utils/pagination.dart';
 class StudentRepository {
   final DatabaseHelper _dbHelper = DatabaseHelper();
 
-  Future<int> insertStudent(StudentModel student) async {
+  Future<int> insertStudent(
+    StudentModel student, {
+    int? admissionInquiryId,
+  }) async {
     final db = await _dbHelper.database;
     if (db == null) return 0;
     final data = Map<String, dynamic>.from(student.toMap())..remove('id');
-    return await db.insert(DatabaseConstants.tableStudents, data);
+    if (admissionInquiryId == null) {
+      return db.insert(DatabaseConstants.tableStudents, data);
+    }
+    return db.transaction((txn) async {
+      final studentId = await txn.insert(DatabaseConstants.tableStudents, data);
+      final now = DateTime.now().toIso8601String();
+      final linked = await txn.update(
+        DatabaseConstants.tableAdmissionInquiries,
+        {
+          'status': 'Admitted',
+          'converted_student_id': studentId,
+          'converted_at': now,
+          'next_follow_up_date': null,
+          'updated_at': now,
+        },
+        where: 'id=? AND converted_student_id IS NULL',
+        whereArgs: [admissionInquiryId],
+      );
+      if (linked != 1) {
+        throw StateError(
+          'This inquiry was already converted or no longer exists.',
+        );
+      }
+      return studentId;
+    });
   }
 
   Future<bool> admissionNoExists(
@@ -166,12 +193,12 @@ class StudentRepository {
         final studentColumn = entry.value == DatabaseConstants.tableAttendance
             ? DatabaseConstants.colAttendanceStudentId
             : entry.value == DatabaseConstants.tableMarks
-                ? DatabaseConstants.colMarksStudentId
-                : entry.value == DatabaseConstants.tableFees
-                    ? DatabaseConstants.colFeeStudentId
-                    : entry.value == DatabaseConstants.tablePayments
-                        ? DatabaseConstants.colPaymentStudentId
-                        : DatabaseConstants.colIssueStudentId;
+            ? DatabaseConstants.colMarksStudentId
+            : entry.value == DatabaseConstants.tableFees
+            ? DatabaseConstants.colFeeStudentId
+            : entry.value == DatabaseConstants.tablePayments
+            ? DatabaseConstants.colPaymentStudentId
+            : DatabaseConstants.colIssueStudentId;
         final rows = await txn.rawQuery(
           'SELECT COUNT(*) AS count FROM ${entry.value} WHERE $studentColumn = ?',
           [id],
@@ -179,12 +206,13 @@ class StudentRepository {
         if ((rows.first['count'] as int? ?? 0) > 0) hasHistory = true;
       }
       if (hasHistory) {
-        return txn.update(
+        final updated = await txn.update(
           DatabaseConstants.tableStudents,
           {DatabaseConstants.colStatus: 0},
           where: '${DatabaseConstants.colId} = ?',
           whereArgs: [id],
-        ) * -1;
+        );
+        return updated * -1;
       }
 
       // 1. Delete from transport assignments
@@ -264,7 +292,9 @@ class StudentRepository {
       parts.add('${DatabaseConstants.colStatus} = ?');
       args.add(status);
     } else {
-      parts.add('(${DatabaseConstants.colStatus} IS NULL OR ${DatabaseConstants.colStatus} <> 0)');
+      parts.add(
+        '(${DatabaseConstants.colStatus} IS NULL OR ${DatabaseConstants.colStatus} <> 0)',
+      );
     }
     final trimmed = query?.trim();
     if (trimmed != null && trimmed.isNotEmpty) {

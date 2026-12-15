@@ -1,10 +1,15 @@
-﻿import 'dart:async';
+import 'dart:async';
 import 'dart:io' show Directory, File, Platform;
 import 'package:flutter/foundation.dart' show debugPrint, kIsWeb;
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:path_provider/path_provider.dart';
 import 'accounting_schema.dart';
+import 'cashbook_schema.dart';
+import 'payroll_schema.dart';
+import 'homework_schema.dart';
+import 'student_development_schema.dart';
+import 'task_inquiry_schema.dart';
 import 'database_constants.dart';
 import 'migrations.dart';
 import 'database_seeding_system.dart';
@@ -384,6 +389,11 @@ class DatabaseHelper {
     ''');
 
     await AccountingSchema.createTables(db);
+    await CashbookSchema.createTables(db);
+    await PayrollSchema.createTables(db);
+    await HomeworkSchema.createTables(db);
+    await StudentDevelopmentSchema.createTables(db);
+    await TaskInquirySchema.createTables(db);
 
     // Notices Table
     await db.execute('''
@@ -479,7 +489,8 @@ class DatabaseHelper {
         ${DatabaseConstants.colSettingsAcademicSession} TEXT,
         ${DatabaseConstants.colSettingsLogoPath} TEXT,
         ${DatabaseConstants.colSettingsStampPath} TEXT,
-        ${DatabaseConstants.colSettingsExamPassPercentage} INTEGER DEFAULT 40
+        ${DatabaseConstants.colSettingsExamPassPercentage} INTEGER DEFAULT 40,
+        ${DatabaseConstants.colSettingsConfigurationJson} TEXT NOT NULL DEFAULT '{}'
       )
     ''');
 
@@ -620,7 +631,6 @@ class DatabaseHelper {
       'CREATE INDEX idx_marks_exam ON ${DatabaseConstants.tableMarks} (${DatabaseConstants.colMarksExamId})',
     );
     await _ensureRelationshipIndexes(db);
-
   }
 
   Future<void> _createSeasonTimetableTables(DatabaseExecutor db) async {
@@ -716,14 +726,18 @@ class DatabaseHelper {
         'CREATE UNIQUE INDEX IF NOT EXISTS uq_results_student_exam ON ${DatabaseConstants.tableResults} (${DatabaseConstants.colResultStudentId}, ${DatabaseConstants.colResultExamId})',
       );
     } catch (e) {
-      debugPrint('Could not create unique result index because existing duplicate rows need manual review: $e');
+      debugPrint(
+        'Could not create unique result index because existing duplicate rows need manual review: $e',
+      );
     }
     try {
       await db.execute(
         'CREATE UNIQUE INDEX IF NOT EXISTS uq_marks_student_exam_subject ON ${DatabaseConstants.tableMarks} (${DatabaseConstants.colMarksStudentId}, ${DatabaseConstants.colMarksExamId}, ${DatabaseConstants.colMarksSubjectId})',
       );
     } catch (e) {
-      debugPrint('Could not create unique marks index because existing duplicate rows need manual review: $e');
+      debugPrint(
+        'Could not create unique marks index because existing duplicate rows need manual review: $e',
+      );
     }
     await _ensureDuplicatePreventionTriggers(db);
   }
@@ -873,8 +887,33 @@ class DatabaseHelper {
   // Method to get database file path
   Future<String> getDatabasePath() async {
     if (kIsWeb) return 'web_database';
-    if (Platform.isWindows) {
-      return 'C:\\SchoolERP\\data\\${DatabaseConstants.dbName}';
+    if (Platform.isWindows || Platform.isLinux) {
+      final directory = await getApplicationSupportDirectory();
+      await directory.create(recursive: true);
+      final newPath = join(directory.path, 'school.db');
+
+      // Move the previous Windows database out of the protected install/system
+      // area once, while preserving the user's existing school data.
+      if (Platform.isWindows) {
+        final newFile = File(newPath);
+        if (!await newFile.exists()) {
+          final legacyLocations = [
+            'C:\\SchoolERP\\data\\${DatabaseConstants.dbName}',
+            join(
+              (await getApplicationDocumentsDirectory()).path,
+              DatabaseConstants.dbName,
+            ),
+          ];
+          for (final oldPath in legacyLocations) {
+            final oldFile = File(oldPath);
+            if (await oldFile.exists()) {
+              await oldFile.copy(newPath);
+              break;
+            }
+          }
+        }
+      }
+      return newPath;
     }
     Directory documentsDirectory = await getApplicationDocumentsDirectory();
     return join(documentsDirectory.path, DatabaseConstants.dbName);

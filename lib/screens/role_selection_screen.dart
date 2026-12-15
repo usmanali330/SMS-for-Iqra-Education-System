@@ -5,10 +5,9 @@ import '../providers/providers.dart';
 import 'welcome_screen.dart';
 import '../services/app_bootstrap_service.dart';
 
-const _royalBlue = Color(0xFF12388E);
-const _corporateBlue = Color(0xFF0A54BF);
-const _orange = Color(0xFFFF6C02);
-const _address = 'Adina, Mardan Swabi Road, Near Razzar Shadi Hall, Adina Pul';
+const _royalBlue = Color(0xFF17469E);
+const _corporateBlue = Color(0xFF0B5CC5);
+const _orange = Color(0xFFFF7900);
 
 class RoleSelectionScreen extends StatefulWidget {
   const RoleSelectionScreen({super.key});
@@ -80,7 +79,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
                               const SchoolLogo(size: 96),
                               const SizedBox(height: 20),
                               const Text(
-                                'Camrodge School System',
+                                'School Management System',
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                   color: _royalBlue,
@@ -90,7 +89,9 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
                               ),
                               const SizedBox(height: 8),
                               Text(
-                                _isFirstRun ? 'Create Admin Account' : 'Admin Login',
+                                _isFirstRun
+                                    ? 'Create Admin Account'
+                                    : 'Admin Login',
                                 style: TextStyle(
                                   color: _corporateBlue,
                                   fontSize: 20,
@@ -176,7 +177,8 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
                                 width: double.infinity,
                                 height: 50,
                                 child: ElevatedButton(
-                                  onPressed: _isCheckingAdmin ||
+                                  onPressed:
+                                      _isCheckingAdmin ||
                                           _setupError != null ||
                                           userProvider.isLoading
                                       ? null
@@ -208,15 +210,6 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
                                 const SizedBox(height: 12),
                                 const CircularProgressIndicator(),
                               ],
-                              const SizedBox(height: 24),
-                              const Text(
-                                _address,
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  color: Colors.black54,
-                                  fontSize: 12,
-                                ),
-                              ),
                             ],
                           ),
                         ),
@@ -270,7 +263,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
     final user = userProvider.currentUser!;
     await AppBootstrapService.loadForUser(context, user);
     if (!mounted) return;
-    context.go('/');
+    _continueAfterSignIn();
   }
 
   Future<void> _submitLogin() async {
@@ -294,6 +287,19 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
     await AppBootstrapService.loadForUser(context, user);
 
     if (!mounted) return;
-    context.go('/');
+    _continueAfterSignIn();
+  }
+
+  void _continueAfterSignIn() {
+    final settings = context.read<SchoolSettingsProvider>().settings;
+    final setupInProgress =
+        settings?.configuration['setup_in_progress'] == true;
+    if (settings == null ||
+        settings.schoolName.trim().isEmpty ||
+        setupInProgress) {
+      context.go('/school-setup');
+    } else {
+      context.go('/');
+    }
   }
 }

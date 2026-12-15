@@ -537,7 +537,7 @@ class _DmcGeneratorScreenState extends State<DmcGeneratorScreen> {
         subjects: subjects,
         results: results,
         classLabels: classLabels,
-        schoolName: settingsProvider.schoolName,
+        schoolName: settingsProvider.documentSchoolName,
         schoolAddress: settingsProvider.schoolAddress,
         schoolPhone: settingsProvider.schoolPhone,
         schoolEmail: settingsProvider.schoolEmail,
@@ -551,7 +551,9 @@ class _DmcGeneratorScreenState extends State<DmcGeneratorScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not generate the DMCs. Please try again.')),
+          const SnackBar(
+            content: Text('Could not generate the DMCs. Please try again.'),
+          ),
         );
       }
     } finally {
@@ -612,7 +614,7 @@ class _DmcGeneratorScreenState extends State<DmcGeneratorScreen> {
         subjects: subjects,
         result: latestResult,
         classLabel: classLabel,
-        schoolName: settingsProvider.schoolName,
+        schoolName: settingsProvider.documentSchoolName,
         schoolAddress: settingsProvider.schoolAddress,
         schoolPhone: settingsProvider.schoolPhone,
         schoolEmail: settingsProvider.schoolEmail,
@@ -626,9 +628,11 @@ class _DmcGeneratorScreenState extends State<DmcGeneratorScreen> {
       }
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Could not create the DMC PDF. Please try again.')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not create the DMC PDF. Please try again.'),
+        ),
+      );
     } finally {
       if (mounted) setState(() => _isProcessingPdf = false);
     }

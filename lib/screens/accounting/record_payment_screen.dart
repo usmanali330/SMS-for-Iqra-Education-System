@@ -132,7 +132,8 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
       final student = accounting.lookedUpStudent;
       if (student != null) {
         final settings = context.read<SchoolSettingsProvider>();
-        final remaining = accounting.selectedStudentFinance?.totalDue ??
+        final remaining =
+            accounting.selectedStudentFinance?.totalDue ??
             (previousFinance?.totalDue ?? amount) - amount;
         final now = DateTime.now();
         final receipt = await PdfHelper.generateFeeReceipt(
@@ -156,7 +157,7 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
           paymentMethod: _selectedPaymentMethod,
           date: DateFormat('dd MMM yyyy').format(now),
           receivedBy: 'Admin',
-          schoolName: settings.schoolName,
+          schoolName: settings.documentSchoolName,
           schoolAddress: settings.schoolAddress,
           schoolPhone: settings.schoolPhone,
           logoBytes: settings.schoolLogoBytes,
@@ -396,18 +397,24 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
         children: [
           Text(
             studentProvider.fullName(student),
-            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: AppTokens.font15),
+            style: const TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: AppTokens.font15,
+            ),
           ),
           Text('Class: ${studentProvider.classLabel(student)}'),
           if (finance != null) ...[
             const SizedBox(height: AppTokens.space8),
             Text(
-              'Outstanding balance: ₹${finance.totalDue.toStringAsFixed(0)}',
+              'Outstanding balance: ${context.read<SchoolSettingsProvider>().formatCurrency(finance.totalDue)}',
             ),
             if (finance.pendingFees.isNotEmpty)
               Text(
                 'Oldest due: ${finance.pendingFees.first.dueDate ?? '-'}',
-                style: TextStyle(color: AppTokens.mutedText, fontSize: AppTokens.font12),
+                style: TextStyle(
+                  color: AppTokens.mutedText,
+                  fontSize: AppTokens.font12,
+                ),
               ),
           ],
         ],

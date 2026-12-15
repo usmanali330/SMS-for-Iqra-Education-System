@@ -153,7 +153,6 @@ class _NotificationScreenState extends State<NotificationScreen> {
     final isAdmin = user?.role == 'Admin';
 
     return Scaffold(
-      appBar: const CustomAppBar(title: 'Notifications'),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(AppSpacing.lg),
         child: Column(
