@@ -79,6 +79,7 @@ class _StudentDuesScreenState extends State<StudentDuesScreen> {
     if (!mounted) return;
     if (success) {
       await context.read<AccountingProvider>().fetchStudentDues(query: _search);
+      await context.read<StudentProvider>().refreshFeeStatuses();
     }
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(

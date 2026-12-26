@@ -61,6 +61,52 @@ class StudentRepository {
     return rows.isNotEmpty;
   }
 
+  Future<List<Map<String, Object?>>> findAdmissionDuplicates({
+    required String name,
+    required String fatherName,
+    required String dateOfBirth,
+    int? excludingStudentId,
+  }) async {
+    final db = await _dbHelper.database;
+    if (db == null) return [];
+    final rows = await db.rawQuery(
+      '''
+      SELECT id, student_id, admission_no, first_name, father_name, date_of_birth
+      FROM students
+      WHERE LOWER(TRIM(first_name || ' ' || COALESCE(last_name,'')))=LOWER(TRIM(?))
+        AND LOWER(TRIM(COALESCE(father_name,'')))=LOWER(TRIM(?))
+        AND date_of_birth=? AND (? IS NULL OR id<>?)
+      LIMIT 10
+    ''',
+      [name, fatherName, dateOfBirth, excludingStudentId, excludingStudentId],
+    );
+    return rows;
+  }
+
+  Future<Map<String, Object?>?> findReAdmissionRecord({
+    required String name,
+    required String fatherName,
+    required String dateOfBirth,
+    String? formB,
+  }) async {
+    final db = await _dbHelper.database;
+    if (db == null) return null;
+    final normalizedFormB = (formB ?? '').replaceAll(RegExp(r'[- ]'), '');
+    final rows = await db.rawQuery(
+      '''
+      SELECT id, student_id, admission_no, first_name, father_name, date_of_birth
+      FROM students
+      WHERE (?<>'' AND REPLACE(REPLACE(student_form_b,'-',''),' ','')=?)
+         OR (LOWER(TRIM(first_name || ' ' || COALESCE(last_name,'')))=LOWER(TRIM(?))
+          AND LOWER(TRIM(COALESCE(father_name,'')))=LOWER(TRIM(?))
+          AND date_of_birth=?)
+      ORDER BY id DESC LIMIT 1
+    ''',
+      [normalizedFormB, normalizedFormB, name, fatherName, dateOfBirth],
+    );
+    return rows.isEmpty ? null : rows.first;
+  }
+
   Future<int> getStudentCount({
     int? classId,
     int? status,
@@ -81,6 +127,23 @@ class StudentRepository {
 
   Future<int> getActiveStudentCount() async {
     return getStudentCount(status: 1);
+  }
+
+  Future<Map<String, int>> getStudentStatusCounts() async {
+    final db = await _dbHelper.database;
+    if (db == null) return {'total': 0, 'active': 0, 'inactive': 0};
+    final rows = await db.rawQuery('''
+      SELECT COUNT(*) AS total,
+        SUM(CASE WHEN COALESCE(status, 1) <> 0 THEN 1 ELSE 0 END) AS active,
+        SUM(CASE WHEN COALESCE(status, 1) = 0 THEN 1 ELSE 0 END) AS inactive
+      FROM ${DatabaseConstants.tableStudents}
+    ''');
+    final row = rows.first;
+    return {
+      'total': row['total'] as int? ?? 0,
+      'active': row['active'] as int? ?? 0,
+      'inactive': row['inactive'] as int? ?? 0,
+    };
   }
 
   Future<List<StudentModel>> getStudentsPage({
@@ -181,69 +244,13 @@ class StudentRepository {
     if (db == null) return 0;
 
     return await db.transaction((txn) async {
-      final historyTables = <String, String>{
-        'fees': DatabaseConstants.tableFees,
-        'marks': DatabaseConstants.tableMarks,
-        'attendance': DatabaseConstants.tableAttendance,
-        'payments': DatabaseConstants.tablePayments,
-        'library issues': DatabaseConstants.tableBookIssues,
-      };
-      var hasHistory = false;
-      for (final entry in historyTables.entries) {
-        final studentColumn = entry.value == DatabaseConstants.tableAttendance
-            ? DatabaseConstants.colAttendanceStudentId
-            : entry.value == DatabaseConstants.tableMarks
-            ? DatabaseConstants.colMarksStudentId
-            : entry.value == DatabaseConstants.tableFees
-            ? DatabaseConstants.colFeeStudentId
-            : entry.value == DatabaseConstants.tablePayments
-            ? DatabaseConstants.colPaymentStudentId
-            : DatabaseConstants.colIssueStudentId;
-        final rows = await txn.rawQuery(
-          'SELECT COUNT(*) AS count FROM ${entry.value} WHERE $studentColumn = ?',
-          [id],
-        );
-        if ((rows.first['count'] as int? ?? 0) > 0) hasHistory = true;
-      }
-      if (hasHistory) {
-        final updated = await txn.update(
-          DatabaseConstants.tableStudents,
-          {DatabaseConstants.colStatus: 0},
-          where: '${DatabaseConstants.colId} = ?',
-          whereArgs: [id],
-        );
-        return updated * -1;
-      }
-
-      // 1. Delete from transport assignments
-      await txn.delete(
-        DatabaseConstants.tableStudentTransport,
-        where: '${DatabaseConstants.colStudentTransportStudentId} = ?',
-        whereArgs: [id],
-      );
-
-      // 2. Delete from hostel assignments
-      await txn.delete(
-        DatabaseConstants.tableStudentHostel,
-        where: '${DatabaseConstants.colStudentHostelStudentId} = ?',
-        whereArgs: [id],
-      );
-
-      // 3. Clear active book issues (or set student_id to NULL depending on policy)
-      // Here we set to NULL so history remains but link is broken
-      await txn.update(
-        DatabaseConstants.tableBookIssues,
-        {'student_id': null, 'student_name': 'Deleted Student'},
-        where: '${DatabaseConstants.colIssueStudentId} = ?',
-        whereArgs: [id],
-      );
-
-      // 4. Finally delete student
-      return await txn.delete(
+      final updated = await txn.update(
         DatabaseConstants.tableStudents,
-        where: '${DatabaseConstants.colId} = ?',
+        {DatabaseConstants.colStatus: 0, 'lifecycle_status': 'Inactive'},
+        where: '${DatabaseConstants.colId} = ? AND COALESCE(status,1) <> 0',
         whereArgs: [id],
       );
+      return updated == 0 ? 0 : -updated;
     });
   }
 
@@ -301,13 +308,16 @@ class StudentRepository {
       parts.add(
         '(${DatabaseConstants.colStudentFirstName} LIKE ? OR '
         '${DatabaseConstants.colStudentLastName} LIKE ? OR '
+        '${DatabaseConstants.colStudentStudentId} LIKE ? OR '
         '${DatabaseConstants.colStudentAdmissionNo} LIKE ? OR '
         '${DatabaseConstants.colStudentRollNo} LIKE ? OR '
         '${DatabaseConstants.colStudentFatherName} LIKE ? OR '
-        '${DatabaseConstants.colStudentMobileNo} LIKE ?)',
+        '${DatabaseConstants.colStudentMobileNo} LIKE ? OR '
+        '(COALESCE(${DatabaseConstants.colStudentFirstName},\'\') || \' \' || '
+        'COALESCE(${DatabaseConstants.colStudentLastName},\'\')) LIKE ?)',
       );
       final q = '%$trimmed%';
-      args.addAll([q, q, q, q, q, q]);
+      args.addAll([q, q, q, q, q, q, q, q]);
     }
   }
 }

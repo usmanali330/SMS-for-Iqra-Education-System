@@ -3,7 +3,7 @@ import 'dart:typed_data';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
-enum CertificateType { birth, experience }
+enum CertificateType { birth, character, experience }
 
 class CertificatePdfService {
   static const _blue = PdfColor.fromInt(0xFF163AA8);
@@ -37,9 +37,13 @@ class CertificatePdfService {
               color: _blue,
               padding: const pw.EdgeInsets.symmetric(vertical: 3),
               child: pw.Text(
-                type == CertificateType.birth
-                    ? 'B I R T H   C E R T I F I C A T E'
-                    : 'E X P E R I E N C E   C E R T I F I C A T E',
+                switch (type) {
+                  CertificateType.birth => 'B I R T H   C E R T I F I C A T E',
+                  CertificateType.character =>
+                    'C H A R A C T E R   C E R T I F I C A T E',
+                  CertificateType.experience =>
+                    'E X P E R I E N C E   C E R T I F I C A T E',
+                },
                 textAlign: pw.TextAlign.center,
                 style: pw.TextStyle(
                   color: PdfColors.white,
@@ -49,10 +53,11 @@ class CertificatePdfService {
               ),
             ),
             pw.SizedBox(height: 7),
-            if (type == CertificateType.birth)
-              _birthCertificate(values)
-            else
-              _experienceCertificate(values),
+            switch (type) {
+              CertificateType.birth => _birthCertificate(values),
+              CertificateType.character => _characterCertificate(values),
+              CertificateType.experience => _experienceCertificate(values),
+            },
           ],
         ),
       ),
@@ -111,49 +116,121 @@ class CertificatePdfService {
   static pw.Widget _birthCertificate(Map<String, String> values) {
     return pw.Column(
       children: [
-        pw.Text(
-          'This is to certify that, according to the admission register and records of this institution,',
-          textAlign: pw.TextAlign.center,
-          style: const pw.TextStyle(color: _ink, fontSize: 12),
-        ),
-        pw.Text(
-          'the particulars of the student are as follows:',
-          textAlign: pw.TextAlign.center,
-          style: const pw.TextStyle(color: _ink, fontSize: 12),
-        ),
-        pw.SizedBox(height: 20),
         pw.Row(
+          crossAxisAlignment: pw.CrossAxisAlignment.start,
           children: [
             pw.Expanded(
-              child: _field('Name of Student:', values['studentName']),
+              child: pw.Text(
+                'To whom it may concern',
+                textAlign: pw.TextAlign.center,
+                style: pw.TextStyle(
+                  color: _ink,
+                  fontSize: 17,
+                  fontWeight: pw.FontWeight.bold,
+                  decoration: pw.TextDecoration.underline,
+                ),
+              ),
             ),
-            pw.SizedBox(width: 28),
-            pw.Expanded(child: _field("Father's Name:", values['fatherName'])),
-          ],
-        ),
-        pw.SizedBox(height: 15),
-        pw.Row(
-          children: [
-            pw.Expanded(
-              child: _field('Date of Birth (figures):', values['dobFigures']),
-            ),
-            pw.SizedBox(width: 28),
-            pw.Expanded(
-              child: _field('Date of Birth (in words):', values['dobWords']),
+            pw.Text(
+              'Date: ${_value(values, 'dateOfIssue')}',
+              style: const pw.TextStyle(color: _ink, fontSize: 11),
             ),
           ],
         ),
-        pw.SizedBox(height: 25),
-        pw.Text(
-          'The above information is correct as per school record. This certificate is issued on the request of the parent / guardian for official purposes only.',
-          textAlign: pw.TextAlign.center,
-          style: const pw.TextStyle(color: _ink, fontSize: 11),
+        pw.SizedBox(height: 18),
+        pw.RichText(
+          textAlign: pw.TextAlign.left,
+          text: pw.TextSpan(
+            style: const pw.TextStyle(color: _ink, fontSize: 13),
+            children: [
+              const pw.TextSpan(text: 'It is certified that '),
+              pw.TextSpan(
+                text:
+                    '${_studentTitle(values)} ${_value(values, 'studentName')}',
+                style: pw.TextStyle(
+                  fontWeight: pw.FontWeight.bold,
+                  decoration: pw.TextDecoration.underline,
+                ),
+              ),
+              pw.TextSpan(
+                text:
+                    ' ${_parentRelation(values)} ${_value(values, 'fatherName')}',
+                style: pw.TextStyle(
+                  fontWeight: pw.FontWeight.bold,
+                  decoration: pw.TextDecoration.underline,
+                ),
+              ),
+              pw.TextSpan(
+                text:
+                    ' is a regular student of our institution and that ${_pronoun(values)} Date of Birth according to our School record is in figures ',
+              ),
+              pw.TextSpan(
+                text: _value(values, 'dobFigures'),
+                style: pw.TextStyle(
+                  fontWeight: pw.FontWeight.bold,
+                  decoration: pw.TextDecoration.underline,
+                ),
+              ),
+              const pw.TextSpan(text: ' in words '),
+              pw.TextSpan(
+                text: _value(values, 'dobWords'),
+                style: pw.TextStyle(
+                  fontWeight: pw.FontWeight.bold,
+                  decoration: pw.TextDecoration.underline,
+                ),
+              ),
+              const pw.TextSpan(text: '.'),
+            ],
+          ),
         ),
-        pw.SizedBox(height: 48),
-        _signatures('Class Teacher / Clerk'),
+        pw.SizedBox(height: 14),
+        pw.Text(
+          'It is further certified that ${_pronoun(values)} bears good moral character.',
+          textAlign: pw.TextAlign.left,
+          style: const pw.TextStyle(color: _ink, fontSize: 13),
+        ),
+        pw.SizedBox(height: 54),
+        pw.Align(
+          alignment: pw.Alignment.centerRight,
+          child: _signature('Principal'),
+        ),
       ],
     );
   }
+
+  static pw.Widget _characterCertificate(Map<String, String> values) {
+    return pw.Column(
+      children: [
+        pw.SizedBox(height: 20),
+        pw.Text(
+          'This is to certify that ${_studentTitle(values)} ${_value(values, 'studentName')} ${_parentRelation(values)} ${_value(values, 'fatherName')}, was a student of this school and bears good moral character. We wish ${_pronoun(values)} every success and a bright future.',
+          textAlign: pw.TextAlign.center,
+          style: const pw.TextStyle(color: _ink, fontSize: 14),
+        ),
+        pw.SizedBox(height: 42),
+        pw.Align(
+          alignment: pw.Alignment.centerRight,
+          child: _signature('Principal'),
+        ),
+      ],
+    );
+  }
+
+  static String _value(Map<String, String> values, String key) =>
+      values[key]?.trim() ?? '';
+
+  static String _studentTitle(Map<String, String> values) =>
+      switch (_value(values, 'gender').toLowerCase()) {
+        'female' => 'Ms.',
+        'male' => 'Mr.',
+        _ => 'Mr./Ms.',
+      };
+
+  static String _parentRelation(Map<String, String> values) =>
+      _value(values, 'gender').toLowerCase() == 'female' ? 'D/o' : 'S/o';
+
+  static String _pronoun(Map<String, String> values) =>
+      _value(values, 'gender').toLowerCase() == 'female' ? 'her' : 'his / her';
 
   static pw.Widget _experienceCertificate(Map<String, String> values) {
     final leftFields = [

@@ -3,6 +3,7 @@ import '../models/fee_model.dart';
 import '../models/parent_model.dart';
 import '../models/student_model.dart';
 import '../repositories/fee_repository.dart';
+import '../services/fee_service.dart';
 import '../repositories/parent_repository.dart';
 import '../repositories/student_repository.dart';
 import '../services/accounting_service.dart';
@@ -10,6 +11,7 @@ import '../utils/pagination.dart';
 
 class SchoolFeeProvider with ChangeNotifier {
   final FeeRepository _repository = FeeRepository();
+  final FeeService _feeService = FeeService();
   final StudentRepository _studentRepository = StudentRepository();
   final ParentRepository _parentRepository = ParentRepository();
   final AccountingService _accountingService = AccountingService();
@@ -161,13 +163,14 @@ class SchoolFeeProvider with ChangeNotifier {
     _errorMessage = null;
     notifyListeners();
     try {
-      final page = await _repository.getPendingFees(
+      final page = await _feeService.getFeesByStatus(
+        'Unpaid',
         limit: kPageSize,
         offset: _pagination.loadedCount,
       );
       _fees = refresh ? page : [..._fees, ...page];
       _pagination.appendPage(page.length);
-      _pagination.setTotal(await _repository.getFeeCount(status: 'Pending'));
+      _pagination.setTotal(await _repository.getPendingFeeCount());
       await _ensureStudentsForFees(page);
     } catch (e) {
       _errorMessage = 'Could not complete the request. Please try again.';
@@ -186,12 +189,16 @@ class SchoolFeeProvider with ChangeNotifier {
     _errorMessage = null;
     notifyListeners();
     try {
-      final page = await _repository.getFeesPage(
+      final rawPage = await _repository.getFeesPage(
         limit: kPageSize,
         offset: _pagination.loadedCount,
         status: _statusFilter,
         query: _query.isEmpty ? null : _query,
       );
+      final computedPage = await _feeService.applyStatuses(rawPage);
+      final page = _statusFilter == null
+          ? computedPage
+          : computedPage.where((fee) => fee.paymentStatus == _statusFilter).toList();
       _fees = refresh ? page : [..._fees, ...page];
       _pagination.appendPage(page.length);
       _pagination.setTotal(
@@ -215,19 +222,24 @@ class SchoolFeeProvider with ChangeNotifier {
     notifyListeners();
     try {
       final page = _pendingOnly
-          ? await _repository.getPendingFees(
+          ? await _feeService.getFeesByStatus(
+              'Unpaid',
               limit: kPageSize,
               offset: _pagination.loadedCount,
             )
           : await _repository.getFeesPage(
               limit: kPageSize,
               offset: _pagination.loadedCount,
-              status: _statusFilter,
+              status: null,
               query: _query.isEmpty ? null : _query,
             );
-      _fees = [..._fees, ...page];
-      _pagination.appendPage(page.length);
-      await _ensureStudentsForFees(page);
+      final computedPage = await _feeService.applyStatuses(page);
+      final visiblePage = _pendingOnly || _statusFilter == null
+          ? computedPage
+          : computedPage.where((fee) => fee.paymentStatus == _statusFilter).toList();
+      _fees = [..._fees, ...visiblePage];
+      _pagination.appendPage(visiblePage.length);
+      await _ensureStudentsForFees(visiblePage);
     } catch (e) {
       _errorMessage = 'Could not complete the request. Please try again.';
     } finally {
@@ -242,7 +254,8 @@ class SchoolFeeProvider with ChangeNotifier {
     _pagination.reset();
     notifyListeners();
     try {
-      _fees = await _repository.getFeesByStudent(studentId, limit: kPageSize);
+      final rawFees = await _repository.getFeesByStudent(studentId, limit: kPageSize);
+      _fees = await _feeService.applyStatuses(rawFees);
       _pagination.appendPage(_fees.length);
       _pagination.setTotal(_fees.length);
       await _ensureStudentsForFees(_fees);

@@ -8,7 +8,9 @@ import '../../models/fee_model.dart';
 import '../../providers/providers.dart' hide NoticeProvider, TimetableProvider;
 import '../../providers/fee_provider.dart';
 import '../../providers/student_provider.dart';
+import '../../repositories/payment_repository.dart';
 import '../../services/fee_voucher_pdf_service.dart';
+import '../../services/fee_service.dart';
 import '../../services/pdf_output_service.dart';
 import '../../themes/app_theme.dart';
 import '../../utils/utils.dart';
@@ -119,6 +121,9 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
     final provider = context.read<SchoolFeeProvider>();
     final success = await provider.recordPayment(fee);
     if (!mounted) return;
+    if (success) {
+      await context.read<StudentProvider>().refreshFeeStatuses();
+    }
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
@@ -126,6 +131,81 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
         ),
       ),
     );
+  }
+
+  Future<void> _showPayments(FeeModel fee) async {
+    final payments = await PaymentRepository().getPaymentsByFee(fee.id!);
+    if (!mounted) return;
+    final selectedId = await showDialog<int>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Payment history'),
+        content: SizedBox(
+          width: 520,
+          child: payments.isEmpty
+              ? const Text('No payments have been recorded for this fee.')
+              : ListView.builder(
+                  shrinkWrap: true,
+                  itemCount: payments.length,
+                  itemBuilder: (context, index) {
+                    final payment = payments[index];
+                    return ListTile(
+                      dense: true,
+                      title: Text('${payment.amount.toStringAsFixed(2)} · ${payment.paymentDate ?? 'Date unavailable'}'),
+                      subtitle: Text(payment.isVoided
+                          ? 'Voided: ${payment.voidReason ?? 'No reason recorded'}'
+                          : '${payment.paymentMethod ?? 'Method unavailable'} · ${payment.reference ?? 'No reference'}'),
+                      trailing: payment.isVoided
+                          ? const Chip(label: Text('Voided'))
+                          : TextButton(
+                              onPressed: () => Navigator.pop(dialogContext, payment.id),
+                              child: const Text('Void'),
+                            ),
+                    );
+                  },
+                ),
+        ),
+        actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Close'))],
+      ),
+    );
+    if (selectedId == null || !mounted) return;
+    final controller = TextEditingController();
+    final reason = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Void payment'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          maxLines: 3,
+          decoration: const InputDecoration(labelText: 'Reason (required)'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () => controller.text.trim().isEmpty
+                ? null
+                : Navigator.pop(dialogContext, controller.text.trim()),
+            child: const Text('Void payment'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (reason == null || !mounted) return;
+    try {
+      await FeeService().voidPayment(paymentId: selectedId, reason: reason);
+      await context.read<StudentProvider>().refreshFeeStatuses();
+      await context.read<SchoolFeeProvider>().fetchAllFees(
+        refresh: true,
+        query: _search,
+        statusFilter: _statusFilter,
+        applyFilters: true,
+      );
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Payment voided; balance recalculated')));
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not void payment: $error')));
+    }
   }
 
   Future<void> _generateBulkVouchers() async {
@@ -542,7 +622,7 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
       96.0,
     ];
 
-    const actionsWidth = 104.0;
+    const actionsWidth = 132.0;
     final tableWidth = widths.reduce((a, b) => a + b) + actionsWidth + 20;
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -724,6 +804,14 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
+                    IconButton(
+                      tooltip: 'Payment history / void',
+                      visualDensity: VisualDensity.compact,
+                      constraints: const BoxConstraints.tightFor(width: 30, height: 30),
+                      padding: EdgeInsets.zero,
+                      onPressed: () => _showPayments(fee),
+                      icon: const Icon(Icons.receipt_long_outlined, size: 17),
+                    ),
                     if (!paid)
                       IconButton(
                         tooltip: 'Mark as paid',

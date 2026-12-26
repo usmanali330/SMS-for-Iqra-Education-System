@@ -2,11 +2,13 @@ import 'package:flutter/foundation.dart';
 import 'package:sqflite/sqflite.dart';
 
 import 'accounting_schema.dart';
+import 'fee_ledger_schema.dart';
 import 'cashbook_schema.dart';
 import 'payroll_schema.dart';
 import 'homework_schema.dart';
 import 'student_development_schema.dart';
 import 'task_inquiry_schema.dart';
+import 'admission_schema.dart';
 import 'database_constants.dart';
 
 class Migrations {
@@ -125,6 +127,80 @@ class Migrations {
         break;
       case 22:
         await TaskInquirySchema.createTables(db);
+        break;
+      case 23:
+        await AdmissionSchema.migrate(db);
+        break;
+      case 24:
+        await _addColumnIfMissing(
+          db,
+          DatabaseConstants.tablePayments,
+          DatabaseConstants.colPaymentIsVoided,
+          'INTEGER NOT NULL DEFAULT 0',
+        );
+        await _addColumnIfMissing(
+          db,
+          DatabaseConstants.tablePayments,
+          DatabaseConstants.colPaymentVoidedAt,
+          'TEXT',
+        );
+        await _addColumnIfMissing(
+          db,
+          DatabaseConstants.tablePayments,
+          DatabaseConstants.colPaymentVoidReason,
+          'TEXT',
+        );
+        await _addColumnIfMissing(
+          db,
+          DatabaseConstants.tableFees,
+          DatabaseConstants.colFeeDiscountAmount,
+          'REAL NOT NULL DEFAULT 0',
+        );
+        await db.execute(
+          'CREATE INDEX IF NOT EXISTS idx_payments_fee_valid ON '
+          '${DatabaseConstants.tablePayments} '
+          '(${DatabaseConstants.colPaymentFeeId}, ${DatabaseConstants.colPaymentIsVoided})',
+        );
+        break;
+      case 25:
+        await _addColumnIfMissing(
+          db,
+          DatabaseConstants.tablePayments,
+          DatabaseConstants.colPaymentIsVoided,
+          'INTEGER NOT NULL DEFAULT 0',
+        );
+        await _addColumnIfMissing(
+          db,
+          DatabaseConstants.tablePayments,
+          DatabaseConstants.colPaymentVoidedAt,
+          'TEXT',
+        );
+        await _addColumnIfMissing(
+          db,
+          DatabaseConstants.tablePayments,
+          DatabaseConstants.colPaymentVoidReason,
+          'TEXT',
+        );
+        await _addColumnIfMissing(
+          db,
+          DatabaseConstants.tableFees,
+          DatabaseConstants.colFeeDiscountAmount,
+          'REAL NOT NULL DEFAULT 0',
+        );
+        await db.execute(
+          'CREATE INDEX IF NOT EXISTS idx_payments_fee_valid ON '
+          '${DatabaseConstants.tablePayments} '
+          '(${DatabaseConstants.colPaymentFeeId}, ${DatabaseConstants.colPaymentIsVoided})',
+        );
+        break;
+      case 26:
+        await AdmissionSchema.migrateStudentRecords(db);
+        break;
+      case 27:
+        await AdmissionSchema.migrateLifecycle(db);
+        break;
+      case 28:
+        await FeeLedgerSchema.migrate(db);
         break;
     }
   }

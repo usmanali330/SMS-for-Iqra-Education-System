@@ -1,6 +1,6 @@
 class DatabaseConstants {
   static const String dbName = 'school_erp.db';
-  static const int dbVersion = 22;
+  static const int dbVersion = 28;
 
   // Table Names
   static const String tableUsers = 'users';
@@ -21,6 +21,19 @@ class DatabaseConstants {
   static const String tableSeasonTimetableCells = 'season_timetable_cells';
   static const String tableFees = 'fees';
   static const String tablePayments = 'payments';
+  static const String tableFeeSessions = 'fee_sessions';
+  static const String tableFeeHeads = 'fee_heads';
+  static const String tableFeeStructures = 'fee_structures';
+  static const String tableFeeStructureItems = 'fee_structure_items';
+  static const String tableStudentFeeOverrides = 'student_fee_overrides';
+  static const String tableFeeVouchers = 'fee_vouchers';
+  static const String tableFeeVoucherLines = 'fee_voucher_lines';
+  static const String tableFeeReceipts = 'fee_receipts';
+  static const String tableFeeReceiptAllocations = 'fee_receipt_allocations';
+  static const String tableFeeVoucherReversals = 'fee_voucher_reversals';
+  static const String tableFeeReceiptReversals = 'fee_receipt_reversals';
+  static const String tableFeeReceiptReversalAllocations =
+      'fee_receipt_reversal_allocations';
   static const String tableCashbookAccounts = 'cashbook_accounts';
   static const String tableAccountHeads = 'account_heads';
   static const String tableCashbookEntries = 'cashbook_entries';
@@ -40,6 +53,10 @@ class DatabaseConstants {
   static const String tableDuties = 'recurring_duties';
   static const String tableAdmissionInquiries = 'admission_inquiries';
   static const String tableInquiryFollowups = 'inquiry_followups';
+  static const String tableFamilies = 'families';
+  static const String tableAdmissionHistory = 'admission_history';
+  static const String tableDeclarations = 'declarations';
+  static const String tableStudentDocuments = 'student_documents';
   static const String tableNotices = 'notices';
   static const String tableNotifications = 'notifications';
   static const String tablePromotions = 'promotions';
@@ -233,6 +250,10 @@ class DatabaseConstants {
   static const String colPaymentRemarks = 'remarks';
   static const String colPaymentReceivedBy = 'received_by';
   static const String colPaymentDate = 'payment_date';
+  static const String colPaymentIsVoided = 'is_voided';
+  static const String colPaymentVoidedAt = 'voided_at';
+  static const String colPaymentVoidReason = 'void_reason';
+  static const String colFeeDiscountAmount = 'discount_amount';
 
   // Salary Payouts Columns
   static const String colSalaryPayoutTeacherId = 'teacher_id';

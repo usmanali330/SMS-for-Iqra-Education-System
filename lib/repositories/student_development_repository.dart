@@ -191,7 +191,6 @@ class StudentDevelopmentRepository {
         'fee_type': 'Discipline fine',
         'amount': amount / 100,
         'due_date': date,
-        'payment_status': 'Pending',
       });
       await txn.update(
         DatabaseConstants.tableDisciplineIncidents,

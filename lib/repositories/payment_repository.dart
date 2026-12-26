@@ -20,7 +20,8 @@ class PaymentRepository {
     final result = await db.rawQuery(
       'SELECT COALESCE(SUM(${DatabaseConstants.colPaymentAmount}), 0) as total '
       'FROM ${DatabaseConstants.tablePayments} '
-      'WHERE ${DatabaseConstants.colPaymentFeeId} = ?',
+      'WHERE ${DatabaseConstants.colPaymentFeeId} = ? '
+      'AND COALESCE(${DatabaseConstants.colPaymentIsVoided}, 0) = 0',
       [feeId],
     );
     return (result.first['total'] as num?)?.toDouble() ?? 0;
@@ -37,6 +38,18 @@ class PaymentRepository {
       limit: limit,
     );
     return maps.map(PaymentModel.fromMap).toList();
+  }
+
+  Future<List<PaymentModel>> getPaymentsByFee(int feeId) async {
+    final db = await _dbHelper.database;
+    if (db == null) return [];
+    final rows = await db.query(
+      DatabaseConstants.tablePayments,
+      where: '${DatabaseConstants.colPaymentFeeId} = ?',
+      whereArgs: [feeId],
+      orderBy: '${DatabaseConstants.colPaymentDate} DESC, id DESC',
+    );
+    return rows.map(PaymentModel.fromMap).toList();
   }
 
   Future<List<PaymentModel>> getRecentPayments({int limit = 10}) async {

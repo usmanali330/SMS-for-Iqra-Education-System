@@ -31,6 +31,11 @@ class _HomeScreenState extends State<HomeScreen> {
         route: '/administrator',
       ),
       (title: 'Students', icon: Icons.school_rounded, route: '/students'),
+      (
+        title: 'Withdrawal & SLC',
+        icon: Icons.card_membership_rounded,
+        route: '/students/lifecycle',
+      ),
       (title: 'Teachers', icon: Icons.person_rounded, route: '/teachers'),
       (title: 'Classes', icon: Icons.class_rounded, route: '/classes'),
       (title: 'Fees', icon: Icons.payments_rounded, route: '/fees'),

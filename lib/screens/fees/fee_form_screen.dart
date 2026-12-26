@@ -28,10 +28,10 @@ class _FeeFormScreenState extends State<FeeFormScreen> {
   final _formKey = GlobalKey<FormState>();
   String get _returnRoute => widget.fromAdministrator ? '/administrator' : '/fees';
   final _amountController = TextEditingController();
+  final _discountController = TextEditingController(text: '0');
   final _feeTypes = ['Tuition Fee', 'Admission Fee', 'Examination Fee', 'Transport Fee', 'Library Fee', 'Other'];
   int? _studentId;
   String? _feeType;
-  String? _status;
   DateTime? _dueDate;
   bool _loading = false;
   bool _init = true;
@@ -54,12 +54,11 @@ class _FeeFormScreenState extends State<FeeFormScreen> {
         _studentId = fee.studentId;
         _feeType = fee.feeType;
         _amountController.text = fee.amount.toString();
-        _status = fee.paymentStatus;
+        _discountController.text = fee.discountAmount.toStringAsFixed(2);
         if (fee.dueDate != null) _dueDate = DateTime.tryParse(fee.dueDate!);
       }
     } else {
       _feeType = _feeTypes.first;
-      _status = 'Pending';
       _dueDate = DateTime.now().add(const Duration(days: 10));
     }
     if (mounted) setState(() => _init = false);
@@ -68,6 +67,7 @@ class _FeeFormScreenState extends State<FeeFormScreen> {
   @override
   void dispose() {
     _amountController.dispose();
+    _discountController.dispose();
     super.dispose();
   }
 
@@ -85,9 +85,10 @@ class _FeeFormScreenState extends State<FeeFormScreen> {
       studentId: _studentId!,
       feeType: _feeType,
       amount: double.parse(_amountController.text.trim()),
+      discountAmount: double.tryParse(_discountController.text.trim()) ?? 0,
       dueDate: _dueDate?.toIso8601String().split('T').first,
       paymentDate: _existing?.paymentDate,
-      paymentStatus: _status ?? 'Pending',
+      paymentStatus: null,
       voucherMonth: _existing?.voucherMonth,
     );
     final success = await provider.saveFee(fee, isEdit: widget.isEdit);
@@ -154,17 +155,23 @@ class _FeeFormScreenState extends State<FeeFormScreen> {
                       required: true,
                       validator: (v) => double.tryParse(v ?? '') == null ? 'Invalid amount' : null,
                     ),
+                    CustomTextField(
+                      label: 'Discount',
+                      controller: _discountController,
+                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      validator: (value) {
+                        final discount = double.tryParse(value ?? '') ?? 0;
+                        final amount = double.tryParse(_amountController.text) ?? 0;
+                        if (discount < 0 || discount > amount) {
+                          return 'Discount must be between 0 and the fee amount';
+                        }
+                        return null;
+                      },
+                    ),
                     CustomDatePicker(
                       label: 'Due Date',
                       selectedDate: _dueDate,
                       onDateSelected: (d) => setState(() => _dueDate = d),
-                    ),
-                    CustomDropdown<String>(
-                      label: 'Payment Status',
-                      value: _status,
-                      items: const ['Paid', 'Pending', 'Unpaid', 'Partial'],
-                      itemLabelBuilder: (v) => v,
-                      onChanged: (v) => setState(() => _status = v),
                     ),
                   ],
                 ),

@@ -10,6 +10,24 @@ void main() {
         'fatherName': 'Parent Name',
         'dobFigures': '01/01/2020',
         'dobWords': 'First January Two Thousand Twenty',
+        'dateOfIssue': '01/01/2026',
+        'gender': 'Male',
+      },
+      schoolName: 'Sample School',
+      schoolAddress: 'School Address',
+    );
+
+    expect(bytes.length, greaterThan(1000));
+    expect(String.fromCharCodes(bytes.take(4)), '%PDF');
+  });
+
+  test('generates a character certificate PDF', () async {
+    final bytes = await CertificatePdfService.generate(
+      type: CertificateType.character,
+      values: const {
+        'studentName': 'Student Name',
+        'fatherName': 'Parent Name',
+        'gender': 'Female',
       },
       schoolName: 'Sample School',
       schoolAddress: 'School Address',

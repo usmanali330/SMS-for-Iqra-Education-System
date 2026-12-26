@@ -166,6 +166,24 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                   : '${provider.loadedStudents} of ${provider.totalStudents} students · ${provider.activeStudents} active',
               showBackButton: false,
             ),
+            Align(
+              alignment: Alignment.centerRight,
+              child: Wrap(
+                spacing: 8,
+                children: [
+                  TextButton.icon(
+                    onPressed: () => context.go('/students/documents/pending'),
+                    icon: const Icon(Icons.folder_open_outlined),
+                    label: const Text('Pending documents'),
+                  ),
+                  TextButton.icon(
+                    onPressed: () => context.go('/students/migration-report'),
+                    icon: const Icon(Icons.rule_folder_outlined),
+                    label: const Text('Migration data review'),
+                  ),
+                ],
+              ),
+            ),
             const SizedBox(height: AppSpacing.md),
             _buildStats(provider),
             const SizedBox(height: AppSpacing.md),
@@ -200,7 +218,11 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
 
   Widget _buildStats(StudentProvider provider) {
     final cards = [
-      _statCard('Total', '${provider.totalStudents}', Icons.groups_rounded),
+      _statCard(
+        'Total',
+        '${provider.registeredStudents}',
+        Icons.groups_rounded,
+      ),
       _statCard(
         'Active',
         '${provider.activeStudents}',
@@ -208,7 +230,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
       ),
       _statCard(
         'Inactive',
-        '${provider.totalStudents - provider.activeStudents}',
+        '${provider.inactiveStudents}',
         Icons.pause_circle_outline,
       ),
       _statCard('Classes', '${provider.classes.length}', Icons.class_rounded),

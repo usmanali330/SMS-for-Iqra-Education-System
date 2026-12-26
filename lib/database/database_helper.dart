@@ -1,15 +1,19 @@
 import 'dart:async';
 import 'dart:io' show Directory, File, Platform;
+import 'dart:typed_data';
+import 'package:archive/archive.dart';
 import 'package:flutter/foundation.dart' show debugPrint, kIsWeb;
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:path_provider/path_provider.dart';
 import 'accounting_schema.dart';
+import 'fee_ledger_schema.dart';
 import 'cashbook_schema.dart';
 import 'payroll_schema.dart';
 import 'homework_schema.dart';
 import 'student_development_schema.dart';
 import 'task_inquiry_schema.dart';
+import 'admission_schema.dart';
 import 'database_constants.dart';
 import 'migrations.dart';
 import 'database_seeding_system.dart';
@@ -383,12 +387,14 @@ class DatabaseHelper {
         ${DatabaseConstants.colFeeDueDate} TEXT,
         ${DatabaseConstants.colFeePaymentDate} TEXT,
         ${DatabaseConstants.colFeePaymentStatus} TEXT,
+        ${DatabaseConstants.colFeeDiscountAmount} REAL NOT NULL DEFAULT 0,
         ${DatabaseConstants.colFeeVoucherMonth} TEXT,
         FOREIGN KEY (${DatabaseConstants.colFeeStudentId}) REFERENCES ${DatabaseConstants.tableStudents} (${DatabaseConstants.colId}) ON DELETE CASCADE
       )
     ''');
 
     await AccountingSchema.createTables(db);
+    await FeeLedgerSchema.createTables(db);
     await CashbookSchema.createTables(db);
     await PayrollSchema.createTables(db);
     await HomeworkSchema.createTables(db);
@@ -631,6 +637,8 @@ class DatabaseHelper {
       'CREATE INDEX idx_marks_exam ON ${DatabaseConstants.tableMarks} (${DatabaseConstants.colMarksExamId})',
     );
     await _ensureRelationshipIndexes(db);
+    await AdmissionSchema.migrate(db);
+    await AdmissionSchema.migrateLifecycle(db);
   }
 
   Future<void> _createSeasonTimetableTables(DatabaseExecutor db) async {
@@ -659,23 +667,77 @@ class DatabaseHelper {
 
   Future<void> _backupDatabaseFileBeforeMigration(File dbFile) async {
     if (!await dbFile.exists()) return;
+    final oldVersion = await _readDatabaseUserVersion(dbFile.path);
+    if (oldVersion >= DatabaseConstants.dbVersion) return;
+    await _checkpointSqliteFile(dbFile.path);
+    await _verifySqliteFile(dbFile.path);
+    final now = DateTime.now();
+    String two(int value) => value.toString().padLeft(2, '0');
+    final stamp =
+        '${now.year}${two(now.month)}${two(now.day)}_${two(now.hour)}${two(now.minute)}${two(now.second)}_${now.millisecond.toString().padLeft(3, '0')}';
+    final backupPath = join(
+      dbFile.parent.path,
+      'pre_migration_v${DatabaseConstants.dbVersion}_$stamp.db',
+    );
+    await dbFile.copy(backupPath);
     try {
-      final oldVersion = await _readDatabaseUserVersion(dbFile.path);
-      if (oldVersion >= DatabaseConstants.dbVersion) return;
-
-      final now = DateTime.now();
-      String two(int value) => value.toString().padLeft(2, '0');
-      final stamp =
-          '${now.year}${two(now.month)}${two(now.day)}_${two(now.hour)}${two(now.minute)}${two(now.second)}_${now.millisecond.toString().padLeft(3, '0')}';
-      final backupPath = join(
-        dbFile.parent.path,
-        'pre_migration_v${DatabaseConstants.dbVersion}_$stamp.db',
-      );
-      await dbFile.copy(backupPath);
-      debugPrint('Pre-migration database backup created: $backupPath');
-    } catch (e) {
-      debugPrint('Pre-migration database backup failed: $e');
+      await _verifySqliteFile(backupPath);
+      final sourceDocuments = await getStudentDocumentsDirectory();
+      final snapshotDocuments = Directory('$backupPath.documents');
+      if (await sourceDocuments.exists()) {
+        await for (final entity in sourceDocuments.list(
+          recursive: true,
+          followLinks: false,
+        )) {
+          if (entity is! File) continue;
+          final relativePath = relative(
+            entity.path,
+            from: sourceDocuments.path,
+          );
+          final target = File(join(snapshotDocuments.path, relativePath));
+          await target.parent.create(recursive: true);
+          await entity.copy(target.path);
+        }
+      }
+    } catch (_) {
+      await File(backupPath).delete();
+      final docsBackup = Directory('$backupPath.documents');
+      if (await docsBackup.exists()) await docsBackup.delete(recursive: true);
       rethrow;
+    }
+    debugPrint('Verified pre-migration database backup: $backupPath');
+  }
+
+  Future<void> _verifySqliteFile(String path) async {
+    Database? probe;
+    try {
+      probe = await databaseFactory.openDatabase(
+        path,
+        options: OpenDatabaseOptions(readOnly: true, singleInstance: false),
+      );
+      final integrity = await probe.rawQuery('PRAGMA integrity_check');
+      if (integrity.length != 1 || integrity.first.values.first != 'ok') {
+        throw StateError('SQLite integrity_check failed: $integrity');
+      }
+      final foreignKeys = await probe.rawQuery('PRAGMA foreign_key_check');
+      if (foreignKeys.isNotEmpty) {
+        throw StateError('SQLite foreign_key_check failed: $foreignKeys');
+      }
+    } finally {
+      await probe?.close();
+    }
+  }
+
+  Future<void> _checkpointSqliteFile(String path) async {
+    Database? probe;
+    try {
+      probe = await databaseFactory.openDatabase(
+        path,
+        options: OpenDatabaseOptions(singleInstance: false),
+      );
+      await probe.rawQuery('PRAGMA wal_checkpoint(FULL)');
+    } finally {
+      await probe?.close();
     }
   }
 
@@ -988,6 +1050,14 @@ class DatabaseHelper {
   }
 
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
+    final integrity = await db.rawQuery('PRAGMA integrity_check');
+    if (integrity.length != 1 || integrity.first.values.first != 'ok') {
+      throw StateError('SQLite integrity_check failed: $integrity');
+    }
+    final foreignKeys = await db.rawQuery('PRAGMA foreign_key_check');
+    if (foreignKeys.isNotEmpty) {
+      throw StateError('SQLite foreign_key_check failed: $foreignKeys');
+    }
     await Migrations.runMigrations(db, oldVersion, newVersion);
     await _ensureRelationshipIndexes(db);
   }
@@ -1003,14 +1073,45 @@ class DatabaseHelper {
           "${now.year}${now.month.toString().padLeft(2, '0')}${now.day.toString().padLeft(2, '0')}_${now.hour.toString().padLeft(2, '0')}${now.minute.toString().padLeft(2, '0')}${now.second.toString().padLeft(2, '0')}";
 
       String prefix = isAuto ? 'auto_backup' : 'manual_backup';
-      String backupFileName = '${prefix}_$timestamp.db';
+      String backupFileName = '${prefix}_$timestamp.zip';
       String backupPath = join(backupDir, backupFileName);
 
       String dbPath = await getDatabasePath();
       File dbFile = File(dbPath);
 
       if (await dbFile.exists()) {
-        await dbFile.copy(backupPath);
+        await _database?.rawQuery('PRAGMA wal_checkpoint(FULL)');
+        final archive = Archive();
+        final databaseBytes = await dbFile.readAsBytes();
+        archive.addFile(
+          ArchiveFile(
+            DatabaseConstants.dbName,
+            databaseBytes.length,
+            databaseBytes,
+          ),
+        );
+        final documentsDir = await getStudentDocumentsDirectory();
+        archive.addFile(
+          ArchiveFile('documents/.backup_marker', 0, Uint8List(0)),
+        );
+        if (await documentsDir.exists()) {
+          await for (final entity in documentsDir.list(
+            recursive: true,
+            followLinks: false,
+          )) {
+            if (entity is! File) continue;
+            final name = relative(
+              entity.path,
+              from: documentsDir.path,
+            ).replaceAll('\\', '/');
+            final bytes = await entity.readAsBytes();
+            archive.addFile(
+              ArchiveFile('documents/$name', bytes.length, bytes),
+            );
+          }
+        }
+        final encoded = ZipEncoder().encode(archive);
+        await File(backupPath).writeAsBytes(encoded, flush: true);
         return backupPath;
       }
       return "Database file not found at $dbPath";
@@ -1022,24 +1123,81 @@ class DatabaseHelper {
   Future<bool> restoreDatabase(String backupFilePath) async {
     if (kIsWeb) return false;
     try {
-      String path = await getDatabasePath();
+      final backupFile = File(backupFilePath);
+      if (!await backupFile.exists()) return false;
+      final path = await getDatabasePath();
+      final stage = await Directory.systemTemp.createTemp('school_restore_');
+      try {
+        File restoreDb = backupFile;
+        var containsDocuments = false;
+        if (backupFilePath.toLowerCase().endsWith('.zip')) {
+          final archive = ZipDecoder().decodeBytes(
+            await backupFile.readAsBytes(),
+          );
+          ArchiveFile? databaseEntry;
+          for (final entry in archive.files) {
+            if (!entry.isFile) continue;
+            final name = entry.name.replaceAll('\\', '/');
+            if (name.startsWith('/') || name.split('/').contains('..')) {
+              throw StateError('Backup contains an unsafe path');
+            }
+            if (name == DatabaseConstants.dbName) {
+              databaseEntry = entry;
+            } else if (name == 'documents/.backup_marker') {
+              containsDocuments = true;
+            } else if (name.startsWith('documents/')) {
+              containsDocuments = true;
+              final relativeName = name.substring('documents/'.length);
+              final output = File(join(stage.path, 'documents', relativeName));
+              await output.parent.create(recursive: true);
+              await output.writeAsBytes(
+                entry.content as List<int>,
+                flush: true,
+              );
+            }
+          }
+          if (databaseEntry == null)
+            throw StateError('Backup has no database file');
+          restoreDb = File(join(stage.path, DatabaseConstants.dbName));
+          await restoreDb.writeAsBytes(
+            databaseEntry.content as List<int>,
+            flush: true,
+          );
+        }
 
-      File backupFile = File(backupFilePath);
-      if (await backupFile.exists()) {
+        // Validate the selected backup before replacing the live database.
+        await _verifySqliteFile(restoreDb.path);
         if (_database != null) {
           await _database!.close();
           _database = null;
         }
-        await backupFile.copy(path);
-
-        // Re-initialize database
+        await restoreDb.copy(path);
+        if (containsDocuments) {
+          final currentDocuments = await getStudentDocumentsDirectory();
+          if (await currentDocuments.exists()) {
+            await currentDocuments.delete(recursive: true);
+          }
+          final stagedDocuments = Directory(join(stage.path, 'documents'));
+          await stagedDocuments.create(recursive: true);
+          await stagedDocuments.rename(currentDocuments.path);
+        }
         _database = await _initDatabase();
-        return true;
+        return _database != null;
+      } finally {
+        if (await stage.exists()) await stage.delete(recursive: true);
       }
-      return false;
     } catch (e) {
       debugPrint('Restore error: $e');
       return false;
     }
+  }
+
+  Future<Directory> getStudentDocumentsDirectory() async {
+    final appDocuments = await getApplicationDocumentsDirectory();
+    final directory = Directory(
+      join(appDocuments.path, 'SchoolERP', 'documents'),
+    );
+    if (!await directory.exists()) await directory.create(recursive: true);
+    return directory;
   }
 }

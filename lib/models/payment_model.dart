@@ -9,6 +9,9 @@ class PaymentModel {
   final String? receivedBy;
   final String? paymentDate;
   final String? createdAt;
+  final bool isVoided;
+  final String? voidedAt;
+  final String? voidReason;
 
   PaymentModel({
     this.id,
@@ -21,6 +24,9 @@ class PaymentModel {
     this.receivedBy,
     this.paymentDate,
     this.createdAt,
+    this.isVoided = false,
+    this.voidedAt,
+    this.voidReason,
   });
 
   Map<String, dynamic> toMap() {
@@ -35,6 +41,9 @@ class PaymentModel {
       'received_by': receivedBy,
       'payment_date': paymentDate,
       'created_at': createdAt,
+      'is_voided': isVoided ? 1 : 0,
+      'voided_at': voidedAt,
+      'void_reason': voidReason,
     };
   }
 
@@ -50,6 +59,9 @@ class PaymentModel {
       receivedBy: map['received_by'],
       paymentDate: map['payment_date'],
       createdAt: map['created_at'],
+      isVoided: (map['is_voided'] as num?)?.toInt() == 1,
+      voidedAt: map['voided_at'],
+      voidReason: map['void_reason'],
     );
   }
 }

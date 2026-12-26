@@ -17,6 +17,9 @@ class AccountingSchema {
         ${DatabaseConstants.colPaymentReceivedBy} TEXT,
         ${DatabaseConstants.colPaymentDate} TEXT,
         ${DatabaseConstants.colCreatedAt} TEXT,
+        ${DatabaseConstants.colPaymentIsVoided} INTEGER NOT NULL DEFAULT 0,
+        ${DatabaseConstants.colPaymentVoidedAt} TEXT,
+        ${DatabaseConstants.colPaymentVoidReason} TEXT,
         FOREIGN KEY (${DatabaseConstants.colPaymentFeeId}) REFERENCES ${DatabaseConstants.tableFees} (${DatabaseConstants.colId}) ON DELETE SET NULL,
         FOREIGN KEY (${DatabaseConstants.colPaymentStudentId}) REFERENCES ${DatabaseConstants.tableStudents} (${DatabaseConstants.colId}) ON DELETE CASCADE
       )

@@ -20,6 +20,9 @@ import '../screens/project_settings_screen.dart';
 import '../screens/admin/add_subject_screen.dart';
 import '../screens/students/student_management_screen.dart';
 import '../screens/students/student_form_screen.dart';
+import '../screens/students/pending_documents_screen.dart';
+import '../screens/students/migration_issues_screen.dart';
+import '../screens/students/student_lifecycle_screen.dart';
 import '../screens/teachers/teacher_management_screen.dart';
 import '../screens/teachers/teacher_form_screen.dart';
 import '../screens/classes/class_management_screen.dart';
@@ -151,6 +154,27 @@ class AppRouter {
             ),
             routes: [
               GoRoute(
+                path: 'migration-report',
+                pageBuilder: (context, state) => _buildPageWithTransition(
+                  state: state,
+                  child: const MigrationIssuesScreen(),
+                ),
+              ),
+              GoRoute(
+                path: 'documents/pending',
+                pageBuilder: (context, state) => _buildPageWithTransition(
+                  state: state,
+                  child: const PendingDocumentsScreen(),
+                ),
+              ),
+              GoRoute(
+                path: 'lifecycle',
+                pageBuilder: (context, state) => _buildPageWithTransition(
+                  state: state,
+                  child: const StudentLifecycleScreen(),
+                ),
+              ),
+              GoRoute(
                 path: 'add',
                 pageBuilder: (context, state) => _buildPageWithTransition(
                   state: state,
@@ -169,6 +193,8 @@ class AppRouter {
                   state: state,
                   child: StudentFormScreen(
                     studentId: int.parse(state.pathParameters['id']!),
+                    reopenAsReadmission:
+                        state.uri.queryParameters['re_admit'] == '1',
                     fromAdministrator:
                         state.uri.queryParameters['from'] == 'administrator',
                   ),
@@ -413,6 +439,15 @@ class AppRouter {
                 pageBuilder: (context, state) => _buildPageWithTransition(
                   state: state,
                   child: const CertificateScreen(type: CertificateType.birth),
+                ),
+              ),
+              GoRoute(
+                path: 'character-certificate',
+                pageBuilder: (context, state) => _buildPageWithTransition(
+                  state: state,
+                  child: const CertificateScreen(
+                    type: CertificateType.character,
+                  ),
                 ),
               ),
               GoRoute(

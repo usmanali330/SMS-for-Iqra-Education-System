@@ -83,8 +83,15 @@ class AdministratorScreen extends StatelessWidget {
       (
         icon: Icons.card_membership_rounded,
         title: 'BIRTH CERTIFICATE',
-        description: 'Create and print a student birth certificate.',
+        description: 'Select a class and student to print a birth certificate.',
         route: '/administrator/birth-certificate',
+      ),
+      (
+        icon: Icons.workspace_premium_rounded,
+        title: 'CHARACTER CERTIFICATE',
+        description:
+            'Select a class and student to print a character certificate.',
+        route: '/administrator/character-certificate',
       ),
       (
         icon: Icons.workspace_premium_rounded,

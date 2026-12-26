@@ -3,14 +3,15 @@ import '../models/class_model.dart';
 import '../models/parent_model.dart';
 import '../models/student_model.dart';
 import '../repositories/class_repository.dart';
-import '../repositories/parent_repository.dart';
+import '../repositories/admission_repository.dart';
 import '../repositories/student_repository.dart';
+import '../services/fee_service.dart';
 import '../utils/pagination.dart';
 
 class StudentProvider with ChangeNotifier {
   final StudentRepository _repository = StudentRepository();
   final ClassRepository _classRepository = ClassRepository();
-  final ParentRepository _parentRepository = ParentRepository();
+  final FeeService _feeService = FeeService();
 
   final PaginationState _pagination = PaginationState();
 
@@ -19,8 +20,11 @@ class StudentProvider with ChangeNotifier {
   Map<int, ClassModel> _classesById = {};
   bool _isLoading = false;
   String? _errorMessage;
+  int? lastSavedStudentId;
   bool _lastDeleteArchived = false;
   int _activeCount = 0;
+  int _inactiveCount = 0;
+  int _registeredCount = 0;
 
   String _query = '';
   int? _classIdFilter;
@@ -43,6 +47,8 @@ class StudentProvider with ChangeNotifier {
   int get totalStudents => _pagination.totalCount;
   int get loadedStudents => _pagination.loadedCount;
   int get activeStudents => _activeCount;
+  int get inactiveStudents => _inactiveCount;
+  int get registeredStudents => _registeredCount;
 
   String classLabel(StudentModel student) {
     if (student.classId == null) return '-';
@@ -77,8 +83,11 @@ class StudentProvider with ChangeNotifier {
     notifyListeners();
     try {
       await _loadClasses();
-      _pagination.setTotal(await _repository.getStudentCount());
-      _activeCount = await _repository.getActiveStudentCount();
+      final counts = await _repository.getStudentStatusCounts();
+      _pagination.setTotal(counts['total'] ?? 0);
+      _registeredCount = counts['total'] ?? 0;
+      _activeCount = counts['active'] ?? 0;
+      _inactiveCount = counts['inactive'] ?? 0;
       notifyListeners();
     } catch (e) {
       _errorMessage = 'Could not complete the request. Please try again.';
@@ -116,10 +125,18 @@ class StudentProvider with ChangeNotifier {
         status: _statusFilter,
         query: _query.isEmpty ? null : _query,
       );
+      final feeStatuses = await _feeService.statusesForStudents(page);
+      final currentPage = page
+          .map(
+            (student) => student.id == null || feeStatuses[student.id] == null
+                ? student
+                : student.copyWith(feeStatus: feeStatuses[student.id]),
+          )
+          .toList();
       if (refresh) {
-        _students = page;
+        _students = currentPage;
       } else {
-        _students = [..._students, ...page];
+        _students = [..._students, ...currentPage];
       }
       _pagination.appendPage(page.length);
       _pagination.setTotal(
@@ -129,7 +146,10 @@ class StudentProvider with ChangeNotifier {
           query: _query.isEmpty ? null : _query,
         ),
       );
-      _activeCount = await _repository.getActiveStudentCount();
+      final counts = await _repository.getStudentStatusCounts();
+      _registeredCount = counts['total'] ?? 0;
+      _activeCount = counts['active'] ?? 0;
+      _inactiveCount = counts['inactive'] ?? 0;
     } catch (e) {
       _errorMessage = 'Could not complete the request. Please try again.';
     } finally {
@@ -138,14 +158,47 @@ class StudentProvider with ChangeNotifier {
     }
   }
 
+  Future<void> refreshFeeStatuses() async {
+    final feeStatuses = await _feeService.statusesForStudents(_students);
+    _students = _students
+        .map(
+          (student) => student.id == null || feeStatuses[student.id] == null
+              ? student
+              : student.copyWith(feeStatus: feeStatuses[student.id]),
+        )
+        .toList();
+    if (_pickerStudents.isNotEmpty) {
+      final pickerStatuses = await _feeService.statusesForStudents(
+        _pickerStudents,
+      );
+      _pickerStudents = _pickerStudents
+          .map(
+            (student) =>
+                student.id == null || pickerStatuses[student.id] == null
+                ? student
+                : student.copyWith(feeStatus: pickerStatuses[student.id]),
+          )
+          .toList();
+    }
+    notifyListeners();
+  }
+
   /// Loads up to 100 students for dropdowns (forms).
   Future<void> loadStudentsForPicker() async {
     try {
       await _loadClasses();
-      _pickerStudents = await _repository.getStudentsPage(
+      final pickerRows = await _repository.getStudentsPage(
         limit: 100,
         offset: 0,
       );
+      final feeStatuses = await _feeService.statusesForStudents(pickerRows);
+      _pickerStudents = pickerRows
+          .map(
+            (student) => student.id == null || feeStatuses[student.id] == null
+                ? student
+                : student.copyWith(feeStatus: feeStatuses[student.id]),
+          )
+          .toList();
       notifyListeners();
     } catch (e) {
       _errorMessage = 'Could not complete the request. Please try again.';
@@ -165,7 +218,15 @@ class StudentProvider with ChangeNotifier {
         status: _statusFilter,
         query: _query.isEmpty ? null : _query,
       );
-      _students = [..._students, ...page];
+      final feeStatuses = await _feeService.statusesForStudents(page);
+      _students = [
+        ..._students,
+        ...page.map(
+          (student) => student.id == null || feeStatuses[student.id] == null
+              ? student
+              : student.copyWith(feeStatus: feeStatuses[student.id]),
+        ),
+      ];
       _pagination.appendPage(page.length);
     } catch (e) {
       _errorMessage = 'Could not complete the request. Please try again.';
@@ -177,7 +238,10 @@ class StudentProvider with ChangeNotifier {
 
   Future<StudentModel?> getStudentById(int id) async {
     try {
-      return await _repository.getStudentById(id);
+      final student = await _repository.getStudentById(id);
+      if (student == null || student.id == null) return student;
+      final statuses = await _feeService.studentStatuses([student.id!]);
+      return student.copyWith(feeStatus: statuses[student.id]);
     } catch (e) {
       _errorMessage = 'Could not complete the request. Please try again.';
       notifyListeners();
@@ -192,52 +256,43 @@ class StudentProvider with ChangeNotifier {
     String? guardianName,
     String? fatherOccupation,
     bool isEdit = false,
+    bool acceptedDeclaration = false,
+    String declarationParentName = '',
+    int? confirmedFamilyId,
+    bool isReAdmission = false,
   }) async {
     _isLoading = true;
     _errorMessage = null;
+    lastSavedStudentId = null;
     notifyListeners();
 
     try {
-      StudentModel payload = student;
-
-      if (!isEdit) {
-        final parentId = await _createParentIfNeeded(
-          fatherName: guardianName?.trim().isNotEmpty == true
-              ? guardianName
-              : student.fatherName,
-          motherName: student.motherName,
-          phone: parentPhone,
-          occupation: fatherOccupation,
-          address: student.address,
-        );
-        payload = student.copyWith(parentId: parentId);
-        final insertedId = await _repository.insertStudent(
-          payload,
-          admissionInquiryId: admissionInquiryId,
-        );
-        payload = payload.copyWith(id: insertedId);
-      } else {
-        if (student.parentId != null &&
-            (parentPhone != null || student.fatherName != null)) {
-          final parent = await _parentRepository.getParentById(
-            student.parentId!,
-          );
-          if (parent != null) {
-            await _parentRepository.updateParent(
-              parent.copyWith(
-                fatherName: guardianName?.trim().isNotEmpty == true
-                    ? guardianName
-                    : student.fatherName ?? parent.fatherName,
-                motherName: student.motherName ?? parent.motherName,
-                phone: parentPhone ?? parent.phone,
-                occupation: fatherOccupation ?? parent.occupation,
-                address: student.address ?? parent.address,
-              ),
-            );
-          }
-        }
-        await _repository.updateStudent(student);
-      }
+      final parent = ParentModel(
+        id: student.parentId,
+        parentId: student.parentId == null ? null : 'PRN-${student.parentId}',
+        fatherName: student.fatherName ?? guardianName,
+        motherName: student.motherName,
+        phone: student.fatherMobile ?? parentPhone,
+        occupation: student.fatherOccupation ?? fatherOccupation,
+        address: student.address,
+        emergencyContact: student.emergencyContact,
+        fatherCnic: student.fatherNic,
+        fatherMobile: student.fatherMobile ?? parentPhone,
+        motherMobile: student.motherMobile,
+        motherOccupation: student.motherOccupation,
+        guardianName: student.guardianName,
+        guardianRelationship: student.guardianRelationship,
+      );
+      lastSavedStudentId = await AdmissionRepository().save(
+        student: student,
+        parent: parent,
+        acceptedDeclaration: acceptedDeclaration,
+        declarationParentName: declarationParentName,
+        confirmedFamilyId: confirmedFamilyId,
+        admissionInquiryId: admissionInquiryId,
+        editing: isEdit,
+        isReAdmission: isReAdmission,
+      );
 
       await fetchStudents(
         refresh: true,
@@ -245,33 +300,16 @@ class StudentProvider with ChangeNotifier {
         classId: _classIdFilter,
         statusFilter: _statusFilter,
       );
-      return isEdit ? true : payload.id != null;
+      return true;
     } catch (e) {
-      _errorMessage = 'Could not complete the request. Please try again.';
+      _errorMessage = e is StateError
+          ? e.message
+          : 'Could not complete the request. Please try again.';
       return false;
     } finally {
       _isLoading = false;
       notifyListeners();
     }
-  }
-
-  Future<int> _createParentIfNeeded({
-    String? fatherName,
-    String? motherName,
-    String? phone,
-    String? occupation,
-    String? address,
-  }) async {
-    final parent = ParentModel(
-      parentId: 'PRN-${DateTime.now().millisecondsSinceEpoch}',
-      fatherName: fatherName ?? 'Guardian',
-      motherName: motherName,
-      phone: phone,
-      occupation: occupation,
-      address: address,
-      status: 1,
-    );
-    return _parentRepository.insertParent(parent);
   }
 
   Future<bool> deleteStudent(int id) async {
@@ -316,7 +354,18 @@ class StudentProvider with ChangeNotifier {
     notifyListeners();
     try {
       await _loadClasses();
-      _students = await _repository.getStudentsByClass(classId, limit: 100);
+      final students = await _repository.getStudentsByClass(
+        classId,
+        limit: 100,
+      );
+      final feeStatuses = await _feeService.statusesForStudents(students);
+      _students = students
+          .map(
+            (student) => student.id == null || feeStatuses[student.id] == null
+                ? student
+                : student.copyWith(feeStatus: feeStatuses[student.id]),
+          )
+          .toList();
       _pagination.reset();
       _pagination.appendPage(_students.length);
       _pagination.setTotal(_students.length);

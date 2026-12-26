@@ -593,10 +593,6 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
           await dbHelper.clearDatabase();
           message = "Database cleared successfully!";
           break;
-        case 'reset':
-          await dbHelper.resetDatabase();
-          message = "Database reset successfully!";
-          break;
         case 'backup':
           String path = await dbHelper.backupDatabase();
           message = "Backup created successfully at:\n$path";
@@ -658,7 +654,7 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
     String title = "Confirm Action";
     String content = "Are you sure you want to proceed?";
 
-    if (action == 'clear' || action == 'reset') {
+    if (action == 'clear') {
       title = "DANGER: High Risk Action";
       content =
           "This will DELETE all your current data. This action cannot be undone. Are you absolutely sure?";
@@ -676,9 +672,7 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
               ),
               TextButton(
                 onPressed: () => Navigator.pop(context, true),
-                child: Text(
-                  action == 'clear' || action == 'reset' ? "PROCEED" : "Yes",
-                ),
+                child: Text(action == 'clear' ? "PROCEED" : "Yes"),
               ),
             ],
           ),
@@ -898,12 +892,6 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen> {
                         icon: Icons.delete_sweep_rounded,
                         color: AppTokens.orange,
                         onTap: () => _handleDbAction('clear'),
-                      ),
-                      _buildToolButton(
-                        label: 'Reset Database',
-                        icon: Icons.restart_alt_rounded,
-                        color: AppTokens.error,
-                        onTap: () => _handleDbAction('reset'),
                       ),
                     ],
                   ),

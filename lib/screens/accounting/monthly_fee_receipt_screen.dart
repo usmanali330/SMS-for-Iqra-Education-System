@@ -12,6 +12,7 @@ import '../../utils/utils.dart';
 import '../../widgets/widgets.dart';
 import '../../services/pdf_output_service.dart';
 import '../../services/settings_service.dart';
+import '../../services/fee_service.dart';
 
 class MonthlyFeeReceiptScreen extends StatefulWidget {
   const MonthlyFeeReceiptScreen({super.key});
@@ -143,6 +144,9 @@ class _MonthlyFeeReceiptScreenState extends State<MonthlyFeeReceiptScreen> {
       final parentName = _parentName(student);
       final parentContact = _parentContact();
       final primaryFee = _primaryFee(finance);
+        final studentStatus = student.id == null
+          ? null
+          : (await FeeService().studentStatuses([student.id!]))[student.id];
       final fileName =
           'FeeSlip_${_safeFileToken(studentProvider.classLabel(student))}_Roll${_safeFileToken(student.rollNo ?? student.id?.toString() ?? 'student')}_${_safeFileToken(monthLabel)}.pdf';
 
@@ -169,7 +173,7 @@ class _MonthlyFeeReceiptScreenState extends State<MonthlyFeeReceiptScreen> {
         paymentDate:
             primaryFee?.paymentDate ??
             DateTimeHelper.formatDate(DateTime.now()),
-        paymentStatus: remaining <= 0 ? 'Paid' : 'Partial',
+        paymentStatus: studentStatus ?? 'Pending',
         paymentMethod: _paymentMethod,
         date: DateTimeHelper.formatDate(DateTime.now()),
         receivedBy: _receivedByController.text.trim(),

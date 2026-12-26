@@ -49,9 +49,10 @@ class ParentRepository {
   Future<int> deleteParent(int id) async {
     final db = await _dbHelper.database;
     if (db == null) return 0;
-    return await db.delete(
+    return await db.update(
       DatabaseConstants.tableParents,
-      where: '${DatabaseConstants.colId} = ?',
+      {'status': 0},
+      where: '${DatabaseConstants.colId} = ? AND COALESCE(status,1) <> 0',
       whereArgs: [id],
     );
   }

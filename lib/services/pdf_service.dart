@@ -3,12 +3,140 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'pdf_output_service.dart';
 import '../models/student_model.dart';
+import '../models/promotion_model.dart';
 import '../models/exam_model.dart';
 import '../models/marks_model.dart';
 import '../models/result_model.dart';
 import '../models/subject_model.dart';
 
 class PdfService {
+  static Future<PdfSaveResult?> generateStudentProfile({
+    required StudentModel student,
+    required String classLabel,
+    required String schoolName,
+    required List<Map<String, Object?>> admissionHistory,
+    required List<PromotionModel> promotionHistory,
+    required List<Map<String, Object?>> withdrawalHistory,
+    required List<Map<String, Object?>> familyMembers,
+    bool download = false,
+  }) async {
+    final pdf = pw.Document();
+    String value(Object? item) => item?.toString().trim().isNotEmpty == true
+        ? item.toString()
+        : '-';
+    final details = <List<String>>[
+      ['Student ID', value(student.studentId)],
+      ['Admission Number', value(student.admissionNo)],
+      ['Name', '${student.firstName} ${student.lastName ?? ''}'.trim()],
+      ['Father', value(student.fatherName)],
+      ['Mother', value(student.motherName)],
+      ['Mother SNIC', value(student.motherNic)],
+      ['Date of Birth', value(student.dateOfBirth)],
+      ['Gender', value(student.gender)],
+      ['Class', classLabel],
+      ['Previous School', value(student.previousSchool)],
+      ['Previous Class', value(student.previousClass)],
+      ['Admission Date', value(student.admissionDate)],
+      ['Session', value(student.session)],
+      ['Status', student.status == 1 ? 'Active' : 'Inactive'],
+    ];
+    pdf.addPage(
+      pw.MultiPage(
+        pageFormat: PdfPageFormat.a4,
+        margin: const pw.EdgeInsets.all(28),
+        build: (_) => [
+          _buildHeader('STUDENT PROFILE', schoolName: schoolName),
+          pw.SizedBox(height: 18),
+          pw.TableHelper.fromTextArray(
+            headers: const ['Field', 'Record'],
+            data: details,
+          ),
+          pw.SizedBox(height: 18),
+          _profileHistoryTable(
+            'Admission History',
+            const ['Admission No', 'Session', 'Date', 'Type', 'Status'],
+            admissionHistory
+                .map(
+                  (row) => [
+                    value(row['admission_no']),
+                    value(row['session']),
+                    value(row['admission_date']),
+                    value(row['admission_type']),
+                    value(row['status']),
+                  ],
+                )
+                .toList(),
+          ),
+          _profileHistoryTable(
+            'Promotion History',
+            const ['From Class', 'To Class', 'Date', 'Recorded By'],
+            promotionHistory
+                .map(
+                  (item) => [
+                    item.oldClass,
+                    item.newClass,
+                    item.promotedDate,
+                    item.promotedBy,
+                  ],
+                )
+                .toList(),
+          ),
+          _profileHistoryTable(
+            'Family Links',
+            const ['Student ID', 'Name', 'Class', 'Status'],
+            familyMembers
+                .map(
+                  (row) => [
+                    value(row['student_id'] ?? row['admission_no']),
+                    '${value(row['first_name'])} ${value(row['last_name'])}',
+                    '${value(row['class_name'])} ${value(row['section'])}',
+                    (row['status'] as int? ?? 1) == 1 ? 'Active' : 'Inactive',
+                  ],
+                )
+                .toList(),
+          ),
+          _profileHistoryTable(
+            'Withdrawal History',
+            const ['Date', 'Reason', 'Destination School'],
+            withdrawalHistory
+                .map(
+                  (row) => [
+                    value(row['withdrawal_date']),
+                    value(row['reason']),
+                    value(row['destination_school']),
+                  ],
+                )
+                .toList(),
+          ),
+        ],
+      ),
+    );
+    return _outputPdf(
+      pdf,
+      _safePdfName('Student_Profile_${student.studentId ?? student.id}'),
+      download,
+    );
+  }
+
+  static pw.Widget _profileHistoryTable(
+    String title,
+    List<String> headers,
+    List<List<String>> rows,
+  ) {
+    return pw.Column(
+      crossAxisAlignment: pw.CrossAxisAlignment.start,
+      children: [
+        pw.SizedBox(height: 14),
+        pw.Text(title, style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
+        pw.SizedBox(height: 6),
+        pw.TableHelper.fromTextArray(
+          headers: headers,
+          data: rows.isEmpty ? [headers.map((_) => '-').toList()] : rows,
+        ),
+      ],
+    );
+  }
+
   static Future<PdfSaveResult?> generateDmc({
     required StudentModel student,
     required ExamModel exam,

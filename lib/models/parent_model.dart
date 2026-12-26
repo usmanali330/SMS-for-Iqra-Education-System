@@ -9,6 +9,13 @@ class ParentModel {
   final String? occupation;
   final String? address;
   final String? emergencyContact;
+  final int? familyId;
+  final String? fatherCnic;
+  final String? fatherMobile;
+  final String? motherMobile;
+  final String? motherOccupation;
+  final String? guardianName;
+  final String? guardianRelationship;
   final int status;
 
   ParentModel({
@@ -20,6 +27,13 @@ class ParentModel {
     this.occupation,
     this.address,
     this.emergencyContact,
+    this.familyId,
+    this.fatherCnic,
+    this.fatherMobile,
+    this.motherMobile,
+    this.motherOccupation,
+    this.guardianName,
+    this.guardianRelationship,
     this.status = 1,
   });
 
@@ -33,6 +47,13 @@ class ParentModel {
     String? address,
     String? emergencyContact,
     int? status,
+    int? familyId,
+    String? fatherCnic,
+    String? fatherMobile,
+    String? motherMobile,
+    String? motherOccupation,
+    String? guardianName,
+    String? guardianRelationship,
   }) {
     return ParentModel(
       id: id ?? this.id,
@@ -44,6 +65,13 @@ class ParentModel {
       address: address ?? this.address,
       emergencyContact: emergencyContact ?? this.emergencyContact,
       status: status ?? this.status,
+      familyId: familyId ?? this.familyId,
+      fatherCnic: fatherCnic ?? this.fatherCnic,
+      fatherMobile: fatherMobile ?? this.fatherMobile,
+      motherMobile: motherMobile ?? this.motherMobile,
+      motherOccupation: motherOccupation ?? this.motherOccupation,
+      guardianName: guardianName ?? this.guardianName,
+      guardianRelationship: guardianRelationship ?? this.guardianRelationship,
     );
   }
 
@@ -58,6 +86,13 @@ class ParentModel {
       'address': address,
       'emergency_contact': emergencyContact,
       'status': status,
+      'family_id': familyId,
+      'father_cnic': fatherCnic,
+      'father_mobile': fatherMobile,
+      'mother_mobile': motherMobile,
+      'mother_occupation': motherOccupation,
+      'guardian_name': guardianName,
+      'guardian_relationship': guardianRelationship,
     };
   }
 
@@ -72,10 +107,18 @@ class ParentModel {
       address: map['address'],
       emergencyContact: map['emergency_contact'],
       status: map['status'] ?? 1,
+      familyId: map['family_id'],
+      fatherCnic: map['father_cnic'],
+      fatherMobile: map['father_mobile'],
+      motherMobile: map['mother_mobile'],
+      motherOccupation: map['mother_occupation'],
+      guardianName: map['guardian_name'],
+      guardianRelationship: map['guardian_relationship'],
     );
   }
 
   String toJson() => json.encode(toMap());
 
-  factory ParentModel.fromJson(String source) => ParentModel.fromMap(json.decode(source));
+  factory ParentModel.fromJson(String source) =>
+      ParentModel.fromMap(json.decode(source));
 }

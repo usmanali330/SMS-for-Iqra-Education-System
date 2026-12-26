@@ -5,6 +5,7 @@ class FeeModel {
   final int studentId;
   final String? feeType;
   final double amount;
+  final double discountAmount;
   final String? dueDate;
   final String? paymentDate;
   final String? paymentStatus;
@@ -15,6 +16,7 @@ class FeeModel {
     required this.studentId,
     this.feeType,
     required this.amount,
+    this.discountAmount = 0,
     this.dueDate,
     this.paymentDate,
     this.paymentStatus,
@@ -26,6 +28,7 @@ class FeeModel {
     int? studentId,
     String? feeType,
     double? amount,
+    double? discountAmount,
     String? dueDate,
     String? paymentDate,
     String? paymentStatus,
@@ -36,6 +39,7 @@ class FeeModel {
       studentId: studentId ?? this.studentId,
       feeType: feeType ?? this.feeType,
       amount: amount ?? this.amount,
+      discountAmount: discountAmount ?? this.discountAmount,
       dueDate: dueDate ?? this.dueDate,
       paymentDate: paymentDate ?? this.paymentDate,
       paymentStatus: paymentStatus ?? this.paymentStatus,
@@ -49,9 +53,9 @@ class FeeModel {
       'student_id': studentId,
       'fee_type': feeType,
       'amount': amount,
+      'discount_amount': discountAmount,
       'due_date': dueDate,
       'payment_date': paymentDate,
-      'payment_status': paymentStatus,
       'voucher_month': voucherMonth,
     };
   }
@@ -62,6 +66,7 @@ class FeeModel {
       studentId: map['student_id'] ?? 0,
       feeType: map['fee_type'],
       amount: map['amount']?.toDouble() ?? 0.0,
+      discountAmount: map['discount_amount']?.toDouble() ?? 0.0,
       dueDate: map['due_date'],
       paymentDate: map['payment_date'],
       paymentStatus: map['payment_status'],

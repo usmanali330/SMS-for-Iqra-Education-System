@@ -8,6 +8,7 @@ import '../../providers/student_provider.dart';
 import '../../providers/providers.dart' hide NoticeProvider, TimetableProvider;
 import '../../utils/pdf_helper.dart';
 import '../../services/pdf_output_service.dart';
+import '../../services/fee_service.dart';
 import '../../themes/app_theme.dart';
 import '../../utils/utils.dart';
 import '../../widgets/widgets.dart';
@@ -132,6 +133,9 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
       final student = accounting.lookedUpStudent;
       if (student != null) {
         final settings = context.read<SchoolSettingsProvider>();
+        final studentStatus = student.id == null
+            ? null
+            : (await FeeService().studentStatuses([student.id!]))[student.id];
         final remaining =
             accounting.selectedStudentFinance?.totalDue ??
             (previousFinance?.totalDue ?? amount) - amount;
@@ -153,7 +157,7 @@ class _RecordPaymentScreenState extends State<RecordPaymentScreen> {
           remainingDues: remaining < 0 ? 0 : remaining,
           dueDate: null,
           paymentDate: DateFormat('yyyy-MM-dd').format(now),
-          paymentStatus: remaining > 0 ? 'Partial' : 'Paid',
+          paymentStatus: studentStatus ?? 'Pending',
           paymentMethod: _selectedPaymentMethod,
           date: DateFormat('dd MMM yyyy').format(now),
           receivedBy: 'Admin',

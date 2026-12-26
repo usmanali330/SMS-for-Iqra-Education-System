@@ -1,12 +1,19 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import '../../models/promotion_model.dart';
 import '../../models/student_model.dart';
 import '../../providers/student_provider.dart';
+import '../../providers/providers.dart';
+import '../../repositories/admission_repository.dart';
+import '../../repositories/family_repository.dart';
+import '../../repositories/promotion_repository.dart';
 import '../../themes/app_theme.dart';
 import '../../utils/utils.dart';
 import '../../widgets/widgets.dart';
 import '../../themes/app_tokens.dart';
+import '../../services/pdf_service.dart';
 
 class StudentListScreen extends StatefulWidget {
   const StudentListScreen({super.key});
@@ -17,6 +24,7 @@ class StudentListScreen extends StatefulWidget {
 
 class _StudentListScreenState extends State<StudentListScreen> {
   final TextEditingController _searchController = TextEditingController();
+  Timer? _searchDebounce;
   String _searchQuery = '';
 
   @override
@@ -30,6 +38,7 @@ class _StudentListScreenState extends State<StudentListScreen> {
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
     _searchController.removeListener(_onSearchChanged);
     _searchController.dispose();
     super.dispose();
@@ -37,6 +46,15 @@ class _StudentListScreenState extends State<StudentListScreen> {
 
   void _onSearchChanged() {
     setState(() => _searchQuery = _searchController.text);
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 300), () {
+      if (mounted) {
+        context.read<StudentProvider>().fetchStudents(
+          refresh: true,
+          query: _searchQuery.trim(),
+        );
+      }
+    });
   }
 
   String _fullName(StudentModel student) {
@@ -47,9 +65,14 @@ class _StudentListScreenState extends State<StudentListScreen> {
   }
 
   void _handleEdit(StudentModel student) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text('Edit ${_fullName(student)}')));
+    if (student.id == null) return;
+    final fromAdministrator =
+        GoRouterState.of(context).uri.queryParameters['from'] ==
+        'administrator';
+    context.go(
+      '/students/edit/${student.id}'
+      '${fromAdministrator ? '?from=administrator' : ''}',
+    );
   }
 
   Future<void> _handleDelete(StudentModel student) async {
@@ -94,7 +117,24 @@ class _StudentListScreenState extends State<StudentListScreen> {
     );
   }
 
-  void _showStudentDetails(StudentModel student, StudentProvider provider) {
+  Future<void> _showStudentDetails(
+    StudentModel student,
+    StudentProvider provider,
+  ) async {
+    final id = student.id;
+    if (id == null) return;
+    final admissionRepository = AdmissionRepository();
+    final admissionHistory = await admissionRepository.getAdmissionHistory(id);
+    final withdrawalHistory = await admissionRepository.getWithdrawalHistory(
+      id,
+    );
+    final promotionHistory = await PromotionRepository().getPromotionsByStudent(
+      id,
+    );
+    final familyMembers = student.familyId == null
+        ? <Map<String, Object?>>[]
+        : await FamilyRepository().siblings(student.familyId!);
+    if (!mounted) return;
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
@@ -109,21 +149,228 @@ class _StudentListScreenState extends State<StudentListScreen> {
               _detailRow('Roll No', student.rollNo),
               _detailRow('Class', provider.classLabel(student)),
               _detailRow('Father', student.fatherName),
+              _detailRow('Mother', student.motherName),
+              _detailRow('Mother SNIC', student.motherNic),
               _detailRow('Gender', student.gender),
               _detailRow('Email', student.email),
+              _detailRow('Previous School', student.previousSchool),
+              _detailRow('Previous Class', student.previousClass),
               _detailRow('Fee Status', student.feeStatus),
               _detailRow('Status', provider.statusLabel(student)),
+              _historySection(
+                'Admission History',
+                admissionHistory
+                    .map(
+                      (row) => '${row['admission_date']} · '
+                          '${row['admission_type']} · ${row['session'] ?? '-'} · '
+                          '${row['status']}',
+                    )
+                    .toList(),
+              ),
+              _historySection(
+                'Promotion History',
+                promotionHistory
+                    .map(
+                      (item) => '${item.oldClass} → ${item.newClass} · '
+                          '${item.promotedDate.split('T').first}',
+                    )
+                    .toList(),
+              ),
+              _historySection(
+                'Family Links',
+                familyMembers
+                    .where((row) => row['id'] != id)
+                    .map(
+                      (row) => '${row['first_name']} ${row['last_name'] ?? ''}'
+                          ' · ${row['student_id'] ?? row['admission_no'] ?? '-'}'
+                          ' · ${row['class_name'] ?? '-'}',
+                    )
+                    .toList(),
+              ),
+              _historySection(
+                'Withdrawal History',
+                withdrawalHistory
+                    .map(
+                      (row) => '${row['withdrawal_date']} · ${row['reason']}'
+                          '${row['destination_school'] == null ? '' : ' · ${row['destination_school']}'}',
+                    )
+                    .toList(),
+              ),
             ],
           ),
         ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Close'),
+          Wrap(
+            spacing: AppTokens.space8,
+            runSpacing: AppTokens.space8,
+            alignment: WrapAlignment.end,
+            children: [
+              if (student.status == 1)
+                TextButton.icon(
+                  onPressed: () {
+                    Navigator.pop(context);
+                    _recordWithdrawal(student);
+                  },
+                  icon: const Icon(Icons.logout_rounded),
+                  label: const Text('Withdraw'),
+                ),
+              TextButton.icon(
+                onPressed: () => _printStudentProfile(
+                  student: student,
+                  classLabel: provider.classLabel(student),
+                  admissionHistory: admissionHistory,
+                  promotionHistory: promotionHistory,
+                  withdrawalHistory: withdrawalHistory,
+                  familyMembers: familyMembers,
+                ),
+                icon: const Icon(Icons.print_outlined),
+                label: const Text('Print Profile'),
+              ),
+              TextButton.icon(
+                onPressed: () {
+                  Navigator.pop(context);
+                  _handleEdit(student);
+                },
+                icon: const Icon(Icons.edit_outlined),
+                label: const Text('Edit'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Close'),
+              ),
+            ],
           ),
         ],
       ),
     );
+  }
+
+  Widget _historySection(String title, List<String> entries) {
+    return Padding(
+      padding: const EdgeInsets.only(top: AppTokens.space12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+          const SizedBox(height: AppTokens.space4),
+          if (entries.isEmpty)
+            const Text('No records')
+          else
+            ...entries.map(
+              (entry) => Padding(
+                padding: const EdgeInsets.only(bottom: AppTokens.space4),
+                child: Text(entry),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _printStudentProfile({
+    required StudentModel student,
+    required String classLabel,
+    required List<Map<String, Object?>> admissionHistory,
+    required List<PromotionModel> promotionHistory,
+    required List<Map<String, Object?>> withdrawalHistory,
+    required List<Map<String, Object?>> familyMembers,
+  }) async {
+    try {
+      await PdfService.generateStudentProfile(
+        student: student,
+        classLabel: classLabel,
+        schoolName: context.read<SchoolSettingsProvider>().documentSchoolName,
+        admissionHistory: admissionHistory,
+        promotionHistory: promotionHistory,
+        withdrawalHistory: withdrawalHistory,
+        familyMembers: familyMembers,
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not print the student profile')),
+      );
+    }
+  }
+
+  Future<void> _recordWithdrawal(StudentModel student) async {
+    final provider = context.read<StudentProvider>();
+    final reasonController = TextEditingController();
+    final destinationController = TextEditingController();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Record Student Withdrawal'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: reasonController,
+              decoration: const InputDecoration(labelText: 'Reason *'),
+              maxLines: 2,
+            ),
+            const SizedBox(height: AppTokens.space12),
+            TextField(
+              controller: destinationController,
+              decoration: const InputDecoration(
+                labelText: 'Destination School',
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Record Withdrawal'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) {
+      reasonController.dispose();
+      destinationController.dispose();
+      return;
+    }
+    if (reasonController.text.trim().isEmpty) {
+      reasonController.dispose();
+      destinationController.dispose();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Enter a withdrawal reason')),
+        );
+      }
+      return;
+    }
+    try {
+      await AdmissionRepository().withdrawStudent(
+        studentId: student.id!,
+        reason: reasonController.text,
+        withdrawalDate: DateTime.now(),
+        destinationSchool: destinationController.text,
+      );
+      await provider.fetchStudents(
+        refresh: true,
+        query: _searchQuery.trim(),
+      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Student withdrawal recorded')),
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not record withdrawal: $error')),
+        );
+      }
+    } finally {
+      reasonController.dispose();
+      destinationController.dispose();
+    }
   }
 
   Widget _detailRow(String label, String? value) {
@@ -147,7 +394,7 @@ class _StudentListScreenState extends State<StudentListScreen> {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<StudentProvider>();
-    final students = provider.filterStudents(_searchQuery);
+    final students = provider.students;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(AppSpacing.lg),
