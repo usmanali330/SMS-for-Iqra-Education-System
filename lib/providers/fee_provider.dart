@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../models/fee_model.dart';
 import '../models/parent_model.dart';
 import '../models/student_model.dart';
+import '../repositories/fee_register_repository.dart';
 import '../repositories/fee_repository.dart';
 import '../services/fee_service.dart';
 import '../repositories/parent_repository.dart';
@@ -130,8 +131,11 @@ class SchoolFeeProvider with ChangeNotifier {
   Future<void> fetchSummary() async {
     try {
       _pagination.setTotal(await _repository.getFeeCount());
-      _paidRevenue = await _repository.getPaidFeesTotal();
-      _pendingFeeCount = await _repository.getPendingFeeCount();
+      final register = FeeRegisterRepository();
+      _paidRevenue = (await register.totalCollected()).toDouble();
+      _pendingFeeCount = (await register.students())
+          .where((student) => student.balance > 0)
+          .length;
       notifyListeners();
     } catch (e) {
       _errorMessage = 'Could not complete the request. Please try again.';

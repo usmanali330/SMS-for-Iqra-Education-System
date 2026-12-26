@@ -5,13 +5,16 @@ import '../models/student_model.dart';
 import '../repositories/class_repository.dart';
 import '../repositories/admission_repository.dart';
 import '../repositories/student_repository.dart';
-import '../services/fee_service.dart';
+import '../repositories/fee_register_repository.dart';
 import '../utils/pagination.dart';
 
 class StudentProvider with ChangeNotifier {
   final StudentRepository _repository = StudentRepository();
   final ClassRepository _classRepository = ClassRepository();
-  final FeeService _feeService = FeeService();
+  final FeeRegisterRepository _fees = FeeRegisterRepository();
+
+  Future<Map<int, String>> _feeStatusesFor(List<StudentModel> students) =>
+      _fees.studentStatuses(students.map((s) => s.id).whereType<int>());
 
   final PaginationState _pagination = PaginationState();
 
@@ -125,7 +128,7 @@ class StudentProvider with ChangeNotifier {
         status: _statusFilter,
         query: _query.isEmpty ? null : _query,
       );
-      final feeStatuses = await _feeService.statusesForStudents(page);
+      final feeStatuses = await _feeStatusesFor(page);
       final currentPage = page
           .map(
             (student) => student.id == null || feeStatuses[student.id] == null
@@ -159,7 +162,7 @@ class StudentProvider with ChangeNotifier {
   }
 
   Future<void> refreshFeeStatuses() async {
-    final feeStatuses = await _feeService.statusesForStudents(_students);
+    final feeStatuses = await _feeStatusesFor(_students);
     _students = _students
         .map(
           (student) => student.id == null || feeStatuses[student.id] == null
@@ -168,7 +171,7 @@ class StudentProvider with ChangeNotifier {
         )
         .toList();
     if (_pickerStudents.isNotEmpty) {
-      final pickerStatuses = await _feeService.statusesForStudents(
+      final pickerStatuses = await _feeStatusesFor(
         _pickerStudents,
       );
       _pickerStudents = _pickerStudents
@@ -191,7 +194,7 @@ class StudentProvider with ChangeNotifier {
         limit: 100,
         offset: 0,
       );
-      final feeStatuses = await _feeService.statusesForStudents(pickerRows);
+      final feeStatuses = await _feeStatusesFor(pickerRows);
       _pickerStudents = pickerRows
           .map(
             (student) => student.id == null || feeStatuses[student.id] == null
@@ -218,7 +221,7 @@ class StudentProvider with ChangeNotifier {
         status: _statusFilter,
         query: _query.isEmpty ? null : _query,
       );
-      final feeStatuses = await _feeService.statusesForStudents(page);
+      final feeStatuses = await _feeStatusesFor(page);
       _students = [
         ..._students,
         ...page.map(
@@ -240,7 +243,7 @@ class StudentProvider with ChangeNotifier {
     try {
       final student = await _repository.getStudentById(id);
       if (student == null || student.id == null) return student;
-      final statuses = await _feeService.studentStatuses([student.id!]);
+      final statuses = await _fees.studentStatuses([student.id!]);
       return student.copyWith(feeStatus: statuses[student.id]);
     } catch (e) {
       _errorMessage = 'Could not complete the request. Please try again.';
@@ -358,7 +361,7 @@ class StudentProvider with ChangeNotifier {
         classId,
         limit: 100,
       );
-      final feeStatuses = await _feeService.statusesForStudents(students);
+      final feeStatuses = await _feeStatusesFor(students);
       _students = students
           .map(
             (student) => student.id == null || feeStatuses[student.id] == null

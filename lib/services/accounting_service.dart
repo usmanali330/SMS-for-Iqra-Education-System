@@ -8,7 +8,9 @@ import '../models/salary_payout_model.dart';
 import '../models/student_due_summary.dart';
 import '../models/student_model.dart';
 import '../models/teacher_model.dart';
+import '../repositories/fee_register_repository.dart';
 import '../repositories/fee_repository.dart';
+import 'fee_register_math.dart';
 import '../repositories/payment_repository.dart';
 import '../repositories/salary_payout_repository.dart';
 import '../repositories/student_repository.dart';
@@ -55,8 +57,8 @@ class AccountingService {
       SalaryPayoutRepository();
   final CashbookPostingService _cashbookPostingService = CashbookPostingService();
   final FeeService _feeService = FeeService();
+  final FeeRegisterRepository _register = FeeRegisterRepository();
 
-  static const _pendingStatuses = ['Pending', 'Partial', 'Overdue', 'Unpaid'];
   static const _criticalOverdueDays = 30;
 
   Future<PaymentRecordResult> recordFeePayment({
@@ -264,50 +266,33 @@ class AccountingService {
     final student = await _studentRepository.getStudentById(studentId);
     if (student == null) return null;
 
-    final fees = await _feeRepository.getFeesByStudent(studentId);
-    final statuses = await _feeService.statusesForFees(
-      fees.where((fee) => fee.id != null).map((fee) => fee.id!),
-    );
-    final pendingLines = <PendingFeeLine>[];
-    double totalDue = 0;
-    double totalPaid = 0;
-    double monthFee = 0;
-    double previousDues = 0;
-    double monthFeeGross = 0;
-    double previousDuesGross = 0;
-
-    final now = DateTime.now();
-    final currentMonthKey =
-        '${now.year}-${now.month.toString().padLeft(2, '0')}';
-
-    for (final fee in fees) {
-      final computed = statuses[fee.id];
-      if (computed == null) continue;
-      final paid = computed.paid;
-      totalPaid += paid;
-
-      if (computed.balance > 0) {
-        final balance = computed.balance;
-          totalDue += balance;
-          pendingLines.add(
-            PendingFeeLine(
-              feeId: fee.id!,
-              feeType: fee.feeType,
-              amount: computed.charged,
-              paidAmount: paid,
-              balance: balance,
-              dueDate: fee.dueDate,
-            ),
-          );
-
-          final dueMonth = fee.dueDate?.substring(0, 7);
-          if (dueMonth == currentMonthKey) {
-            monthFee += balance;
-            monthFeeGross += computed.charged;
-          } else {
-            previousDues += balance;
-            previousDuesGross += computed.charged;
-          }
+    final account = (await _register.accounts([studentId]))[studentId]!;
+    final current = monthKey(DateTime.now());
+    final lines = <PendingFeeLine>[];
+    var monthFee = 0.0;
+    var monthFeeGross = 0.0;
+    var previousDues = 0.0;
+    var previousDuesGross = 0.0;
+    for (final item in account.unpaid()) {
+      final month = item.month;
+      lines.add(
+        PendingFeeLine(
+          feeId: lines.length + 1,
+          feeType: month == null
+              ? 'Opening Balance'
+              : 'Fee ${monthLabel(month)}',
+          amount: item.charged.toDouble(),
+          paidAmount: (item.charged - item.due).toDouble(),
+          balance: item.due.toDouble(),
+          dueDate: month == null ? null : '$month-10',
+        ),
+      );
+      if (month == current) {
+        monthFee += item.due;
+        monthFeeGross += item.charged;
+      } else {
+        previousDues += item.due;
+        previousDuesGross += item.charged;
       }
     }
 
@@ -315,64 +300,58 @@ class AccountingService {
       studentId: studentId,
       studentName: _studentFullName(student),
       fatherName: student.fatherName,
-      totalDue: totalDue,
+      totalDue: monthFee + previousDues,
       monthFee: monthFee,
       previousDues: previousDues,
       monthFeeGross: monthFeeGross,
       previousDuesGross: previousDuesGross,
-      totalPaid: totalPaid,
-      pendingFees: pendingLines,
+      totalPaid: account.totalPaid.toDouble(),
+      pendingFees: lines,
     );
   }
 
-  Future<List<StudentDueSummary>> getStudentDues({String? query}) async {
-    final rows = await _feeService.studentDueAggregates(query: query);
-    final summaries = <StudentDueSummary>[];
-
-    for (final row in rows) {
-      final studentId = row['student_id'] as int;
-      final student = await _studentRepository.getStudentById(studentId);
-      if (student == null) continue;
-
-      summaries.add(
-        StudentDueSummary(
-          studentId: studentId,
-          studentName: _studentFullName(student),
-          fatherName: student.fatherName,
-          totalDue: (row['total_due'] as num?)?.toDouble() ?? 0,
-          overdueFeeCount: (row['overdue_count'] as num?)?.toInt() ?? 0,
-          oldestDueDate: row['oldest_due_date'] as String?,
-        ),
-      );
-    }
-    return summaries;
-  }
+  Future<List<StudentDueSummary>> getStudentDues({String? query}) =>
+      _dueSummaries(query: query);
 
   Future<List<StudentDueSummary>> getCriticallyOverdueStudents({
     int? overdueDays,
-  }) async {
+  }) {
     final days = overdueDays ?? _criticalOverdueDays;
     final cutoff = DateTime.now().subtract(Duration(days: days));
-    final cutoffStr = cutoff.toIso8601String().split('T').first;
-
-    final rows = await _feeService.studentDueAggregates(
-      overdueBefore: cutoffStr,
+    return _dueSummaries(
+      overdueBefore: cutoff.toIso8601String().split('T').first,
     );
+  }
+
+  /// Students with a balance. A month's fee falls due on its 10th.
+  Future<List<StudentDueSummary>> _dueSummaries({
+    String? query,
+    String? overdueBefore,
+  }) async {
+    final students = (await _register.students())
+        .where((s) => s.balance > 0 && s.matches(query ?? ''))
+        .toList();
+    final accounts = await _register.accounts(students.map((s) => s.id));
+    final today = DateTime.now().toIso8601String().split('T').first;
     final summaries = <StudentDueSummary>[];
-
-    for (final row in rows) {
-      final studentId = row['student_id'] as int;
-      final student = await _studentRepository.getStudentById(studentId);
-      if (student == null) continue;
-
+    for (final student in students) {
+      final dates = [
+        for (final item in accounts[student.id]!.unpaid())
+          item.month == null ? '' : '${item.month}-10',
+      ];
+      if (overdueBefore != null &&
+          !dates.any((d) => d.compareTo(overdueBefore) < 0)) {
+        continue;
+      }
+      final dated = dates.where((d) => d.isNotEmpty).toList()..sort();
       summaries.add(
         StudentDueSummary(
-          studentId: studentId,
-          studentName: _studentFullName(student),
+          studentId: student.id,
+          studentName: student.name,
           fatherName: student.fatherName,
-          totalDue: (row['total_due'] as num?)?.toDouble() ?? 0,
-          overdueFeeCount: (row['overdue_count'] as num?)?.toInt() ?? 0,
-          oldestDueDate: row['oldest_due_date'] as String?,
+          totalDue: student.balance.toDouble(),
+          overdueFeeCount: dates.where((d) => d.compareTo(today) < 0).length,
+          oldestDueDate: dated.isEmpty ? null : dated.first,
         ),
       );
     }

@@ -1,6 +1,7 @@
 import 'package:sqflite/sqflite.dart';
 
 import '../database/database_helper.dart';
+import '../database/fee_register_schema.dart';
 
 class StudentLifecycleRepository {
   final DatabaseHelper _helper = DatabaseHelper();
@@ -14,10 +15,7 @@ class StudentLifecycleRepository {
         (SELECT class_id FROM admission_history h
           WHERE h.student_id=s.id ORDER BY h.admission_date ASC, h.id ASC LIMIT 1
         ) AS admitted_class_id,
-        COALESCE((SELECT SUM(MAX(f.amount - COALESCE(f.discount_amount,0) -
-          COALESCE((SELECT SUM(p.amount) FROM payments p
-            WHERE p.fee_id=f.id AND COALESCE(p.is_voided,0)=0),0),0))
-          FROM fees f WHERE f.student_id=s.id),0) AS arrears_due
+        MAX(0, ${FeeRegisterSchema.balanceSql('s.id')}) AS arrears_due
       FROM students s LEFT JOIN classes c ON c.id=s.class_id
       WHERE COALESCE(s.status,1)<>0
       ORDER BY s.first_name, s.last_name
@@ -86,10 +84,7 @@ class StudentLifecycleRepository {
             WHERE h.student_id=s.id
             ORDER BY h.admission_date ASC, h.id ASC LIMIT 1
           ) AS admitted_class_id,
-          COALESCE((SELECT SUM(MAX(f.amount - COALESCE(f.discount_amount,0) -
-            COALESCE((SELECT SUM(p.amount) FROM payments p
-              WHERE p.fee_id=f.id AND COALESCE(p.is_voided,0)=0),0),0))
-            FROM fees f WHERE f.student_id=s.id),0) AS arrears_due
+          MAX(0, ${FeeRegisterSchema.balanceSql('s.id')}) AS arrears_due
         FROM students s LEFT JOIN classes c ON c.id=s.class_id
         WHERE s.id=? AND COALESCE(s.status,1)<>0
       ''',

@@ -8,6 +8,7 @@ import 'package:sqflite/sqflite.dart';
 import 'package:path_provider/path_provider.dart';
 import 'accounting_schema.dart';
 import 'fee_ledger_schema.dart';
+import 'fee_register_schema.dart';
 import 'cashbook_schema.dart';
 import 'payroll_schema.dart';
 import 'homework_schema.dart';
@@ -395,6 +396,7 @@ class DatabaseHelper {
 
     await AccountingSchema.createTables(db);
     await FeeLedgerSchema.createTables(db);
+    await FeeRegisterSchema.createTables(db);
     await CashbookSchema.createTables(db);
     await PayrollSchema.createTables(db);
     await HomeworkSchema.createTables(db);

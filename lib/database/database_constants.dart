@@ -1,6 +1,6 @@
 class DatabaseConstants {
   static const String dbName = 'school_erp.db';
-  static const int dbVersion = 28;
+  static const int dbVersion = 29;
 
   // Table Names
   static const String tableUsers = 'users';

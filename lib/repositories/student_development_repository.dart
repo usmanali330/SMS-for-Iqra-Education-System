@@ -1,3 +1,4 @@
+import 'fee_register_repository.dart';
 import '../database/database_constants.dart';
 import '../database/database_helper.dart';
 import '../models/discipline_incident_model.dart';
@@ -186,19 +187,20 @@ class StudentDevelopmentRepository {
       );
       if (i.isEmpty)
         throw StateError('Fine already charged or incident not eligible');
-      final feeId = await txn.insert(DatabaseConstants.tableFees, {
-        'student_id': studentId,
-        'fee_type': 'Discipline fine',
-        'amount': amount / 100,
-        'due_date': date,
-      });
+      final billId = await FeeRegisterRepository().addOtherCharge(
+        txn,
+        studentId: studentId,
+        date: date,
+        amount: (amount / 100).round(),
+        remarks: 'Discipline fine',
+      );
       await txn.update(
         DatabaseConstants.tableDisciplineIncidents,
-        {'fine_confirmed': 1, 'fee_id': feeId},
+        {'fine_confirmed': 1},
         where: 'id=?',
         whereArgs: [incidentId],
       );
-      return feeId;
+      return billId;
     });
   }
 }

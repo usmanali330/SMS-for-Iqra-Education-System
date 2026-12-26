@@ -3,6 +3,7 @@ import 'package:sqflite/sqflite.dart';
 
 import 'accounting_schema.dart';
 import 'fee_ledger_schema.dart';
+import 'fee_register_schema.dart';
 import 'cashbook_schema.dart';
 import 'payroll_schema.dart';
 import 'homework_schema.dart';
@@ -201,6 +202,9 @@ class Migrations {
         break;
       case 28:
         await FeeLedgerSchema.migrate(db);
+        break;
+      case 29:
+        await FeeRegisterSchema.migrate(db);
         break;
     }
   }

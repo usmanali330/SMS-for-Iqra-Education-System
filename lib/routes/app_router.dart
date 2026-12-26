@@ -27,8 +27,7 @@ import '../screens/teachers/teacher_management_screen.dart';
 import '../screens/teachers/teacher_form_screen.dart';
 import '../screens/classes/class_management_screen.dart';
 import '../screens/classes/class_form_screen.dart';
-import '../screens/fees/fee_management_screen.dart';
-import '../screens/fees/fee_form_screen.dart';
+import '../screens/fees/fee_register_screen.dart';
 import '../screens/admin/add_timetable_screen.dart';
 import '../screens/admin/add_event_screen.dart';
 import '../screens/admin/add_staff_screen.dart';
@@ -45,9 +44,6 @@ import '../screens/admin/task_duty_management_screen.dart';
 import '../screens/admin/admission_inquiry_management_screen.dart';
 import '../screens/admin/certificate_screen.dart';
 import '../services/certificate_pdf_service.dart';
-import '../screens/accounting/record_payment_screen.dart';
-import '../screens/accounting/monthly_fee_receipt_screen.dart';
-import '../screens/accounting/student_dues_screen.dart';
 import '../screens/accounting/salary_dashboard_screen.dart';
 import '../screens/accounting/manage_salary_records_screen.dart';
 import '../screens/accounting/warning_letter_screen.dart';
@@ -272,30 +268,14 @@ class AppRouter {
             path: '/fees',
             pageBuilder: (context, state) => _buildPageWithTransition(
               state: state,
-              child: const FeeManagementScreen(),
+              child: FeeRegisterScreen(
+                initialTab: state.uri.queryParameters['tab'],
+                duesOnly: state.uri.queryParameters['due'] == '1',
+              ),
             ),
             routes: [
-              GoRoute(
-                path: 'add',
-                pageBuilder: (context, state) => _buildPageWithTransition(
-                  state: state,
-                  child: FeeFormScreen(
-                    fromAdministrator:
-                        state.uri.queryParameters['from'] == 'administrator',
-                  ),
-                ),
-              ),
-              GoRoute(
-                path: 'edit/:id',
-                pageBuilder: (context, state) => _buildPageWithTransition(
-                  state: state,
-                  child: FeeFormScreen(
-                    feeId: int.parse(state.pathParameters['id']!),
-                    fromAdministrator:
-                        state.uri.queryParameters['from'] == 'administrator',
-                  ),
-                ),
-              ),
+              GoRoute(path: 'add', redirect: (context, state) => '/fees'),
+              GoRoute(path: 'edit/:id', redirect: (context, state) => '/fees'),
             ],
           ),
           GoRoute(
@@ -491,24 +471,15 @@ class AppRouter {
               ),
               GoRoute(
                 path: 'record-payment',
-                pageBuilder: (context, state) => _buildPageWithTransition(
-                  state: state,
-                  child: const RecordPaymentScreen(),
-                ),
+                redirect: (context, state) => '/fees?tab=payments',
               ),
               GoRoute(
                 path: 'monthly-fee-receipt',
-                pageBuilder: (context, state) => _buildPageWithTransition(
-                  state: state,
-                  child: const MonthlyFeeReceiptScreen(),
-                ),
+                redirect: (context, state) => '/fees?tab=cards',
               ),
               GoRoute(
                 path: 'student-dues',
-                pageBuilder: (context, state) => _buildPageWithTransition(
-                  state: state,
-                  child: const StudentDuesScreen(),
-                ),
+                redirect: (context, state) => '/fees?tab=students&due=1',
               ),
               GoRoute(
                 path: 'salary',
